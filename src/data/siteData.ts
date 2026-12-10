@@ -211,8 +211,8 @@ export const siteData: SiteData = {
       email: "md.hredoy.mesha@gmail.com"
     },
     cv: [
-      { label: "Professional CV", href: "https://drive.google.com/file/d/1lHyU7SlDg-M5M_2b-nc8nuCRM-HJQ740/view?usp=sharing" },
-      { label: "Academic CV", href: "https://drive.google.com/file/d/1-H6mN1AcwYWxoagG2XmcpSMdSUm6xZMi/view?usp=sharing" }
+      { label: "Professional CV", href: "https://drive.google.com/file/d/1gXVBKoxGnRbrPD4LSb0G_P6udrht5HA1/view?usp=sharing" },
+      { label: "Academic CV", href: "https://drive.google.com/file/d/1XSh1FSdItlsosFQ0QdWSPhWYhlwW8SGt/view?usp=sharing" }
     ],
     cvNote: "Opens Google Drive. If it asks for access, send a request with a short reason and I will reply."
   },
