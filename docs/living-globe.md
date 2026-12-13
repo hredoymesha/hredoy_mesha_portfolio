@@ -23,6 +23,13 @@ The 3D code (Three.js) and the three Earth images are not part of the first page
 
 While the globe is on screen it is drawn on every screen refresh as long as the visitor is turning or zooming it, and at most 30 times a second when nothing moves. Off screen it does not draw and its clock stops. If a device cannot keep up (the typical frame takes longer than 40 ms while the globe is in use), the picture is drawn with fewer pixels, one step at a time, down to 0.75 of a screen pixel. If the browser takes the graphics away for a moment, the globe waits up to five seconds for them to come back before it shows the plain message.
 
+## Touch, mouse and the two views
+The globe follows the finger or the mouse closely while it is held, and a quick flick keeps it turning for a moment. Zoomed in, the same movement turns the globe less, so it stays precise. On a phone, a sideways drag turns the globe and an up or down drag scrolls the page; a tap switches on dragging in every direction, and it switches itself off again after four quiet seconds or with a tap outside the globe.
+
+Choosing the Day & Night tab turns the globe to the line between day and night and shows a small yellow Sun at the point where the Sun stands straight overhead. Choosing Living Globe (or pressing Reset view) shows both cities. On a phone the buttons sit above the globe and the cities' local times are in the panel below it, so nothing is drawn over the picture.
+
+The shaders use full (highp) precision, because some phones calculate with half precision otherwise, which makes the Earth picture blocky.
+
 ## Borders
 `src/components/LivingGlobe/data/borders.ts` holds the outlines of Bangladesh and Finland (Natural Earth, public domain, 1:50m, rounded to 0.01 degree).
 

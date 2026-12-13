@@ -12,7 +12,7 @@ export const dayNightVertexShader = /* glsl */ `
 `;
 
 export const dayNightFragmentShader = /* glsl */ `
-  precision mediump float;
+  precision highp float;
   
   uniform vec3 sunDirection;
   uniform vec3 nightColor;

@@ -255,6 +255,11 @@ const IDLE_FRAME_MS = 1000 / 30;
 // If a device cannot keep up while the globe is in use, the picture is drawn with fewer pixels (never more again).
 const PIXEL_RATIO_STEPS = [2, 1.5, 1, 0.75];
 const SLOW_FRAME_SECONDS = 0.04; // a typical frame slower than this (25 per second) counts as "cannot keep up"
+const DRAG_DAMPING = 0.4; // while a finger or the mouse holds the globe, it follows almost at once
+const INERTIA_FRICTION = 3.2; // per second: how fast a flicked globe slows down
+const INERTIA_MAX_SPEED = 6; // radians per second
+const INERTIA_STOP_SPEED = 0.03;
+const FIELD_OF_VIEW = 45;
 const SAMPLE_WARMUP_FRAMES = 30;
 const SAMPLE_FRAMES = 60;
 const SLOW_WINDOWS_NEEDED = 2; // two slow stretches in a row, so one stretch of scroll jank does not lower the quality
@@ -311,6 +316,16 @@ export class GlobeRenderer {
   private pixelRatioCeiling = 2; // only ever lowered; the real ratio is the screen's own, up to this
   private slowWindows = 0;
   private disposed = false;
+  private dragging = false;
+  private touchInput = false; // the current hold is a finger, not a mouse
+  private lastGestureTime = 0;
+  private mode: 'living-globe' | 'day-night' = 'living-globe';
+  private lastRotateTime = 0;
+  private velX = 0;
+  private velY = 0;
+  private inertiaX = 0;
+  private inertiaY = 0;
+  private sunMarker!: THREE.Group;
   private frameSamples: number[] = [];
   private framesSinceStart = 0;
   private readyFired = false;
@@ -343,7 +358,7 @@ export class GlobeRenderer {
 
     // Camera
     const aspect = container.clientWidth / container.clientHeight;
-    this.camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 1000);
+    this.camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, aspect, 0.1, 1000);
     this.baseZoom = this.fitZoom(container.clientWidth || 1, container.clientHeight || 1);
     this.zoom = this.targetZoom = this.baseZoom;
     this.camera.position.z = this.zoom;
@@ -425,7 +440,7 @@ export class GlobeRenderer {
         }
       `,
       fragmentShader: `
-        precision mediump float;
+        precision highp float;
         uniform sampler2D dayTexture;
         uniform sampler2D nightTexture;
         uniform vec3 sunDirection;
@@ -484,6 +499,17 @@ export class GlobeRenderer {
     this.markers = new THREE.Group();
     this.scene.add(this.markers);
     this.createMarkers();
+
+    // Where the Sun stands straight overhead right now (shown in the Day & Night view only)
+    this.sunMarker = new THREE.Group();
+    const sunCore = new THREE.Mesh(new THREE.SphereGeometry(0.016, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+    const sunRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.026, 0.036, 40),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+    );
+    this.sunMarker.add(sunCore, sunRing);
+    this.sunMarker.visible = false;
+    this.markers.add(this.sunMarker);
 
     // Day/night overlay
     const dayNightGeometry = new THREE.SphereGeometry(1.005, 64, 32);
@@ -572,6 +598,9 @@ export class GlobeRenderer {
   private isMoving(): boolean {
     return (
       this.autoRotate ||
+      this.dragging ||
+      this.inertiaX !== 0 ||
+      this.inertiaY !== 0 ||
       Math.abs(this.targetRotationX - this.rotationX) > 1e-4 ||
       Math.abs(this.targetRotationY - this.rotationY) > 1e-4 ||
       Math.abs(this.targetZoom - this.zoom) > 1e-3
@@ -594,7 +623,8 @@ export class GlobeRenderer {
       this.lastFrameTime = now;
       this.update(dt);
       this.renderer.render(this.scene, this.camera);
-      if (busy) this.watchFrameTime(dt);
+      // Frame times are judged only while the visitor is really turning or zooming the globe, not while the page scrolls past it
+      if (now - this.lastGestureTime < 400 || this.inertiaX !== 0 || this.inertiaY !== 0) this.watchFrameTime(dt);
       else this.frameSamples = [];
       this.onRender?.();
     };
@@ -639,10 +669,23 @@ export class GlobeRenderer {
   private update(dt: number) {
     // Smooth damping for rotation. The factor is worked out from the real time between frames,
     // so the movement feels the same on a 60 Hz and a 120 Hz screen (at 60 frames a second it is exactly the old 0.05).
-    const k = 1 - Math.pow(1 - this.damping, dt * 60);
+    // While the globe is held it follows the finger almost at once; afterwards it glides.
+    const following = this.dragging || this.inertiaX !== 0 || this.inertiaY !== 0; // held, or still gliding after a flick
+    const k = 1 - Math.pow(1 - (following ? DRAG_DAMPING : this.damping), dt * 60);
     this.rotationX += (this.targetRotationX - this.rotationX) * k;
     this.rotationY += (this.targetRotationY - this.rotationY) * k;
     this.zoom += (this.targetZoom - this.zoom) * k;
+
+    // A flick keeps the globe turning for a moment, slowing down smoothly
+    if (!this.dragging && (this.inertiaX !== 0 || this.inertiaY !== 0)) {
+      this.targetRotationY += this.inertiaY * dt;
+      this.targetRotationX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, this.targetRotationX + this.inertiaX * dt));
+      const slow = Math.exp(-dt * INERTIA_FRICTION);
+      this.inertiaX *= slow;
+      this.inertiaY *= slow;
+      if (Math.abs(this.targetRotationX) >= Math.PI / 2 - 1e-6) this.inertiaX = 0; // at a pole it cannot turn further
+      if (Math.abs(this.inertiaX) < INERTIA_STOP_SPEED && Math.abs(this.inertiaY) < INERTIA_STOP_SPEED) this.inertiaX = this.inertiaY = 0;
+    }
 
     // Auto rotation
     if (this.autoRotate) {
@@ -678,6 +721,8 @@ export class GlobeRenderer {
     const sunDir = sunDirection(date);
     const sunVec = new THREE.Vector3(sunDir.x, sunDir.y, sunDir.z).normalize();
     this.sunEarthFixed.copy(sunVec);
+    this.sunMarker.position.copy(sunVec).multiplyScalar(1.02);
+    this.sunMarker.children[1]?.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sunVec); // the ring lies flat on the surface
 
     // Update day/night overlay shader
     const dnMaterial = this.dayNightOverlay.material as THREE.ShaderMaterial;
@@ -693,9 +738,11 @@ export class GlobeRenderer {
 
   // Set the current visualization mode
   setMode(mode: 'living-globe' | 'day-night') {
+    this.mode = mode;
     const changed = this.dayNightOverlay.visible !== (mode === 'day-night');
     if (changed) this.markActive(); // the page repeats this call every second; only a real change counts as activity
     this.dayNightOverlay.visible = mode === 'day-night';
+    this.sunMarker.visible = mode === 'day-night';
 
     // Adjust lighting based on mode
     const ambientLight = this.scene.children.find(
@@ -711,25 +758,83 @@ export class GlobeRenderer {
     }
   }
 
+  /**
+   * How far the globe turns for one pixel of finger or mouse movement. The point in the middle of the globe moves a little
+   * faster than the finger with a mouse (as before), and with the finger on a phone it follows the finger closely.
+   * Zoomed in, the same pixel turns the globe less, so small movements stay precise.
+   */
+  private radiansPerPixel(): number {
+    const halfHeight = (this.container.clientHeight || 400) / 2;
+    const distanceToSurface = Math.max(this.zoom - 1, 0.1);
+    const pixelsPerUnit = halfHeight / Math.tan((FIELD_OF_VIEW * Math.PI) / 360) / distanceToSurface;
+    const gain = this.touchInput ? 1.05 : 1.35;
+    return Math.max(0.002, Math.min(0.012, gain / pixelsPerUnit));
+  }
+
   rotate(deltaX: number, deltaY: number) {
     this.markActive();
-    this.targetRotationY += deltaX * 0.005;
-    this.targetRotationX += deltaY * 0.005;
+    this.lastGestureTime = performance.now();
+    const perPixel = this.radiansPerPixel();
+    const turnY = deltaX * perPixel;
+    const turnX = deltaY * perPixel;
+    this.targetRotationY += turnY;
+    this.targetRotationX += turnX;
     this.targetRotationX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, this.targetRotationX));
+    if (this.dragging) {
+      // remember how fast the visitor is moving, to carry on turning after a flick
+      const now = performance.now();
+      const seconds = (now - this.lastRotateTime) / 1000;
+      if (this.lastRotateTime && seconds > 0 && seconds < 0.1) {
+        this.velY = 0.7 * this.velY + 0.3 * (turnY / seconds);
+        this.velX = 0.7 * this.velX + 0.3 * (turnX / seconds);
+      } else {
+        this.velX = this.velY = 0;
+      }
+      this.lastRotateTime = now;
+    }
+  }
+
+  /** Tells the globe that a finger or the mouse is holding it (true) or has let go (false). A quick flick keeps turning. */
+  setDragging(on: boolean, byTouch = false) {
+    if (on) this.touchInput = byTouch;
+    if (on === this.dragging) return;
+    this.dragging = on;
+    this.markActive();
+    if (on) {
+      this.velX = this.velY = 0;
+      this.inertiaX = this.inertiaY = 0;
+      this.lastRotateTime = 0;
+      return;
+    }
+    const stillMoving = performance.now() - this.lastRotateTime < 60;
+    if (stillMoving && !this.reducedMotion) {
+      const limit = (v: number) => Math.max(-INERTIA_MAX_SPEED, Math.min(INERTIA_MAX_SPEED, v));
+      this.inertiaX = limit(this.velX);
+      this.inertiaY = limit(this.velY);
+      if (Math.abs(this.inertiaX) < INERTIA_STOP_SPEED && Math.abs(this.inertiaY) < INERTIA_STOP_SPEED) this.inertiaX = this.inertiaY = 0;
+    }
+    this.velX = this.velY = 0;
   }
 
   zoomIn(amount: number) {
     this.markActive();
+    this.lastGestureTime = performance.now();
     this.targetZoom = Math.max(1.5, this.targetZoom - amount);
   }
 
   zoomOut(amount: number) {
     this.markActive();
+    this.lastGestureTime = performance.now();
     this.targetZoom = Math.min(Math.max(6, this.baseZoom + 1), this.targetZoom + amount);
   }
 
   resetView() {
     this.markActive();
+    this.inertiaX = this.inertiaY = 0;
+    if (this.mode === 'day-night') {
+      this.showTerminator(); // in the Day & Night view the starting picture is the line between day and night
+      return;
+    }
     this.targetRotationX = START_LAT_TILT;
     this.targetRotationY = START_ROT_Y;
     this.targetZoom = this.baseZoom;
@@ -739,6 +844,7 @@ export class GlobeRenderer {
   /** Turns the globe so the given place is in the middle of the view, the short way round, and zooms in a little. */
   focusOn(lat: number, lon: number) {
     this.markActive();
+    this.inertiaX = this.inertiaY = 0;
     const twoPi = Math.PI * 2;
     const wantedY = -((lon + 90) * Math.PI) / 180;
     const turn = ((((wantedY - this.targetRotationY + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
@@ -747,6 +853,26 @@ export class GlobeRenderer {
     this.targetZoom = Math.max(1.8, this.baseZoom - 1);
     if (this.reducedMotion) {
       // for visitors who asked for less motion the globe jumps instead of gliding
+      this.rotationX = this.targetRotationX;
+      this.rotationY = this.targetRotationY;
+      this.zoom = this.targetZoom;
+    }
+  }
+
+  /** Turns the globe so the line between day and night runs through the view: the lit side on the left, the dark side on the right. */
+  showTerminator() {
+    this.markActive();
+    this.inertiaX = this.inertiaY = 0;
+    const sun = this.sunEarthFixed;
+    const sunLat = (Math.asin(Math.max(-1, Math.min(1, sun.y))) * 180) / Math.PI;
+    const sunLon = (Math.atan2(sun.z, -sun.x) * 180) / Math.PI - 180;
+    const twoPi = Math.PI * 2;
+    const wantedY = -((sunLon + 45 + 90) * Math.PI) / 180; // centre of the view: 45 degrees east of the point under the Sun
+    const turn = ((((wantedY - this.targetRotationY + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
+    this.targetRotationY += turn;
+    this.targetRotationX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, ((sunLat * 0.5) * Math.PI) / 180));
+    this.targetZoom = this.baseZoom;
+    if (this.reducedMotion) {
       this.rotationX = this.targetRotationX;
       this.rotationY = this.targetRotationY;
       this.zoom = this.targetZoom;
