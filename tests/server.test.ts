@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { after, before, describe, it } from 'node:test';
+import { caseStudies } from '../src/data/caseStudies';
+import { CASE_STUDY_META } from '../server/pageMeta';
 import { CASE_STUDY_PATHS, createApp, explainMailError, stripEnvQuotes, escapeHtml, singleLine, SlidingWindowLimiter, CONTENT_SECURITY_POLICY, type AppOptions, type Mailer } from '../server/app';
 
 type Sent = Record<string, unknown>;
@@ -286,24 +288,109 @@ describe('security headers and routing', () => {
     }
   });
 
-  it('answers the home page and the case-study pages with 200, and any other page with 404 plus the same page', async () => {
+  it('answers the home page and the case-study pages with 200, and any other page with 404 plus the same app', async () => {
     const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-'));
-    fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>ok</title>');
+    fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>ok</title><div id="root"></div>');
     const ctx = await start({ distDir: dist });
     try {
       for (const p of ['/', '/index.html', ...CASE_STUDY_PATHS, CASE_STUDY_PATHS[0] + '/']) {
         const res = await fetch(ctx.base + p);
         assert.equal(res.status, 200, p);
-        assert.ok((await res.text()).includes('<title>ok</title>'));
+        assert.ok((await res.text()).includes('<div id="root"></div>'), p + ' still serves the app');
       }
       for (const p of ['/nope', '/work', '/work/unknown', '/some/route']) {
         const res = await fetch(ctx.base + p);
         assert.equal(res.status, 404, p);
-        assert.ok((await res.text()).includes('<title>ok</title>'), 'the 404 still serves the app, which shows the page-not-found screen');
+        assert.ok((await res.text()).includes('<div id="root"></div>'), 'the 404 still serves the app, which shows the page-not-found screen');
       }
     } finally {
       await ctx.close();
       fs.rmSync(dist, { recursive: true, force: true });
+    }
+  });
+
+  describe('page titles and link-preview tags written by the server', () => {
+    const sourceHtml = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+    const tag = (html: string, pattern: RegExp) => html.match(pattern)?.[1];
+    let ctx: Awaited<ReturnType<typeof start>>;
+    let dist: string;
+    before(async () => {
+      dist = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-'));
+      fs.writeFileSync(path.join(dist, 'index.html'), sourceHtml);
+      ctx = await start({ distDir: dist });
+    });
+    after(async () => {
+      await ctx.close();
+      fs.rmSync(dist, { recursive: true, force: true });
+    });
+
+    it('sends the home page file unchanged', async () => {
+      for (const p of ['/', '/index.html']) {
+        const res = await fetch(ctx.base + p);
+        assert.equal(await res.text(), sourceHtml, p);
+      }
+    });
+
+    it('gives each case-study page its own title, description, canonical address and sharing tags', async () => {
+      for (const study of caseStudies) {
+        const res = await fetch(ctx.base + '/work/' + study.slug);
+        const html = await res.text();
+        const url = 'https://hredoymesha.com/work/' + study.slug;
+        const unescape = (v: string | undefined) => v?.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+        assert.equal(res.status, 200);
+        assert.match(res.headers.get('content-type') ?? '', /^text\/html; charset=utf-8/);
+        assert.equal(unescape(tag(html, /<title>([^<]*)<\/title>/)), `${study.title} · Case study · MD Hredoy Mesha`);
+        assert.equal(unescape(tag(html, /<meta name="description" content="([^"]*)"/)), study.metaDescription);
+        assert.equal(tag(html, /<link rel="canonical" href="([^"]*)"/), url);
+        assert.equal(tag(html, /<meta property="og:url" content="([^"]*)"/), url);
+        assert.equal(unescape(tag(html, /<meta property="og:title" content="([^"]*)"/)), `${study.title} · Case study`);
+        assert.equal(unescape(tag(html, /<meta property="og:description" content="([^"]*)"/)), study.metaDescription);
+        assert.equal(unescape(tag(html, /<meta name="twitter:title" content="([^"]*)"/)), `${study.title} · Case study`);
+        assert.equal(unescape(tag(html, /<meta name="twitter:description" content="([^"]*)"/)), study.metaDescription);
+        for (const once of [/<title>/g, /rel="canonical"/g, /name="description"/g, /property="og:title"/g]) {
+          assert.equal((html.match(once) ?? []).length, 1, `${study.slug}: ${once} appears once`);
+        }
+        assert.ok(!html.includes('noindex'), 'case-study pages stay indexable');
+      }
+    });
+
+    it('changes nothing else in a case-study page', async () => {
+      const html = await (await fetch(ctx.base + '/work/devforge')).text();
+      const strip = (h: string) =>
+        h
+          .replace(/<title>[\s\S]*?<\/title>/, '')
+          .replace(/<meta name="description"[^>]*>/, '')
+          .replace(/<link rel="canonical"[^>]*>/, '')
+          .replace(/<meta (property="og:(url|title|description)"|name="twitter:(title|description)")[^>]*>/g, '');
+      assert.equal(strip(html), strip(sourceHtml));
+      for (const keep of ['og:image', 'twitter:image', 'application/ld+json', 'theme-init.js']) assert.ok(html.includes(keep), keep + ' is kept');
+    });
+
+    it('gives the not-found answer its own title, noindex and no home-page canonical address', async () => {
+      for (const p of ['/nope', '/work/unknown', '/work']) {
+        const res = await fetch(ctx.base + p);
+        const html = await res.text();
+        assert.equal(res.status, 404, p);
+        assert.equal(tag(html, /<title>([^<]*)<\/title>/), 'Page not found · Hredoy Mesha');
+        assert.equal((html.match(/<meta name="robots" content="noindex" \/>/g) ?? []).length, 1, p);
+        assert.ok(!html.includes('rel="canonical"'), p + ' has no canonical tag');
+        assert.ok(html.includes('id="root"'), 'the app is still there');
+      }
+    });
+
+    it('answers HEAD requests for case-study pages like GET', async () => {
+      const res = await fetch(ctx.base + '/work/erp-bd', { method: 'HEAD' });
+      assert.equal(res.status, 200);
+      assert.equal(await res.text(), '');
+    });
+  });
+
+  it('keeps the server page list in step with src/data/caseStudies.ts', () => {
+    assert.deepEqual(Object.keys(CASE_STUDY_META).sort(), [...CASE_STUDY_PATHS].sort());
+    for (const study of caseStudies) {
+      const meta = CASE_STUDY_META['/work/' + study.slug];
+      assert.equal(meta?.title, study.title, study.slug + ' title');
+      assert.equal(meta?.description, study.metaDescription, study.slug + ' description');
     }
   });
 
@@ -317,10 +404,10 @@ describe('security headers and routing', () => {
 
   it('serves the built site with a single-page-app fallback and 404 for missing files', async () => {
     const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-'));
-    fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>ok</title>');
+    fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>ok</title><div id="root"></div>');
     const ctx = await start({ distDir: dist });
     try {
-      assert.ok((await (await fetch(ctx.base + '/some/route')).text()).includes('<title>ok</title>'));
+      assert.ok((await (await fetch(ctx.base + '/some/route')).text()).includes('<div id="root"></div>'));
       assert.equal((await fetch(ctx.base + '/missing.js')).status, 404);
       fs.mkdirSync(path.join(dist, 'logs'), { recursive: true });
       assert.equal((await fetch(ctx.base + '/logs/contact_submissions.jsonl')).status, 404, 'the message log is never served');

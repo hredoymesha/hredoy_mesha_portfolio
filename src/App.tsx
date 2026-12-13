@@ -188,6 +188,46 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
+  // A link such as /#work cannot be followed by the browser alone: the sections only exist once this page has been drawn.
+  // So the page moves to the section itself, and once more after images and fonts have settled, unless the visitor has already moved.
+  useEffect(() => {
+    let id = '';
+    try {
+      id = decodeURIComponent(window.location.hash.slice(1));
+    } catch {
+      return;
+    }
+    if (!id || id === 'top') return;
+    // On a reload or when coming back with the Back button, the browser restores the old position itself; leave that alone.
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (navigation && navigation.type !== 'navigate') return;
+    let started = false;
+    let visitorMoved = false;
+    const jump = () => {
+      const target = document.getElementById(id);
+      if (!target || visitorMoved) return;
+      // The first jump only happens from the top of the page; later ones follow the section while the layout settles.
+      if (!started && window.scrollY > 2) return;
+      started = true;
+      target.scrollIntoView({ behavior: 'instant', block: 'start' });
+    };
+    const stop = () => {
+      visitorMoved = true;
+    };
+    const stopEvents = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
+    stopEvents.forEach((name) => window.addEventListener(name, stop, { passive: true }));
+    jump();
+    // Images, fonts and the lazily loaded globe change the page height for a moment after it is drawn.
+    const resizeWatch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(jump);
+    resizeWatch?.observe(document.documentElement);
+    const settle = window.setTimeout(() => resizeWatch?.disconnect(), 4000);
+    return () => {
+      stopEvents.forEach((name) => window.removeEventListener(name, stop));
+      resizeWatch?.disconnect();
+      window.clearTimeout(settle);
+    };
+  }, []);
+
   // Scroll listener for progress bar and back-to-top
   useEffect(() => {
     const handleScroll = () => {
