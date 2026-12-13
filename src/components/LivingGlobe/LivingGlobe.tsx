@@ -30,6 +30,9 @@ function statusLabel(status: 'day' | 'night' | 'twilight'): string {
   return status === 'day' ? 'Day' : status === 'night' ? 'Night' : 'Twilight';
 }
 
+// On a phone, how long the drag-in-any-direction mode lasts without a touch on the globe
+const TOUCH_MODE_SECONDS = 4;
+
 export function LivingGlobe() {
   const containerRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<GlobeRenderer | null>(null);
@@ -258,8 +261,14 @@ export function LivingGlobe() {
       if (e.button !== 0 || e.ctrlKey) return; // left button only (a right-click or Ctrl+click must not start a drag)
       wheelActiveRef.current = true;
       setWheelHint(false);
-      canvas.focus({ preventScroll: true });
+      // On a phone the mouse events that follow a tap must not focus the globe: that draws a keyboard focus frame around it.
+      const fromTouch = performance.now() - lastTouchAt < 1000;
+      if (!fromTouch) {
+        delete canvas.dataset.touch;
+        canvas.focus({ preventScroll: true });
+      }
       isDraggingRef.current = true;
+      globeRef.current?.setDragging(true, fromTouch);
       globeRef.current?.setAutoRotate(false);
       if (autoRotateTimeoutRef.current) {
         clearTimeout(autoRotateTimeoutRef.current);
@@ -278,6 +287,7 @@ export function LivingGlobe() {
 
     const handleMouseUp = () => {
       isDraggingRef.current = false;
+      globeRef.current?.setDragging(false);
     };
 
     const handleWheel = (e: WheelEvent) => {
@@ -305,15 +315,28 @@ export function LivingGlobe() {
     // (the page stops scrolling over it); a tap anywhere else gives scrolling back.
     let touchActive = false;
     const tap = { t: 0, x: 0, y: 0, moved: false };
+    let touchTimer = 0;
+    let lastTouchAt = -10000; // the mouse events a phone sends after a tap come within a moment of the touch
+    // After a few quiet seconds the page scrolls over the globe again, so a visitor is never left stuck
+    const armTouchTimer = () => {
+      window.clearTimeout(touchTimer);
+      touchTimer = window.setTimeout(() => setTouchActive(false), TOUCH_MODE_SECONDS * 1000);
+    };
     const setTouchActive = (on: boolean) => {
       touchActive = on;
       canvas.style.touchAction = on ? 'none' : 'pan-y';
       setTouchOn(on);
+      if (on) armTouchTimer();
+      else window.clearTimeout(touchTimer);
     };
     const handleOutsideTouch = (e: TouchEvent) => {
       if (touchActive && e.target !== canvas) setTouchActive(false);
     };
     const handleTouchStart = (e: TouchEvent) => {
+      canvas.dataset.touch = '1';
+      lastTouchAt = performance.now();
+      if (touchActive) armTouchTimer(); // a touch on the globe keeps the drag-anywhere mode going
+      globeRef.current?.setDragging(true, true);
       if (e.touches.length === 1) {
         tap.t = Date.now();
         tap.x = e.touches[0].clientX;
@@ -334,12 +357,15 @@ export function LivingGlobe() {
     };
 
     const handleTouchMove = (e: TouchEvent) => {
+      lastTouchAt = performance.now();
+      if (touchActive) armTouchTimer(); // a gesture in progress (also a pinch) keeps the drag-anywhere mode going
       if (e.touches.length === 1 && isDraggingRef.current) {
         const dx = e.touches[0].clientX - lastMouseRef.current.x;
         const dy = e.touches[0].clientY - lastMouseRef.current.y;
         if (Math.hypot(e.touches[0].clientX - tap.x, e.touches[0].clientY - tap.y) > 10) tap.moved = true;
         if (touchActive) {
           if (e.cancelable) e.preventDefault();
+          armTouchTimer();
           globeRef.current?.rotate(dx, dy);
         } else if (Math.abs(dx) > Math.abs(dy)) {
           // A sideways drag turns the globe; an up or down drag is left alone so the page can scroll.
@@ -362,8 +388,15 @@ export function LivingGlobe() {
       }
     };
 
-    const handleTouchEnd = () => {
+    const handleTouchEnd = (e: TouchEvent) => {
+      lastTouchAt = performance.now();
+      if (e.touches.length > 0) {
+        // one finger of a pinch was lifted: the other keeps turning the globe from where it is
+        lastMouseRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        return;
+      }
       isDraggingRef.current = false;
+      globeRef.current?.setDragging(false);
       if (!touchActive && !tap.moved && Date.now() - tap.t < 300) setTouchActive(true);
     };
 
@@ -372,9 +405,11 @@ export function LivingGlobe() {
     };
     const stopDrag = () => {
       isDraggingRef.current = false;
+      globeRef.current?.setDragging(false);
     };
     // Keyboard: arrows turn the globe, + and - zoom, 0 resets (also makes the globe reachable without a mouse)
     const handleKey = (e: KeyboardEvent) => {
+      delete canvas.dataset.touch; // keyboard use brings the focus frame back
       if (e.ctrlKey || e.altKey || e.metaKey) return; // keep browser shortcuts (zoom, Back) working
       const g = globeRef.current;
       if (!g) return;
@@ -429,11 +464,23 @@ export function LivingGlobe() {
       canvas.removeEventListener('touchmove', handleTouchMove);
       canvas.removeEventListener('touchend', handleTouchEnd);
       window.clearTimeout(hintTimerRef.current);
+      window.clearTimeout(touchTimer);
+      setTouchOn(false);
+      globeRef.current?.setDragging(false);
       if (autoRotateTimeoutRef.current) {
         clearTimeout(autoRotateTimeoutRef.current);
       }
     };
   }, [webGLAvailable, ready]);
+
+  // Each view opens with its natural picture: both cities for the Living Globe, the line between day and night for Day & Night
+  const chooseTab = (id: GlobeTab) => {
+    if (id === activeTab) return;
+    setActiveTab(id);
+    globeRef.current?.setMode(id); // so the view that follows is the one of the new tab
+    if (id === 'day-night') globeRef.current?.showTerminator();
+    else globeRef.current?.resetView();
+  };
 
   // Reset view handler
   const handleResetView = useCallback(() => {
@@ -477,7 +524,7 @@ export function LivingGlobe() {
             key={tab.id}
             type="button"
             aria-pressed={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => chooseTab(tab.id)}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
               activeTab === tab.id
                 ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-sm'
@@ -490,7 +537,7 @@ export function LivingGlobe() {
       </div>
       <p className="globe-hint">
         <span className="hint-mouse">Click on the globe first to use it.</span>
-        <span className="hint-touch">{touchOn ? 'Drag in any direction. Tap outside the globe to scroll the page again.' : 'Tap the globe, then drag in any direction to turn it. Pinch to zoom.'}</span>
+        <span className="hint-touch">{touchOn ? 'Drag in any direction. The page scrolls again when you stop for a few seconds, or tap outside the globe.' : 'Tap the globe, then drag in any direction to turn it. Pinch to zoom.'}</span>
       </p>
 
       {/* Read out by screen readers: loading, paused graphics, and the answer to a click on a city card */}
@@ -498,35 +545,9 @@ export function LivingGlobe() {
         {announcement || (near && !loaded && !loadFailed ? 'Loading the globe.' : '')}
       </div>
 
-      {/* Globe Container */}
-      <div
-        ref={containerRef}
-        className="relative w-full rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--panel)]"
-        style={{ height: 'clamp(300px, 58vw, 480px)', minHeight: '22rem' }}
-      >
-        {near && !loaded && !loadFailed && (
-          <div aria-hidden="true" className="absolute inset-0 z-[5] flex items-center justify-center text-xs font-semibold text-[var(--muted)] pointer-events-none">
-            Loading the globe…
-          </div>
-        )}
-        {loadFailed && (
-          <div role="alert" className="absolute inset-0 z-[5] flex items-center justify-center p-6 text-center text-xs font-semibold text-[var(--muted)]">
-            The globe could not be loaded. Please check the connection and reload the page.
-          </div>
-        )}
-        {graphicsPaused && (
-          <div aria-hidden="true" className="absolute inset-0 z-[5] flex items-center justify-center p-6 text-center text-xs font-semibold text-[var(--muted)] pointer-events-none">
-            The browser paused the graphics for a moment. The globe will come back by itself.
-          </div>
-        )}
-        {wheelHint && (
-          <div role="status" className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 rounded-full bg-[var(--panel)] border border-[var(--line)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] shadow-md pointer-events-none">
-            Click the globe to zoom with the mouse wheel
-          </div>
-        )}
-
-        {/* View controls */}
-        <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+      <div className="relative">
+        {/* View controls: above the globe on a phone, on its corner on a wide screen */}
+        <div className="flex items-center justify-end gap-1.5 mb-2 sm:mb-0 sm:absolute sm:top-3 sm:right-3 z-10">
           <button
             type="button"
             onClick={() => globeRef.current?.zoomIn(0.5)}
@@ -570,24 +591,52 @@ export function LivingGlobe() {
           </button>
         </div>
 
-        {/* Day & Night overlay — show day/night status only */}
-        {activeTab === 'day-night' && (
-          <div className="absolute left-3 bottom-3 sm:top-3 sm:bottom-auto z-10 max-w-[220px] rounded-xl bg-[var(--panel)] border border-[var(--line)] p-3 space-y-1.5">
-            {CITIES.map((city) => {
-              const status = dayNightStatus(city.lat, city.lon, currentTime);
-              return (
-                <div key={city.id} className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--ink)]">
-                    {city.name} <span className="font-normal text-[var(--muted)]">{formatShortTime(currentTime, city.timeZone)}</span>
-                  </span>
-                  <span className={`text-[10px] font-bold uppercase ${statusClass(status)}`}>
-                    {statusLabel(status)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {/* Globe Container */}
+        <div
+          ref={containerRef}
+          className="relative w-full rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--panel)]"
+          style={{ height: 'clamp(300px, 58vw, 480px)', minHeight: '22rem' }}
+        >
+          {near && !loaded && !loadFailed && (
+            <div aria-hidden="true" className="absolute inset-0 z-[5] flex items-center justify-center text-xs font-semibold text-[var(--muted)] pointer-events-none">
+              Loading the globe…
+            </div>
+          )}
+          {loadFailed && (
+            <div role="alert" className="absolute inset-0 z-[5] flex items-center justify-center p-6 text-center text-xs font-semibold text-[var(--muted)]">
+              The globe could not be loaded. Please check the connection and reload the page.
+            </div>
+          )}
+          {graphicsPaused && (
+            <div aria-hidden="true" className="absolute inset-0 z-[5] flex items-center justify-center p-6 text-center text-xs font-semibold text-[var(--muted)] pointer-events-none">
+              The browser paused the graphics for a moment. The globe will come back by itself.
+            </div>
+          )}
+          {wheelHint && (
+            <div role="status" className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 rounded-full bg-[var(--panel)] border border-[var(--line)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] shadow-md pointer-events-none">
+              Click the globe to zoom with the mouse wheel
+            </div>
+          )}
+
+          {/* Day & Night overlay — show day/night status only */}
+          {activeTab === 'day-night' && (
+            <div className="hidden sm:block absolute left-3 top-3 z-10 max-w-[220px] rounded-xl bg-[var(--panel)] border border-[var(--line)] p-3 space-y-1.5">
+              {CITIES.map((city) => {
+                const status = dayNightStatus(city.lat, city.lon, currentTime);
+                return (
+                  <div key={city.id} className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--ink)]">
+                      {city.name} <span className="font-normal text-[var(--muted)]">{formatShortTime(currentTime, city.timeZone)}</span>
+                    </span>
+                    <span className={`text-[10px] font-bold uppercase ${statusClass(status)}`}>
+                      {statusLabel(status)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Info Panel below globe */}
@@ -643,12 +692,12 @@ export function LivingGlobe() {
                 The illuminated side of Earth faces the Sun. The dark side is in night.
               </p>
             </div>
-            <div className="flex items-center gap-4 text-sm text-[var(--muted)]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted)]">
               {CITIES.map((city) => {
                 const status = dayNightStatus(city.lat, city.lon, currentTime);
                 return (
                   <span key={city.id}>
-                    {city.name}:{' '}
+                    {city.name} {formatShortTime(currentTime, city.timeZone)}:{' '}
                     <span className={`font-semibold ${statusClass(status)}`}>
                       {statusLabel(status)}
                     </span>

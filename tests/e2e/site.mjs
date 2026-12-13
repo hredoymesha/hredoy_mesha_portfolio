@@ -407,6 +407,37 @@ try {
     await ctx.close();
   }
 
+  // The globe on a phone and in the Day & Night view
+  {
+    const phone = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    const page = await phone.newPage(); const problems = [];
+    page.on("pageerror", (e) => problems.push(String(e))); page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+    await page.goto(`${base}/#globe`, { waitUntil: "load" }); await page.waitForTimeout(5000);
+    const geo = await page.evaluate(() => { const c = document.querySelector("#globe canvas").parentElement.getBoundingClientRect(); const z = document.querySelector('#globe button[aria-label="Zoom in"]').getBoundingClientRect(); return { boxTop: c.top, ctlBottom: z.bottom, ctlLeft: z.left, ctlRight: z.right }; });
+    R.ok(geo.ctlBottom <= geo.boxTop + 1 && geo.ctlLeft >= 0 && geo.ctlRight <= 390, `phone: the zoom and tilt buttons sit above the globe box, not on the globe (buttons end at ${Math.round(geo.ctlBottom)}px, box starts at ${Math.round(geo.boxTop)}px)`);
+    const canvas = page.locator("#globe canvas");
+    const living = await canvas.screenshot();
+    await page.getByRole("button", { name: "Day & Night" }).tap(); await page.waitForTimeout(3500);
+    R.ok(!(await page.locator("#globe .absolute.z-10.max-w-\\[220px\\]").isVisible()), "phone: the Day & Night note is not drawn over the globe (the times are in the panel below)");
+    R.ok(/Dhaka \d\d:\d\d: (Day|Night|Twilight)/.test(await page.locator("#globe").innerText()) && /Helsinki \d\d:\d\d: (Day|Night|Twilight)/.test(await page.locator("#globe").innerText()), "phone: the panel under the globe shows each city's local time and day or night");
+    R.ok(!living.equals(await canvas.screenshot()), "opening Day & Night turns the globe to the line between day and night");
+    await page.getByRole("button", { name: "Living Globe" }).tap(); await page.waitForTimeout(3500);
+    // a tap on the globe: no keyboard focus frame, drag-anywhere mode on, and off again by itself
+    const box = await canvas.boundingBox(); await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(400);
+    const afterTap = await page.evaluate(() => { const c = document.querySelector("#globe canvas"); return { action: c.style.touchAction, focused: document.activeElement === c, outline: getComputedStyle(c).outlineStyle }; });
+    R.ok(afterTap.action === "none" && afterTap.outline === "none", `phone: a tap on the globe switches drag-anywhere on, and no focus frame is drawn around it (${JSON.stringify(afterTap)})`);
+    await page.waitForTimeout(4800);
+    R.ok((await page.evaluate(() => document.querySelector("#globe canvas").style.touchAction)) === "pan-y", "phone: after a few quiet seconds the page scrolls over the globe again");
+    R.ok(problems.length === 0, `no errors on the phone globe tests ${problems[0] || ""}`);
+    await phone.close();
+    const desk = await b.newContext({ viewport: { width: 1280, height: 800 } }); const dp = await desk.newPage();
+    await dp.goto(`${base}/#globe`, { waitUntil: "load" }); await dp.waitForTimeout(5000);
+    await dp.getByRole("button", { name: "Day & Night" }).click(); await dp.waitForTimeout(1500);
+    const ov = await dp.evaluate(() => { const o = document.querySelector("#globe .absolute.z-10.max-w-\\[220px\\]"); const c = document.querySelector("#globe canvas").getBoundingClientRect(); if (!o) return null; const q = o.getBoundingClientRect(); return { visible: q.width > 0, inside: q.left >= c.left - 1 && q.right <= c.right + 1 }; });
+    R.ok(ov && ov.visible && ov.inside, "desktop: the Day & Night note with both cities' local times stays in the corner of the globe");
+    await desk.close();
+  }
+
   // CiteCraft through the Node proxy
   if (!withCiteCraft) R.skip("CiteCraft proxy tests (no Python environment found: create citecraft/.venv, see README)");
   else {

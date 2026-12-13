@@ -13,7 +13,7 @@ export const atmosphereVertexShader = /* glsl */ `
 `;
 
 export const atmosphereFragmentShader = /* glsl */ `
-  precision mediump float;
+  precision highp float;
   
   uniform vec3 glowColor;
   uniform float intensity;
