@@ -146,3 +146,54 @@ def test_required_source_warnings_are_explicit() -> None:
     assert any("No author" in warning for warning in warnings)
     assert any("No publication date" in warning for warning in warnings)
     assert any("URL is missing" in warning for warning in warnings)
+
+
+def _plain_book(title: str, family: str, year: int) -> Reference:
+    return Reference(
+        source_type="book",
+        title=title,
+        publisher="Test Press",
+        year=year,
+        authors=[Contributor(given="A", family=family)],
+    )
+
+
+def test_missing_author_and_editor_never_print_none() -> None:
+    webpage = Reference(source_type="webpage", title="Research page", url="https://example.org/p")
+    book = _plain_book("A book", "Zed", 2019)
+
+    for style in ("apa", "mla", "chicago-author-date", "chicago-notes", "ieee", "vancouver"):
+        result = render(RenderRequest(references=[webpage, book], style=style))
+        for entry in result["bibliography"] + result["citations"]:
+            assert "None" not in entry, (style, entry)
+
+
+def test_csl_item_omits_empty_name_lists() -> None:
+    webpage = Reference(source_type="webpage", title="Research page")
+
+    item = reference_to_csl(webpage)
+
+    assert "author" not in item
+    assert "editor" not in item
+
+
+def test_author_date_bibliography_is_alphabetical() -> None:
+    references = [
+        _plain_book("Zed book", "Zed", 2019),
+        _plain_book("Adams book", "Adams", 2018),
+        _plain_book("Miller book", "Miller", 2020),
+    ]
+
+    for style in ("apa", "mla", "chicago-author-date"):
+        result = render(RenderRequest(references=references, style=style))
+        order = [entry.split(",")[0] for entry in result["bibliography"]]
+        assert order == ["Adams", "Miller", "Zed"], (style, result["bibliography"])
+
+
+def test_numeric_bibliography_keeps_citation_order() -> None:
+    references = [_plain_book("Zed book", "Zed", 2019), _plain_book("Adams book", "Adams", 2018)]
+
+    result = render(RenderRequest(references=references, style="ieee"))
+
+    assert "Zed" in result["bibliography"][0]
+    assert "Adams" in result["bibliography"][1]

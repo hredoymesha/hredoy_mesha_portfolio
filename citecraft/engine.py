@@ -88,9 +88,13 @@ def reference_to_csl(reference: Reference) -> dict[str, Any]:
         "id": reference.id,
         "type": reference.source_type,
         "title": reference.title,
-        "author": [_contributor_to_csl(person) for person in reference.authors],
-        "editor": [_contributor_to_csl(person) for person in reference.editors],
     }
+    # citeproc-py prints "None" for a name variable that is present but empty,
+    # so authors and editors are only passed on when there is someone to name.
+    if reference.authors:
+        item["author"] = [_contributor_to_csl(person) for person in reference.authors]
+    if reference.editors:
+        item["editor"] = [_contributor_to_csl(person) for person in reference.editors]
     if issued:
         item["issued"] = {"date-parts": [issued]}
     optional_fields = {
@@ -137,7 +141,9 @@ def _contributor_to_csl(person: Any) -> dict[str, str]:
 def _adapt_corporate_names(item: dict[str, Any]) -> dict[str, Any]:
     """citeproc-py 0.11 does not support CSL literal names; preserve them as family names."""
     for role in ("author", "editor"):
-        contributors = item.get(role, [])
+        contributors = item.get(role)
+        if not contributors:
+            continue
         item[role] = [
             {"family": person["literal"]} if "literal" in person else person
             for person in contributors
@@ -230,6 +236,9 @@ def render(request: RenderRequest) -> dict[str, Any]:
             continue
         rendered_citations.append(str(bibliography.cite(citation, lambda _item: None)).strip())
 
+    # citeproc-py keeps registration order unless sort() is called; the style's own
+    # <sort> rules (author, date, title) then decide the order of the bibliography.
+    bibliography.sort()
     bibliography_entries = [str(entry).strip() for entry in bibliography.bibliography()]
     return {
         "style": request.style,
