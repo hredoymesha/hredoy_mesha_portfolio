@@ -370,6 +370,43 @@ try {
     }
   }
 
+  // The globe: nothing of it is downloaded until the visitor scrolls close; then it loads, draws, turns to a city and survives a lost graphics context
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage(); const urls = []; const problems = [];
+    page.on("request", (r) => urls.push(r.url()));
+    page.on("pageerror", (e) => problems.push(String(e))); page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+    await page.addInitScript(() => { window.__clears = 0; const clear = WebGL2RenderingContext.prototype.clear; WebGL2RenderingContext.prototype.clear = function (...a) { window.__clears++; return clear.apply(this, a); }; });
+    await page.goto(base, { waitUntil: "networkidle" }); await page.waitForTimeout(1200);
+    R.ok(!urls.some((u) => /\/textures\/|GlobeRenderer/.test(u)), "the 3D code and the Earth pictures are not downloaded before the visitor scrolls near the globe");
+    R.ok((await page.locator("#globe canvas").count()) === 0, "no globe canvas exists before the visitor scrolls near it");
+    await page.evaluate(() => document.getElementById("globe").scrollIntoView({ block: "start", behavior: "instant" })); await page.waitForTimeout(5000);
+    R.ok(urls.some((u) => /GlobeRenderer/.test(u)) && urls.filter((u) => /\/textures\//.test(u)).length === 3, "close to the globe, the 3D code and the three Earth pictures are downloaded");
+    R.ok((await page.locator("#globe canvas").count()) === 1 && (await page.getByText("Loading the globe").count()) === 0, "the globe is drawn and the loading note is gone");
+    const frames = async (ms) => { const a = await page.evaluate(() => window.__clears); await page.waitForTimeout(ms); return (await page.evaluate(() => window.__clears)) - a; };
+    const idleFrames = await frames(3000);
+    R.ok(idleFrames > 5, `the globe keeps drawing while it is on screen (${idleFrames} frames in 3 s)`);
+    const canvas = page.locator("#globe canvas");
+    const still = await canvas.screenshot();
+    await page.getByRole("button", { name: /Helsinki/ }).first().click(); await page.waitForTimeout(3500);
+    const onHelsinki = await canvas.screenshot();
+    R.ok(!still.equals(onHelsinki), "a click on the Helsinki card turns the globe");
+    await page.getByRole("button", { name: /Dhaka/ }).first().click(); await page.waitForTimeout(3500);
+    R.ok(!onHelsinki.equals(await canvas.screenshot()), "a click on the Dhaka card turns the globe to Dhaka");
+    await page.getByRole("button", { name: "Reset view" }).click(); await page.waitForTimeout(3000);
+    // lost graphics context: the globe pauses, comes back by itself, and draws again
+    await page.evaluate(() => { const gl = document.querySelector("#globe canvas").getContext("webgl2"); window.__lose = gl.getExtension("WEBGL_lose_context"); window.__lose.loseContext(); }); await page.waitForTimeout(700);
+    R.ok((await page.getByText("paused the graphics").count()) >= 1, "when the browser takes the graphics away, the globe says it is paused");
+    await page.evaluate(() => window.__lose.restoreContext()); await page.waitForTimeout(2500);
+    const after = await frames(2000);
+    R.ok((await page.getByText("paused the graphics").count()) === 0 && (await page.getByText("WebGL Not Available").count()) === 0 && after > 5, `after the graphics come back, the globe draws again by itself (${after} frames in 2 s)`);
+    // scrolled far away: the clock and drawing stop
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" })); await page.waitForTimeout(1500);
+    R.ok((await frames(2000)) === 0, "the globe does not draw while it is far off screen");
+    R.ok(problems.length === 0, `no console errors or page errors during the globe tests ${problems[0] || ""}`);
+    await ctx.close();
+  }
+
   // CiteCraft through the Node proxy
   if (!withCiteCraft) R.skip("CiteCraft proxy tests (no Python environment found: create citecraft/.venv, see README)");
   else {

@@ -1,6 +1,6 @@
 # Living Globe
 
-The globe shows the real day and night for the current time, with Bangladesh and Finland outlined in white and the cities Dhaka and Helsinki marked. Drag sideways to turn it, use the + and − buttons (or hold Ctrl and scroll, or pinch on a phone) to zoom.
+The globe shows the real day and night for the current time, with Bangladesh and Finland outlined in white and the cities Dhaka and Helsinki marked. Drag sideways to turn it, use the + and − buttons (or hold Ctrl and scroll, or pinch on a phone) to zoom. A click on the Dhaka or Helsinki card under the globe turns the globe to that city.
 
 ## Show or hide the globe
 Open `src/App.tsx`, find `SHOW_LIVING_GLOBE` and set it to `true` (show) or `false` (hide). The globe is loaded only when it is shown, so hiding it costs nothing.
@@ -17,6 +17,11 @@ The realistic Earth uses three images in `public/textures/`:
 When all three files are present at build time, the credit line "Textures: Solar System Scope (CC BY 4.0), based on NASA Blue Marble." appears under the globe automatically. Keep it: the licence requires the credit. If a file is missing, the globe draws a simple Earth by code instead and nothing is requested from the server.
 
 No image is loaded from another website: everything comes from your own site, which keeps the strict security policy and your visitors' privacy.
+
+## Loading and speed
+The 3D code (Three.js) and the three Earth images are not part of the first page load. They are fetched when the visitor scrolls to within about one screen of the globe, so the first page weighs about 0.9 MB less. The title, tabs and city cards are on the page from the start, so nothing jumps when the globe appears.
+
+While the globe is on screen it is drawn on every screen refresh as long as the visitor is turning or zooming it, and at most 30 times a second when nothing moves. Off screen it does not draw and its clock stops. If a device cannot keep up (the typical frame takes longer than 40 ms while the globe is in use), the picture is drawn with fewer pixels, one step at a time, down to 0.75 of a screen pixel. If the browser takes the graphics away for a moment, the globe waits up to five seconds for them to come back before it shows the plain message.
 
 ## Borders
 `src/components/LivingGlobe/data/borders.ts` holds the outlines of Bangladesh and Finland (Natural Earth, public domain, 1:50m, rounded to 0.01 degree).

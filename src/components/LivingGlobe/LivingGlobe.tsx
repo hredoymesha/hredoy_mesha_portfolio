@@ -1,7 +1,8 @@
 // The globe section: renderer, tabs and controls.
 
 import { useRef, useEffect, useState, useCallback } from 'react';
-import { GlobeRenderer, setEarthTexturesAvailable } from './core/GlobeRenderer';
+// The 3D library (Three.js) and the Earth pictures are loaded only when the visitor scrolls close to the globe.
+import type { GlobeRenderer } from './core/GlobeRenderer';
 import { CITIES } from './data/cities';
 import { GlobeTab, DEFAULT_TAB } from './data/types';
 import { dayNightStatus, formatShortTime } from './astronomy/sunPosition';
@@ -43,7 +44,14 @@ export function LivingGlobe() {
   const [touchOn, setTouchOn] = useState(false); // phone: after a tap on the globe, a drag turns it in every direction
   const [ready, setReady] = useState(false); // true once the 3D globe exists, so the mouse and touch handlers can attach
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [webGLAvailable, setWebGLAvailable] = useState(() => isWebGLAvailable());
+  // A browser without WebGL 2 is told at once; whether the graphics card accepts it is checked when the globe is about to be drawn
+  const [webGLAvailable, setWebGLAvailable] = useState(() => typeof WebGL2RenderingContext !== 'undefined');
+  const [near, setNear] = useState(false); // the visitor has scrolled close to the globe: time to load it
+  const [inView, setInView] = useState(false); // the globe is on screen or close to it
+  const [loaded, setLoaded] = useState(false); // the Earth picture is on the globe
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [graphicsPaused, setGraphicsPaused] = useState(false); // the browser took the graphics card away for a moment
+  const [announcement, setAnnouncement] = useState(''); // read out by screen readers
   const hintCountRef = useRef(0);
   // The texture credit is shown only when the real Earth images are present (otherwise the globe uses a drawn Earth).
   const [texturesPresent, setTexturesPresent] = useState(false);
@@ -57,92 +65,187 @@ export function LivingGlobe() {
     };
   }, []);
 
-  // Clock update — uses ref-based approach to avoid re-rendering the globe
+  // Know when the globe is close to the screen, so nothing is loaded or updated while it is far away
   useEffect(() => {
-    const interval = setInterval(() => {
+    const element = containerRef.current;
+    if (!element) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setNear(true);
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1]; // when several reports arrive together, the last one is the current state
+        if (!entry) return;
+        setInView(entry.isIntersecting);
+        if (entry.isIntersecting) setNear(true);
+      },
+      { rootMargin: '1200px 0px' }
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [webGLAvailable]);
+
+  // Clock update, only while the globe is on or near the screen
+  useEffect(() => {
+    if (!inView) return;
+    const tick = () => {
       const now = new Date();
       setCurrentTime(now);
-
-      // Update sun direction directly via ref (no React re-render needed)
       globeRef.current?.updateSunDirection(now);
-    }, 1000);
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [activeTab]);
+  }, [activeTab, inView]);
 
-  // Create the globe renderer
+  // Create the globe renderer, once the visitor is close to it
   useEffect(() => {
-    if (!webGLAvailable || !containerRef.current) return;
+    if (!webGLAvailable || !near || !containerRef.current) return;
 
     let disposed = false;
     let cleanup: (() => void) | undefined;
+    let idleHandle = 0;
+    let usedIdleCallback = false;
 
-    void earthTexturesPresent().then((present) => {
+    // Building the globe takes a moment; wait for a quiet moment so a scroll in progress does not stutter.
+    const whenQuiet = (work: () => void) => {
+      if (typeof window.requestIdleCallback === 'function') {
+        usedIdleCallback = true;
+        idleHandle = window.requestIdleCallback(work, { timeout: 600 });
+      } else {
+        idleHandle = window.setTimeout(work, 50);
+      }
+    };
+
+    const build = (renderer: typeof import('./core/GlobeRenderer'), present: boolean) => {
       if (disposed || !containerRef.current) return;
-      setEarthTexturesAvailable(present);
-        const container = containerRef.current;
-        let globe: GlobeRenderer;
-        try {
-          globe = new GlobeRenderer(container);
-        } catch {
-          setWebGLAvailable(false); // the graphics card refused: show the plain message instead of an empty box
-          return;
+      if (!isWebGLAvailable()) {
+        setWebGLAvailable(false);
+        return;
+      }
+      renderer.setEarthTexturesAvailable(present);
+      const container = containerRef.current;
+      let globe: GlobeRenderer;
+      try {
+        globe = new renderer.GlobeRenderer(container);
+      } catch {
+        setWebGLAvailable(false); // the graphics card refused: show the plain message instead of an empty box
+        return;
+      }
+
+      let onScreen = true;
+      let paused = false;
+      let giveUpTimer = 0;
+      let visibility: IntersectionObserver | undefined;
+      let resizeObserver: ResizeObserver | undefined;
+      const handleVisibility = () => {
+        if (document.hidden) {
+          globe.setAutoRotate(false);
+        } else if (paused && !giveUpTimer) {
+          armGiveUp(); // the page is back in front: now the graphics have a fair chance to return
         }
+      };
+      // If the browser takes the graphics card away (a busy phone, a switch of screens, an app in the background), wait for it
+      // to come back instead of giving up at once. The wait only runs while the page is in front of the visitor.
+      const armGiveUp = () => {
+        if (document.hidden) return;
+        window.clearTimeout(giveUpTimer);
+        giveUpTimer = window.setTimeout(() => {
+          giveUpTimer = 0;
+          if (paused) setWebGLAvailable(false);
+        }, 5000);
+      };
+      const onContextLost = (event: Event) => {
+        event.preventDefault();
+        paused = true;
+        globe.stop();
+        setGraphicsPaused(true);
+        setAnnouncement('The browser paused the graphics for a moment. The globe will come back by itself.');
+        armGiveUp();
+      };
+      const onContextRestored = () => {
+        window.clearTimeout(giveUpTimer);
+        giveUpTimer = 0;
+        paused = false;
+        setGraphicsPaused(false);
+        setAnnouncement('');
+        if (onScreen) globe.start();
+      };
+      cleanup = () => {
+        window.clearTimeout(giveUpTimer);
+        globe.getCanvas().removeEventListener('webglcontextlost', onContextLost);
+        globe.getCanvas().removeEventListener('webglcontextrestored', onContextRestored);
+        resizeObserver?.disconnect();
+        visibility?.disconnect();
+        document.removeEventListener('visibilitychange', handleVisibility);
+        globe.dispose();
+        globeRef.current = null;
+        setReady(false);
+      };
+
+      try {
         globeRef.current = globe;
-        setReady(true);
-        const onContextLost = (event: Event) => {
-          event.preventDefault();
-          setWebGLAvailable(false);
-        };
+        globe.setOnReady(() => {
+          if (disposed) return;
+          setLoaded(true);
+          setAnnouncement('');
+        });
         globe.getCanvas().addEventListener('webglcontextlost', onContextLost);
+        globe.getCanvas().addEventListener('webglcontextrestored', onContextRestored);
+        document.addEventListener('visibilitychange', handleVisibility);
+        setReady(true);
 
         // Draw only while the globe is on screen (saves battery and keeps the rest of the page smooth)
-        globe.start();
-        const visibility = new IntersectionObserver(([entry]) => {
-          if (entry?.isIntersecting) globe.start();
+        visibility = new IntersectionObserver((entries) => {
+          onScreen = !!entries[entries.length - 1]?.isIntersecting; // the last report is the current state
+          if (paused) return;
+          if (onScreen) globe.start();
           else globe.stop();
         });
         visibility.observe(container);
-
-        // Resize observer
-        const resizeObserver = new ResizeObserver((entries) => {
+        resizeObserver = new ResizeObserver((entries) => {
           for (const entry of entries) {
             const { width, height } = entry.contentRect;
             globe.resize(width, height);
           }
         });
         resizeObserver.observe(container);
+        globe.start();
+      } catch {
+        cleanup();
+        cleanup = undefined;
+        setLoadFailed(true);
+      }
+    };
 
-        // Pause when page is hidden
-        const handleVisibility = () => {
-          if (document.hidden) {
-            globe.setAutoRotate(false);
-          }
-        };
-        document.addEventListener('visibilitychange', handleVisibility);
-
-
-      cleanup = () => {
-        resizeObserver.disconnect();
-        visibility.disconnect();
-        document.removeEventListener('visibilitychange', handleVisibility);
-        globe.dispose();
-        globeRef.current = null;
-      };
-    });
+    void Promise.all([import('./core/GlobeRenderer'), earthTexturesPresent()]).then(
+      ([renderer, present]) => {
+        if (!disposed) whenQuiet(() => build(renderer, present));
+      },
+      () => {
+        if (!disposed) setLoadFailed(true); // the 3D code could not be downloaded (for example, the connection dropped)
+      }
+    );
 
     return () => {
       disposed = true;
+      if (idleHandle) {
+        if (usedIdleCallback && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleHandle);
+        else window.clearTimeout(idleHandle);
+      }
       cleanup?.();
     };
-  }, [webGLAvailable]);
+  }, [webGLAvailable, near]);
 
-  // Update visualization mode on tab change
+  // Update visualization mode on tab change (also once the globe has been built, if a tab was chosen while it loaded)
   useEffect(() => {
     if (globeRef.current) {
       globeRef.current.setMode(activeTab);
       globeRef.current.updateSunDirection(currentTime);
     }
-  }, [activeTab, currentTime]);
+  }, [activeTab, currentTime, ready]);
 
   // Mouse/touch interaction handlers
   useEffect(() => {
@@ -390,12 +493,32 @@ export function LivingGlobe() {
         <span className="hint-touch">{touchOn ? 'Drag in any direction. Tap outside the globe to scroll the page again.' : 'Tap the globe, then drag in any direction to turn it. Pinch to zoom.'}</span>
       </p>
 
+      {/* Read out by screen readers: loading, paused graphics, and the answer to a click on a city card */}
+      <div className="sr-only" role="status" aria-live="polite">
+        {announcement || (near && !loaded && !loadFailed ? 'Loading the globe.' : '')}
+      </div>
+
       {/* Globe Container */}
       <div
         ref={containerRef}
         className="relative w-full rounded-2xl overflow-hidden border border-[var(--line)] bg-[var(--panel)]"
         style={{ height: 'clamp(300px, 58vw, 480px)', minHeight: '22rem' }}
       >
+        {near && !loaded && !loadFailed && (
+          <div aria-hidden="true" className="absolute inset-0 z-[5] flex items-center justify-center text-xs font-semibold text-[var(--muted)] pointer-events-none">
+            Loading the globe…
+          </div>
+        )}
+        {loadFailed && (
+          <div role="alert" className="absolute inset-0 z-[5] flex items-center justify-center p-6 text-center text-xs font-semibold text-[var(--muted)]">
+            The globe could not be loaded. Please check the connection and reload the page.
+          </div>
+        )}
+        {graphicsPaused && (
+          <div aria-hidden="true" className="absolute inset-0 z-[5] flex items-center justify-center p-6 text-center text-xs font-semibold text-[var(--muted)] pointer-events-none">
+            The browser paused the graphics for a moment. The globe will come back by itself.
+          </div>
+        )}
         {wheelHint && (
           <div role="status" className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 rounded-full bg-[var(--panel)] border border-[var(--line)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] shadow-md pointer-events-none">
             Click the globe to zoom with the mouse wheel
@@ -449,12 +572,14 @@ export function LivingGlobe() {
 
         {/* Day & Night overlay — show day/night status only */}
         {activeTab === 'day-night' && (
-          <div className="absolute left-3 bottom-3 sm:top-3 sm:bottom-auto z-10 max-w-[160px] rounded-xl bg-[var(--panel)] border border-[var(--line)] p-3 space-y-1.5">
+          <div className="absolute left-3 bottom-3 sm:top-3 sm:bottom-auto z-10 max-w-[220px] rounded-xl bg-[var(--panel)] border border-[var(--line)] p-3 space-y-1.5">
             {CITIES.map((city) => {
               const status = dayNightStatus(city.lat, city.lon, currentTime);
               return (
                 <div key={city.id} className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--ink)]">{city.name}</span>
+                  <span className="text-xs font-semibold text-[var(--ink)]">
+                    {city.name} <span className="font-normal text-[var(--muted)]">{formatShortTime(currentTime, city.timeZone)}</span>
+                  </span>
                   <span className={`text-[10px] font-bold uppercase ${statusClass(status)}`}>
                     {statusLabel(status)}
                   </span>
@@ -474,23 +599,37 @@ export function LivingGlobe() {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               {CITIES.map((city) => (
-                <div key={city.id} className="rounded-xl bg-[var(--panel-2)] p-4 border border-[var(--line)]">
-                  <div className="flex items-center gap-2 mb-2">
+                <button
+                  key={city.id}
+                  type="button"
+                  disabled={!loaded}
+                  onClick={() => {
+                    globeRef.current?.focusOn(city.lat, city.lon);
+                    setAnnouncement(`The globe is turned to ${city.name}.`);
+                  }}
+                  aria-label={`${city.name}: show on the globe`}
+                  aria-describedby={`city-time-${city.id}`}
+                  className="block w-full text-left rounded-xl bg-[var(--panel-2)] p-4 border border-[var(--line)] cursor-pointer transition-colors hover:border-[var(--accent)] disabled:cursor-default disabled:opacity-70 disabled:hover:border-[var(--line)]"
+                >
+                  <span className="flex items-center gap-2 mb-2">
                     <span
                       className={`w-3 h-3 rounded-full ${
                         city.id === 'dhaka' ? 'bg-amber-500' : 'bg-blue-500'
                       }`}
                     />
                     <span className="text-sm font-bold text-[var(--ink)]">{city.name}</span>
-                  </div>
-                  <p className="text-xs text-[var(--faint)]">
+                  </span>
+                  <span className="block text-xs text-[var(--faint)]">
                     {city.lat.toFixed(2)}°N, {city.lon.toFixed(2)}°E
-                  </p>
-                  <p className="text-xs text-[var(--muted)] mt-1">{city.label}</p>
-                  <p className="text-xs text-[var(--ink)] mt-2 font-semibold">
+                  </span>
+                  <span className="block text-xs text-[var(--muted)] mt-1">{city.label}</span>
+                  <span id={`city-time-${city.id}`} className="block text-xs text-[var(--ink)] mt-2 font-semibold">
                     Local time {formatShortTime(currentTime, city.timeZone)} · {statusLabel(dayNightStatus(city.lat, city.lon, currentTime))}
-                  </p>
-                </div>
+                  </span>
+                  <span className="block text-[11px] text-[var(--accent)] mt-2 font-semibold">
+                    Show on the globe <span aria-hidden="true">→</span>
+                  </span>
+                </button>
               ))}
             </div>
           </div>

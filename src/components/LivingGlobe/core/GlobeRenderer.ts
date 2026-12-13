@@ -248,6 +248,17 @@ const START_LON = 57.5;
 const START_LAT_TILT = 0.55; // radians, tips the north pole toward the viewer
 const START_ROT_Y = -((START_LON + 90) * Math.PI) / 180;
 
+// Frame pacing. While the visitor is turning or zooming the globe it is drawn on every screen refresh; when nothing
+// moves (only the slow clouds) at most 30 times a second, which saves battery and leaves the page smooth.
+const ACTIVE_MS = 1500; // how long after the last interaction the full frame rate is kept
+const IDLE_FRAME_MS = 1000 / 30;
+// If a device cannot keep up while the globe is in use, the picture is drawn with fewer pixels (never more again).
+const PIXEL_RATIO_STEPS = [2, 1.5, 1, 0.75];
+const SLOW_FRAME_SECONDS = 0.04; // a typical frame slower than this (25 per second) counts as "cannot keep up"
+const SAMPLE_WARMUP_FRAMES = 30;
+const SAMPLE_FRAMES = 60;
+const SLOW_WINDOWS_NEEDED = 2; // two slow stretches in a row, so one stretch of scroll jank does not lower the quality
+
 /** Thin white outlines of Bangladesh and Finland, drawn as real 3D lines so they stay sharp at any zoom. */
 function createBorderLines(width: number, height: number) {
   const group = new THREE.Group();
@@ -295,6 +306,16 @@ export class GlobeRenderer {
   private directionalLight: THREE.DirectionalLight;
   private animationId: number = 0;
   private isRunning = false;
+  private lastFrameTime = 0;
+  private lastActivity = 0;
+  private pixelRatioCeiling = 2; // only ever lowered; the real ratio is the screen's own, up to this
+  private slowWindows = 0;
+  private disposed = false;
+  private frameSamples: number[] = [];
+  private framesSinceStart = 0;
+  private readyFired = false;
+  private onReady?: () => void;
+  private textures: THREE.Texture[] = [];
 
   // Rotation state
   private rotationX = START_LAT_TILT;
@@ -331,10 +352,9 @@ export class GlobeRenderer {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
-      powerPreference: 'high-performance',
     });
     this.renderer.setSize(container.clientWidth, container.clientHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(this.currentPixelRatio());
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
@@ -355,12 +375,20 @@ export class GlobeRenderer {
     let earthDayTexture: THREE.Texture;
     let nightTexture: THREE.Texture;
     if (earthTexturesAvailable) {
-      earthDayTexture = textureLoader.load(EARTH_TEXTURES.day, undefined, undefined, () => {
-        console.warn('Earth texture load failed, using procedural fallback');
-        const fallbackTexture = createEarthTexture(2048, 1024);
-        (this.globe.material as THREE.ShaderMaterial).uniforms.dayTexture.value = fallbackTexture;
-        (this.globe.material as THREE.ShaderMaterial).needsUpdate = true;
-      });
+      earthDayTexture = textureLoader.load(
+        EARTH_TEXTURES.day,
+        () => this.fireReady(),
+        undefined,
+        () => {
+          if (this.disposed) return;
+          console.warn('Earth texture load failed, using procedural fallback');
+          const fallbackTexture = createEarthTexture(2048, 1024);
+          this.textures.push(fallbackTexture);
+          (this.globe.material as THREE.ShaderMaterial).uniforms.dayTexture.value = fallbackTexture;
+          (this.globe.material as THREE.ShaderMaterial).needsUpdate = true;
+          this.fireReady();
+        }
+      );
       nightTexture = textureLoader.load(EARTH_TEXTURES.night);
     } else {
       earthDayTexture = createEarthTexture(2048, 1024);
@@ -375,6 +403,7 @@ export class GlobeRenderer {
     }
     earthDayTexture.colorSpace = THREE.SRGBColorSpace;
     nightTexture.colorSpace = THREE.SRGBColorSpace;
+    this.textures.push(earthDayTexture, nightTexture);
 
     // Custom shader material for day/night blending
     const earthMaterial = new THREE.ShaderMaterial({
@@ -428,6 +457,7 @@ export class GlobeRenderer {
       opacity: 0.55,
       depthWrite: false,
     });
+    if (cloudTexture) this.textures.push(cloudTexture);
     this.cloudLayer = new THREE.Mesh(cloudGeometry, cloudMaterial);
     this.cloudLayer.visible = cloudTexture !== null;
     this.scene.add(this.cloudLayer);
@@ -487,6 +517,9 @@ export class GlobeRenderer {
 
     // Start with the real Sun position for the current time
     this.updateSunDirection(new Date());
+
+    // With the drawn Earth there is nothing to wait for; with the real images the day map announces itself when it has loaded.
+    if (!earthTexturesAvailable) this.fireReady();
   }
 
   private createMarkers() {
@@ -516,16 +549,56 @@ export class GlobeRenderer {
     });
   }
 
+  /** Called once, when the Earth picture is on the globe (or the drawn fallback has taken its place). */
+  setOnReady(callback: () => void) {
+    this.onReady = callback;
+    if (this.readyFired) callback();
+  }
+
+  private fireReady() {
+    if (this.readyFired) return;
+    this.readyFired = true;
+    this.onReady?.();
+  }
+
+  private currentPixelRatio(): number {
+    return Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, this.pixelRatioCeiling);
+  }
+
+  private markActive() {
+    this.lastActivity = performance.now();
+  }
+
+  private isMoving(): boolean {
+    return (
+      this.autoRotate ||
+      Math.abs(this.targetRotationX - this.rotationX) > 1e-4 ||
+      Math.abs(this.targetRotationY - this.rotationY) > 1e-4 ||
+      Math.abs(this.targetZoom - this.zoom) > 1e-3
+    );
+  }
+
   start() {
     if (this.isRunning) return;
     this.isRunning = true;
-    const animate = () => {
+    this.lastFrameTime = 0;
+    this.framesSinceStart = 0;
+    this.frameSamples = [];
+    this.markActive();
+    const animate = (now: number) => {
+      if (!this.isRunning) return;
       this.animationId = requestAnimationFrame(animate);
-      this.update();
+      const busy = now - this.lastActivity < ACTIVE_MS || this.isMoving();
+      if (!busy && this.lastFrameTime && now - this.lastFrameTime < IDLE_FRAME_MS - 2) return; // idle: skip this refresh
+      const dt = this.lastFrameTime ? Math.max(0, Math.min((now - this.lastFrameTime) / 1000, 0.1)) : 1 / 60;
+      this.lastFrameTime = now;
+      this.update(dt);
       this.renderer.render(this.scene, this.camera);
+      if (busy) this.watchFrameTime(dt);
+      else this.frameSamples = [];
       this.onRender?.();
     };
-    animate();
+    animate(performance.now());
   }
 
   stop() {
@@ -533,15 +606,47 @@ export class GlobeRenderer {
     cancelAnimationFrame(this.animationId);
   }
 
-  private update() {
-    // Smooth damping for rotation
-    this.rotationX += (this.targetRotationX - this.rotationX) * this.damping;
-    this.rotationY += (this.targetRotationY - this.rotationY) * this.damping;
-    this.zoom += (this.targetZoom - this.zoom) * this.damping;
+  /** Looks at how long frames take while the globe is in use and, on a device that cannot keep up, lowers the pixel density one step. */
+  private watchFrameTime(dt: number) {
+    this.framesSinceStart += 1;
+    if (this.framesSinceStart <= SAMPLE_WARMUP_FRAMES) return; // the first frames include loading and compiling
+    this.frameSamples.push(dt);
+    if (this.frameSamples.length < SAMPLE_FRAMES) return;
+    const sorted = [...this.frameSamples].sort((a, b) => a - b);
+    const typical = sorted[sorted.length >> 1]; // the median, so a few hiccups do not count
+    this.frameSamples = [];
+    if (typical <= SLOW_FRAME_SECONDS) {
+      this.slowWindows = 0;
+      return;
+    }
+    this.slowWindows += 1;
+    if (this.slowWindows < SLOW_WINDOWS_NEEDED) return;
+    this.slowWindows = 0;
+    const lower = PIXEL_RATIO_STEPS.find((step) => step < this.currentPixelRatio() - 0.01);
+    if (lower === undefined) return;
+    this.pixelRatioCeiling = lower;
+    this.applySize();
+  }
+
+  private applySize() {
+    const width = this.container.clientWidth;
+    const height = this.container.clientHeight;
+    if (width <= 0 || height <= 0) return;
+    this.renderer.setPixelRatio(this.currentPixelRatio()); // also follows browser zoom and moving between screens
+    this.renderer.setSize(width, height);
+  }
+
+  private update(dt: number) {
+    // Smooth damping for rotation. The factor is worked out from the real time between frames,
+    // so the movement feels the same on a 60 Hz and a 120 Hz screen (at 60 frames a second it is exactly the old 0.05).
+    const k = 1 - Math.pow(1 - this.damping, dt * 60);
+    this.rotationX += (this.targetRotationX - this.rotationX) * k;
+    this.rotationY += (this.targetRotationY - this.rotationY) * k;
+    this.zoom += (this.targetZoom - this.zoom) * k;
 
     // Auto rotation
     if (this.autoRotate) {
-      this.targetRotationY += this.autoRotateSpeed;
+      this.targetRotationY += this.autoRotateSpeed * 60 * dt;
     }
 
     // Apply rotation to all globe objects
@@ -552,7 +657,7 @@ export class GlobeRenderer {
     this.globe.rotation.y = rotY;
     this.cloudLayer.rotation.x = rotX;
     this.cloudLayer.rotation.y = rotY + this.cloudRotationOffset;
-    if (!this.reducedMotion) this.cloudRotationOffset += 0.0002; // clouds stay still for visitors who asked for less motion
+    if (!this.reducedMotion) this.cloudRotationOffset += 0.0002 * 60 * dt; // clouds stay still for visitors who asked for less motion
     this.atmosphere.rotation.x = rotX;
     this.atmosphere.rotation.y = rotY;
     this.markers.rotation.x = rotX;
@@ -588,6 +693,8 @@ export class GlobeRenderer {
 
   // Set the current visualization mode
   setMode(mode: 'living-globe' | 'day-night') {
+    const changed = this.dayNightOverlay.visible !== (mode === 'day-night');
+    if (changed) this.markActive(); // the page repeats this call every second; only a real change counts as activity
     this.dayNightOverlay.visible = mode === 'day-night';
 
     // Adjust lighting based on mode
@@ -605,24 +712,45 @@ export class GlobeRenderer {
   }
 
   rotate(deltaX: number, deltaY: number) {
+    this.markActive();
     this.targetRotationY += deltaX * 0.005;
     this.targetRotationX += deltaY * 0.005;
     this.targetRotationX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, this.targetRotationX));
   }
 
   zoomIn(amount: number) {
+    this.markActive();
     this.targetZoom = Math.max(1.5, this.targetZoom - amount);
   }
 
   zoomOut(amount: number) {
+    this.markActive();
     this.targetZoom = Math.min(Math.max(6, this.baseZoom + 1), this.targetZoom + amount);
   }
 
   resetView() {
+    this.markActive();
     this.targetRotationX = START_LAT_TILT;
     this.targetRotationY = START_ROT_Y;
     this.targetZoom = this.baseZoom;
     this.autoRotate = false;
+  }
+
+  /** Turns the globe so the given place is in the middle of the view, the short way round, and zooms in a little. */
+  focusOn(lat: number, lon: number) {
+    this.markActive();
+    const twoPi = Math.PI * 2;
+    const wantedY = -((lon + 90) * Math.PI) / 180;
+    const turn = ((((wantedY - this.targetRotationY + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
+    this.targetRotationY += turn;
+    this.targetRotationX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, (lat * Math.PI) / 180));
+    this.targetZoom = Math.max(1.8, this.baseZoom - 1);
+    if (this.reducedMotion) {
+      // for visitors who asked for less motion the globe jumps instead of gliding
+      this.rotationX = this.targetRotationX;
+      this.rotationY = this.targetRotationY;
+      this.zoom = this.targetZoom;
+    }
   }
 
   setAutoRotate(enabled: boolean) {
@@ -644,7 +772,8 @@ export class GlobeRenderer {
       const wasAtBase = Math.abs(this.targetZoom - this.baseZoom) < 0.01;
       this.baseZoom = this.fitZoom(width, height);
       if (wasAtBase) this.targetZoom = this.baseZoom;
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // follows browser zoom and moving between screens
+      this.markActive();
+      this.renderer.setPixelRatio(this.currentPixelRatio()); // follows browser zoom and moving between screens
       this.renderer.setSize(width, height);
       this.borderMaterials.forEach((m) => m.resolution.set(width, height));
       this.camera.aspect = width / height;
@@ -653,6 +782,7 @@ export class GlobeRenderer {
   }
 
   dispose() {
+    this.disposed = true;
     this.stop();
     this.renderer.dispose();
     this.globe.geometry.dispose();
@@ -667,6 +797,8 @@ export class GlobeRenderer {
     (this.stars.material as THREE.Material).dispose();
     this.borderGeometries.forEach((g) => g.dispose());
     this.borderMaterials.forEach((m) => m.dispose());
+    this.textures.forEach((t) => t.dispose());
+    this.textures = [];
     if (this.renderer.domElement.parentNode) {
       this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
     }
