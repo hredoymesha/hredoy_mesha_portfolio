@@ -683,6 +683,7 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 :root[data-theme="dark"] .st-night { color: #a5b4fc; }
 
 #globe canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+#globe button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Pillars band: each point in its own box. The title scales with the box width so it stays on one line. */
 .pillar-card {
