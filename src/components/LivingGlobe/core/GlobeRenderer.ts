@@ -319,7 +319,6 @@ export class GlobeRenderer {
   private dragging = false;
   private touchInput = false; // the current hold is a finger, not a mouse
   private lastGestureTime = 0;
-  private mode: 'living-globe' | 'day-night' = 'living-globe';
   private lastRotateTime = 0;
   private velX = 0;
   private velY = 0;
@@ -738,7 +737,6 @@ export class GlobeRenderer {
 
   // Set the current visualization mode
   setMode(mode: 'living-globe' | 'day-night') {
-    this.mode = mode;
     const changed = this.dayNightOverlay.visible !== (mode === 'day-night');
     if (changed) this.markActive(); // the page repeats this call every second; only a real change counts as activity
     this.dayNightOverlay.visible = mode === 'day-night';
@@ -831,10 +829,7 @@ export class GlobeRenderer {
   resetView() {
     this.markActive();
     this.inertiaX = this.inertiaY = 0;
-    if (this.mode === 'day-night') {
-      this.showTerminator(); // in the Day & Night view the starting picture is the line between day and night
-      return;
-    }
+
     this.targetRotationX = START_LAT_TILT;
     this.targetRotationY = START_ROT_Y;
     this.targetZoom = this.baseZoom;

@@ -31,7 +31,7 @@ function statusLabel(status: 'day' | 'night' | 'twilight'): string {
 }
 
 // On a phone, how long the drag-in-any-direction mode lasts without a touch on the globe
-const TOUCH_MODE_SECONDS = 4;
+const TOUCH_MODE_SECONDS = 10;
 
 export function LivingGlobe() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -473,13 +473,10 @@ export function LivingGlobe() {
     };
   }, [webGLAvailable, ready]);
 
-  // Each view opens with its natural picture: both cities for the Living Globe, the line between day and night for Day & Night
+  // Switching the view keeps the globe where the visitor has put it (the cities stay in place); the Sun button below turns it to the Sun.
   const chooseTab = (id: GlobeTab) => {
     if (id === activeTab) return;
     setActiveTab(id);
-    globeRef.current?.setMode(id); // so the view that follows is the one of the new tab
-    if (id === 'day-night') globeRef.current?.showTerminator();
-    else globeRef.current?.resetView();
   };
 
   // Reset view handler
@@ -612,7 +609,12 @@ export function LivingGlobe() {
               The browser paused the graphics for a moment. The globe will come back by itself.
             </div>
           )}
-          {wheelHint && (
+          {touchOn && (
+          <div aria-hidden="true" className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap rounded-full bg-[var(--panel)] border border-[var(--line)] px-3 py-1 text-[11px] font-semibold text-[var(--ink)] shadow-md pointer-events-none">
+            Free drag on · tap outside to scroll
+          </div>
+        )}
+        {wheelHint && (
             <div role="status" className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 rounded-full bg-[var(--panel)] border border-[var(--line)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] shadow-md pointer-events-none">
               Click the globe to zoom with the mouse wheel
             </div>
@@ -689,21 +691,39 @@ export function LivingGlobe() {
             <div>
               <h4 className="text-base font-bold text-[var(--ink)]">Day & Night Boundary</h4>
               <p className="text-xs text-[var(--faint)] mt-1">
-                The illuminated side of Earth faces the Sun. The dark side is in night.
+                The illuminated side of Earth faces the Sun. The dark side is in night. The yellow dot on the globe is where the Sun stands straight overhead right now: it moves around the Earth, while Dhaka and Helsinki stay in place.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[var(--muted)]">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
               {CITIES.map((city) => {
                 const status = dayNightStatus(city.lat, city.lon, currentTime);
                 return (
-                  <span key={city.id}>
-                    {city.name} {formatShortTime(currentTime, city.timeZone)}:{' '}
-                    <span className={`font-semibold ${statusClass(status)}`}>
-                      {statusLabel(status)}
-                    </span>
-                  </span>
+                  <button
+                    key={city.id}
+                    type="button"
+                    disabled={!loaded}
+                    onClick={() => {
+                      globeRef.current?.focusOn(city.lat, city.lon);
+                      setAnnouncement(`The globe is turned to ${city.name}.`);
+                    }}
+                    className="rounded-lg border border-[var(--line)] bg-[var(--panel-2)] px-3 py-1.5 text-[var(--muted)] cursor-pointer transition-colors hover:border-[var(--accent)] disabled:cursor-default disabled:opacity-70 disabled:hover:border-[var(--line)]"
+                  >
+                    {city.name} {formatShortTime(currentTime, city.timeZone)} ·{' '}
+                    <span className={`font-semibold ${statusClass(status)}`}>{statusLabel(status)}</span>
+                  </button>
                 );
               })}
+              <button
+                type="button"
+                disabled={!loaded}
+                onClick={() => {
+                  globeRef.current?.showTerminator();
+                  setAnnouncement('The globe is turned to the Sun.');
+                }}
+                className="rounded-lg border border-[var(--accent)] px-3 py-1.5 font-semibold text-[var(--accent)] cursor-pointer transition-colors hover:bg-[var(--panel-2)] disabled:cursor-default disabled:opacity-70"
+              >
+                Show where the Sun is
+              </button>
             </div>
           </div>
         )}
