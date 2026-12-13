@@ -337,6 +337,39 @@ try {
     }
   }
 
+  // links with a section address (/#work) open at that section, also from a case-study page
+  for (const [width, height] of [[1280, 800], [390, 844]]) {
+    for (const id of ["about", "research", "experience", "work", "skills", "education", "contact"]) {
+      const ctx = await b.newContext({ viewport: { width, height } });
+      const page = await ctx.newPage();
+      await page.goto(`${base}/#${id}`, { waitUntil: "load" });
+      await page.waitForTimeout(1800);
+      const r = await page.evaluate((id) => ({ y: Math.round(scrollY), top: Math.round(document.getElementById(id).getBoundingClientRect().top) }), id);
+      R.ok(r.y > 50 && r.top >= -2 && r.top < height * 0.4, `@${width}: /#${id} opens at its section (scrolled ${r.y}px, section top ${r.top}px)`);
+      await ctx.close();
+    }
+  }
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+    await page.goto(`${base}/work/devforge`, { waitUntil: "load" });
+    await page.getByRole("link", { name: "Back to Selected Work" }).click();
+    await page.waitForTimeout(1800);
+    const r = await page.evaluate(() => ({ y: Math.round(scrollY), top: Math.round(document.getElementById("work").getBoundingClientRect().top) }));
+    R.ok(r.y > 50 && r.top >= -2 && r.top < 320, `"Back to Selected Work" lands on the Selected Work section (scrolled ${r.y}px, section top ${r.top}px)`);
+    await page.mouse.wheel(0, 1500); await page.waitForTimeout(1200);
+    R.ok((await page.evaluate(() => Math.round(scrollY))) > r.y + 500, "after landing, the page does not pull a visitor who scrolls back to the section");
+    await ctx.close();
+    for (const hash of ["", "#unknown-section", "#%E0%A4%A", "#top"]) {
+      const c2 = await b.newContext({ viewport: { width: 1280, height: 800 } });
+      const p2 = await c2.newPage(); const errs = [];
+      p2.on("pageerror", (e) => errs.push(String(e))); p2.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
+      await p2.goto(`${base}/${hash}`, { waitUntil: "load" }); await p2.waitForTimeout(1200);
+      R.ok((await p2.evaluate(() => Math.round(scrollY))) === 0 && errs.length === 0, `the home page with address "${hash || "(none)"}" stays at the top without errors ${errs[0] || ""}`);
+      await c2.close();
+    }
+  }
+
   // CiteCraft through the Node proxy
   if (!withCiteCraft) R.skip("CiteCraft proxy tests (no Python environment found: create citecraft/.venv, see README)");
   else {

@@ -1,6 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'fs';
 import path from 'path';
+import { caseStudyHead, notFoundHead } from './pageMeta';
 
 /** Addresses of the case-study pages (one per Selected Work item). Keep in step with src/data/caseStudies.ts; tests/server.test.ts checks that. */
 export const CASE_STUDY_PATHS = ['/work/devforge', '/work/retail-operations-dashboard', '/work/fundraising-kpi-analysis', '/work/erp-bd'];
@@ -414,8 +415,16 @@ export function createApp(opts: AppOptions) {
       res.setHeader('Cache-Control', 'no-cache');
       // The home page and the case-study pages are the only pages; any other address gets the site's "page not found" screen with a real 404 status.
       const page = req.path.replace(/\/+$/, '') || '/';
-      if (page !== '/' && page !== '/index.html' && !CASE_STUDY_PATHS.includes(page)) res.status(404);
-      res.sendFile(path.resolve(dist, 'index.html'));
+      const indexFile = path.resolve(dist, 'index.html');
+      if (page === '/' || page === '/index.html') return res.sendFile(indexFile);
+      // Every page is the same app, but the title and the link-preview tags are written for the page asked for,
+      // so a shared link or a crawler that does not run JavaScript sees the right ones.
+      const isCaseStudy = CASE_STUDY_PATHS.includes(page);
+      if (!isCaseStudy) res.status(404);
+      fs.promises.readFile(indexFile, 'utf8').then(
+        (html) => res.type('html').send(isCaseStudy ? caseStudyHead(html, page) : notFoundHead(html)),
+        () => res.sendFile(indexFile)
+      );
     });
   }
 

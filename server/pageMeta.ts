@@ -1,0 +1,66 @@
+// Page titles and descriptions for the pages other than the home page. The server writes them into the HTML it sends,
+// so link previews and crawlers that do not run JavaScript see the right page. tests/server.test.ts checks that
+// this list matches src/data/caseStudies.ts (the server image does not contain src/).
+const SITE = 'https://hredoymesha.com';
+
+export const CASE_STUDY_META: Record<string, { title: string; description: string }> = {
+  '/work/devforge': {
+    title: 'DevForge — Web Dev Workbench',
+    description:
+      'Case study: DevForge, a privacy-first Chrome extension (Manifest V3) that inspects, edits, audits and exports web interfaces. Everything runs locally in the browser.'
+  },
+  '/work/retail-operations-dashboard': {
+    title: 'Retail Operations Dashboard',
+    description:
+      'Case study: an Excel retail operations dashboard on three years of synthetic data, with contribution margin, a margin bridge, reorder planning and customer cohorts, checked against Python.'
+  },
+  '/work/fundraising-kpi-analysis': {
+    title: 'Fundraising KPI Analysis',
+    description:
+      'Case study: f2f_kpi, a Python toolkit that turns fundraising activity logs into KPI reports, with data checks, location planning tiers, an Excel report and a web app. Built and tested on sample data.'
+  },
+  '/work/erp-bd': {
+    title: 'ERP BD',
+    description:
+      'Case study: ERP BD, business software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Catalog, purchasing, per-piece stock and a website builder are built; sales and accounting are planned.'
+  }
+};
+
+const escapeAttr = (value: string) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+/** Replaces one head tag if it is there; the function form of replace keeps "$" in the text from being read as a pattern. */
+function replaceTag(html: string, pattern: RegExp, tag: string): string {
+  return html.replace(pattern, () => tag);
+}
+
+const metaContent = (attr: 'name' | 'property', key: string) => new RegExp(`<meta ${attr}="${key}" content="[^"]*"\\s*/?>`);
+
+/** The same title and description wording the case-study page sets in the browser (src/components/CaseStudyPage.tsx). */
+export function caseStudyHead(html: string, pagePath: string): string {
+  const meta = CASE_STUDY_META[pagePath];
+  if (!meta) return html;
+  const url = `${SITE}${pagePath}`;
+  const title = `${meta.title} · Case study · MD Hredoy Mesha`;
+  const shortTitle = `${meta.title} · Case study`;
+  const description = escapeAttr(meta.description);
+  let out = html;
+  out = replaceTag(out, /<title>[\s\S]*?<\/title>/, `<title>${escapeAttr(title)}</title>`);
+  out = replaceTag(out, metaContent('name', 'description'), `<meta name="description" content="${description}" />`);
+  out = replaceTag(out, /<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${url}" />`);
+  out = replaceTag(out, metaContent('property', 'og:url'), `<meta property="og:url" content="${url}" />`);
+  out = replaceTag(out, metaContent('property', 'og:title'), `<meta property="og:title" content="${escapeAttr(shortTitle)}" />`);
+  out = replaceTag(out, metaContent('property', 'og:description'), `<meta property="og:description" content="${description}" />`);
+  out = replaceTag(out, metaContent('name', 'twitter:title'), `<meta name="twitter:title" content="${escapeAttr(shortTitle)}" />`);
+  out = replaceTag(out, metaContent('name', 'twitter:description'), `<meta name="twitter:description" content="${description}" />`);
+  return out;
+}
+
+/** Head of the "page not found" answer: its own title, kept out of search results, and no canonical address of the home page. */
+export function notFoundHead(html: string): string {
+  let out = html;
+  out = replaceTag(out, /<title>[\s\S]*?<\/title>/, '<title>Page not found · Hredoy Mesha</title>');
+  out = replaceTag(out, /[ \t]*<link rel="canonical" href="[^"]*"\s*\/?>\r?\n?/, '');
+  out = replaceTag(out, /<\/head>/, '<meta name="robots" content="noindex" />\n  </head>');
+  return out;
+}
