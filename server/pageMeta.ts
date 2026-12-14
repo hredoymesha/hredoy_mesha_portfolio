@@ -44,6 +44,8 @@ export function caseStudyHead(html: string, pagePath: string): string {
   const title = `${meta.title} · Case study · MD Hredoy Mesha`;
   const shortTitle = `${meta.title} · Case study`;
   const description = escapeAttr(meta.description);
+  const image = `${SITE}/share/${pagePath.slice('/work/'.length)}.jpg`;
+  const imageAlt = escapeAttr(`${meta.title}, a case study by MD Hredoy Mesha`);
   let out = html;
   out = replaceTag(out, /<title>[\s\S]*?<\/title>/, `<title>${escapeAttr(title)}</title>`);
   out = replaceTag(out, metaContent('name', 'description'), `<meta name="description" content="${description}" />`);
@@ -53,6 +55,9 @@ export function caseStudyHead(html: string, pagePath: string): string {
   out = replaceTag(out, metaContent('property', 'og:description'), `<meta property="og:description" content="${description}" />`);
   out = replaceTag(out, metaContent('name', 'twitter:title'), `<meta name="twitter:title" content="${escapeAttr(shortTitle)}" />`);
   out = replaceTag(out, metaContent('name', 'twitter:description'), `<meta name="twitter:description" content="${description}" />`);
+  out = replaceTag(out, metaContent('property', 'og:image'), `<meta property="og:image" content="${image}" />`);
+  out = replaceTag(out, metaContent('property', 'og:image:alt'), `<meta property="og:image:alt" content="${imageAlt}" />`);
+  out = replaceTag(out, metaContent('name', 'twitter:image'), `<meta name="twitter:image" content="${image}" />`);
   return out;
 }
 
