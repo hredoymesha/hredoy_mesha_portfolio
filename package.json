@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "lint": "tsc --noEmit",
-    "test:unit": "tsx --test src/components/LivingGlobe/astronomy/sunPosition.test.ts",
+    "test:unit": "tsx --test src/components/LivingGlobe/astronomy/sunPosition.test.ts src/components/LivingGlobe/astronomy/astronomy.test.ts",
     "test:server": "tsx --test tests/server.test.ts",
     "doctor": "tsx scripts/doctor.ts",
     "test:scan": "node tests/scan.mjs",

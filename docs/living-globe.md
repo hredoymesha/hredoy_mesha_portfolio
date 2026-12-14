@@ -26,7 +26,7 @@ While the globe is on screen it is drawn on every screen refresh as long as the 
 ## Touch, mouse and the two views
 The globe follows the finger or the mouse closely while it is held, and a quick flick keeps it turning for a moment. Zoomed in, the same movement turns the globe less, so it stays precise. On a phone, a sideways drag turns the globe and an up or down drag scrolls the page; a tap switches on dragging in every direction, and a small note on the globe says it is on, and it switches itself off again after ten quiet seconds or with a tap outside the globe.
 
-Switching between Living Globe and Day & Night leaves the globe where it is, so Dhaka and Helsinki stay in view. In Day & Night a small yellow dot marks the point where the Sun stands straight overhead (it moves; the cities do not), and the button "Show where the Sun is" turns the globe to the line between day and night. The panel under the globe has a button for each city, too. Reset view shows both cities again. On a phone the buttons sit above the globe and the cities' local times are in the panel below it, so nothing is drawn over the picture.
+Switching between Living Globe and Day & Night leaves the globe where it is, so Dhaka and Helsinki stay in view. In Day & Night the globe also shows the Sun (a golden disc with a soft round glow) and the Moon (with its real phase and a faint earthshine on the dark part), each standing where it really is in the sky. The buttons "Sun" and "Moon" turn the globe to the point where that body is straight overhead. A time slider under the globe moves the clock up to 24 hours back or forward (mouse, finger, arrow keys, Page Up/Down), and "Now" brings it back to the present. The panel under the globe has a button for each city, too. Reset view shows both cities again. On a phone the buttons sit above the globe and the cities' local times are in the panel below it, so nothing is drawn over the picture.
 
 The shaders use full (highp) precision, because some phones calculate with half precision otherwise, which makes the Earth picture blocky.
 
@@ -38,3 +38,7 @@ The Sun's position is calculated in `src/components/LivingGlobe/astronomy/sunPos
 
 ## Tests
 `npm run test:e2e` checks that the globe loads without console errors, that the three images are served, that zoom and drag change the view, and that only your own site is contacted.
+
+## Sun and Moon positions
+
+Both positions are calculated in the browser from the device clock, not fetched from the internet. The Sun uses a standard low-precision solar formula (`astronomy/sunPosition.ts`); the Moon uses the truncated series from Meeus, Astronomical Algorithms, chapter 47 (`astronomy/moonPosition.ts`). `astronomy.test.ts` compares both with a 48-row PyEphem table: worst error 0.42° for the Sun, 0.41° for the Moon, 0.15 percentage points for the lit fraction. A wrong device clock gives a wrong picture. The Moon's surface picture, `public/textures/moon-1k.jpg`, is drawn for this project and is downloaded only when Day & Night is first opened.

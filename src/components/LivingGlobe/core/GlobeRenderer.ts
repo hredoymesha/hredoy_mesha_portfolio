@@ -9,6 +9,7 @@ import { CITIES } from '../data/cities';
 import { dayNightVertexShader, dayNightFragmentShader } from '../shaders/dayNight';
 import { atmosphereVertexShader, atmosphereFragmentShader } from '../shaders/atmosphere';
 import { sunDirection } from '../astronomy/sunPosition';
+import { moonDirection, moonLight, overheadPoint } from '../astronomy/moonPosition';
 
 // Earth textures are served from this site (no third-party requests). Place the three 2k images in public/textures/.
 // Source: Solar System Scope textures (CC BY 4.0), based on NASA Blue Marble Next Generation.
@@ -293,6 +294,94 @@ function createBorderLines(width: number, height: number) {
   return { group, geometries, materials };
 }
 
+/** The picture of the Sun: a golden disc with a soft round glow, drawn here so no image file is needed. */
+function createSunTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const c = size / 2;
+  const discRadius = c * 0.2;
+  const halo = ctx.createRadialGradient(c, c, discRadius * 0.9, c, c, c);
+  halo.addColorStop(0, 'rgba(255, 214, 110, 0.55)');
+  halo.addColorStop(0.35, 'rgba(255, 196, 80, 0.22)');
+  halo.addColorStop(1, 'rgba(255, 190, 70, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, size, size);
+  // the disc: brighter in the middle, a little deeper gold toward the edge
+  const body = ctx.createRadialGradient(c - discRadius * 0.15, c - discRadius * 0.15, discRadius * 0.1, c, c, discRadius);
+  body.addColorStop(0, 'rgb(255, 246, 200)');
+  body.addColorStop(0.55, 'rgb(255, 222, 110)');
+  body.addColorStop(1, 'rgb(255, 190, 60)');
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.arc(c, c, discRadius, 0, Math.PI * 2);
+  ctx.fill();
+  // faint surface texture
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(c, c, discRadius, 0, Math.PI * 2);
+  ctx.clip();
+  let seed = 7;
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 90; i++) {
+    const a = random() * Math.PI * 2;
+    const r = Math.sqrt(random()) * discRadius;
+    ctx.fillStyle = random() > 0.5 ? 'rgba(255, 170, 40, 0.10)' : 'rgba(255, 255, 225, 0.12)';
+    ctx.beginPath();
+    ctx.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, 1.5 + random() * 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(255, 240, 190, 0.7)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(c, c, discRadius, 0, Math.PI * 2);
+  ctx.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+// The Moon: a flat disc that always faces the viewer, drawn as a sphere lit from the side the Sun is on
+// (its bright edge points toward the Sun on screen), with a faint bluish glow of earthlight on the dark part.
+const MOON_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+const MOON_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform sampler2D map;
+  uniform float cosPhase;
+  uniform vec2 sunDir;
+  varying vec2 vUv;
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0;
+    float r2 = dot(p, p);
+    float rr = sqrt(r2);
+    float edge = max(fwidth(rr), 0.002);
+    float alpha = 1.0 - smoothstep(1.0 - edge * 1.5, 1.0, rr);
+    if (alpha <= 0.0) discard;
+    float z = sqrt(max(0.0, 1.0 - r2));
+    vec3 n = vec3(p.x, p.y, z);
+    float s = sqrt(max(0.0, 1.0 - cosPhase * cosPhase));
+    vec3 lightDir = normalize(vec3(s * sunDir, cosPhase));
+    float lat = asin(clamp(p.y, -1.0, 1.0));
+    float lon = atan(p.x, z);
+    vec2 uv = vec2((lon + 3.14159265) / 6.2831853, 0.5 + lat / 3.14159265);
+    vec3 albedo = texture2D(map, uv).rgb;
+    float facing = dot(n, lightDir);
+    float lit = max(facing, 0.0) * clamp(facing * 4.0 + 0.2, 0.0, 1.0);
+    float earthlight = 0.085 * (1.0 - lit);
+    vec3 color = albedo * (lit * 1.12 + earthlight);
+    color.b += earthlight * albedo.g * 0.9;
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
+
 // Globe renderer class
 export class GlobeRenderer {
   private scene: THREE.Scene;
@@ -324,7 +413,13 @@ export class GlobeRenderer {
   private velY = 0;
   private inertiaX = 0;
   private inertiaY = 0;
-  private sunMarker!: THREE.Group;
+  private sunSprite!: THREE.Sprite;
+  private moonMesh!: THREE.Mesh;
+  private moonMaterial!: THREE.ShaderMaterial;
+  private moonTextureRequested = false;
+  private moonVec = new THREE.Vector3(1, 0, 0);
+  private moonToSun = new THREE.Vector3();
+  private cameraInverse = new THREE.Quaternion();
   private frameSamples: number[] = [];
   private framesSinceStart = 0;
   private readyFired = false;
@@ -499,16 +594,36 @@ export class GlobeRenderer {
     this.scene.add(this.markers);
     this.createMarkers();
 
-    // Where the Sun stands straight overhead right now (shown in the Day & Night view only)
-    this.sunMarker = new THREE.Group();
-    const sunCore = new THREE.Mesh(new THREE.SphereGeometry(0.016, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
-    const sunRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.026, 0.036, 40),
-      new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
-    );
-    this.sunMarker.add(sunCore, sunRing);
-    this.sunMarker.visible = false;
-    this.markers.add(this.sunMarker);
+    // The Sun and the Moon, each placed over the spot on Earth where it stands straight overhead (Day & Night view only)
+    const sunTexture = createSunTexture();
+    this.textures.push(sunTexture);
+    this.sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTexture, transparent: true, depthWrite: false }));
+    this.sunSprite.scale.setScalar(0.78);
+    this.sunSprite.renderOrder = 5;
+    this.sunSprite.visible = false;
+    this.markers.add(this.sunSprite);
+
+    const placeholder = document.createElement('canvas');
+    placeholder.width = placeholder.height = 2;
+    const pctx = placeholder.getContext('2d');
+    if (pctx) {
+      pctx.fillStyle = '#8c8c8c';
+      pctx.fillRect(0, 0, 2, 2);
+    }
+    const placeholderTexture = new THREE.CanvasTexture(placeholder);
+    this.textures.push(placeholderTexture);
+    this.moonMaterial = new THREE.ShaderMaterial({
+      uniforms: { map: { value: placeholderTexture }, cosPhase: { value: 0 }, sunDir: { value: new THREE.Vector2(1, 0) } },
+      vertexShader: MOON_VERTEX,
+      fragmentShader: MOON_FRAGMENT,
+      transparent: true,
+      depthWrite: false
+    });
+    this.moonMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.moonMaterial);
+    this.moonMesh.scale.setScalar(0.17);
+    this.moonMesh.renderOrder = 5;
+    this.moonMesh.visible = false;
+    this.markers.add(this.moonMesh);
 
     // Day/night overlay
     const dayNightGeometry = new THREE.SphereGeometry(1.005, 64, 32);
@@ -712,16 +827,39 @@ export class GlobeRenderer {
     // The light for the cloud layer follows the real Sun, turned together with the globe
     this.directionalLight.position.copy(this.sunEarthFixed).applyEuler(this.globe.rotation).multiplyScalar(5);
 
+    // The Moon faces the viewer whichever way the globe is turned
+    if (this.moonMesh.visible) {
+      this.sunSprite.position.copy(this.sunEarthFixed).multiplyScalar(this.sunDistance());
+      this.moonMesh.quaternion.copy(this.markers.quaternion).invert().multiply(this.camera.quaternion);
+      // The bright edge of the Moon points toward the Sun as it appears on screen
+      this.markers.updateMatrixWorld();
+      this.moonToSun.copy(this.sunSprite.position).sub(this.moonMesh.position).transformDirection(this.markers.matrixWorld);
+      this.moonToSun.applyQuaternion(this.cameraInverse.copy(this.camera.quaternion).invert());
+      const length = Math.hypot(this.moonToSun.x, this.moonToSun.y);
+      if (length > 1e-4) (this.moonMaterial.uniforms.sunDir.value as THREE.Vector2).set(this.moonToSun.x / length, this.moonToSun.y / length);
+    }
+
     // Update camera zoom
     this.camera.position.z = this.zoom;
+  }
+
+  // The Sun floats a little away from the globe; on narrow (phone) boxes it stays closer so it remains in the picture
+  private sunDistance() {
+    return this.camera.aspect < 1.2 ? 1.08 : 1.35;
   }
 
   updateSunDirection(date: Date) {
     const sunDir = sunDirection(date);
     const sunVec = new THREE.Vector3(sunDir.x, sunDir.y, sunDir.z).normalize();
     this.sunEarthFixed.copy(sunVec);
-    this.sunMarker.position.copy(sunVec).multiplyScalar(1.02);
-    this.sunMarker.children[1]?.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sunVec); // the ring lies flat on the surface
+    this.sunSprite.position.copy(sunVec).multiplyScalar(this.sunDistance());
+
+    // The Moon: where it stands overhead, and how much of it is lit
+    const moonDir = moonDirection(date);
+    this.moonVec.set(moonDir.x, moonDir.y, moonDir.z).normalize();
+    this.moonMesh.position.copy(this.moonVec).multiplyScalar(1.07);
+    const light = moonLight(date);
+    this.moonMaterial.uniforms.cosPhase.value = 2 * light.fraction - 1;
 
     // Update day/night overlay shader
     const dnMaterial = this.dayNightOverlay.material as THREE.ShaderMaterial;
@@ -740,7 +878,9 @@ export class GlobeRenderer {
     const changed = this.dayNightOverlay.visible !== (mode === 'day-night');
     if (changed) this.markActive(); // the page repeats this call every second; only a real change counts as activity
     this.dayNightOverlay.visible = mode === 'day-night';
-    this.sunMarker.visible = mode === 'day-night';
+    this.sunSprite.visible = mode === 'day-night';
+    this.moonMesh.visible = mode === 'day-night';
+    if (mode === 'day-night') this.loadMoonTexture();
 
     // Adjust lighting based on mode
     const ambientLight = this.scene.children.find(
@@ -837,7 +977,7 @@ export class GlobeRenderer {
   }
 
   /** Turns the globe so the given place is in the middle of the view, the short way round, and zooms in a little. */
-  focusOn(lat: number, lon: number) {
+  focusOn(lat: number, lon: number, zoomIn = true) {
     this.markActive();
     this.inertiaX = this.inertiaY = 0;
     const twoPi = Math.PI * 2;
@@ -845,7 +985,7 @@ export class GlobeRenderer {
     const turn = ((((wantedY - this.targetRotationY + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
     this.targetRotationY += turn;
     this.targetRotationX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, (lat * Math.PI) / 180));
-    this.targetZoom = Math.max(1.8, this.baseZoom - 1);
+    if (zoomIn) this.targetZoom = Math.max(1.8, this.baseZoom - 1);
     if (this.reducedMotion) {
       // for visitors who asked for less motion the globe jumps instead of gliding
       this.rotationX = this.targetRotationX;
@@ -854,24 +994,30 @@ export class GlobeRenderer {
     }
   }
 
-  /** Turns the globe so the line between day and night runs through the view: the lit side on the left, the dark side on the right. */
-  showTerminator() {
-    this.markActive();
-    this.inertiaX = this.inertiaY = 0;
-    const sun = this.sunEarthFixed;
-    const sunLat = (Math.asin(Math.max(-1, Math.min(1, sun.y))) * 180) / Math.PI;
-    const sunLon = (Math.atan2(sun.z, -sun.x) * 180) / Math.PI - 180;
-    const twoPi = Math.PI * 2;
-    const wantedY = -((sunLon + 45 + 90) * Math.PI) / 180; // centre of the view: 45 degrees east of the point under the Sun
-    const turn = ((((wantedY - this.targetRotationY + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
-    this.targetRotationY += turn;
-    this.targetRotationX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, ((sunLat * 0.5) * Math.PI) / 180));
-    this.targetZoom = this.baseZoom;
-    if (this.reducedMotion) {
-      this.rotationX = this.targetRotationX;
-      this.rotationY = this.targetRotationY;
-      this.zoom = this.targetZoom;
-    }
+  /** Turns the globe to the spot where the Sun or the Moon stands straight overhead (without zooming). */
+  focusOnBody(body: 'sun' | 'moon') {
+    const vector = body === 'sun' ? this.sunEarthFixed : this.moonVec;
+    const point = overheadPoint({ x: vector.x, y: vector.y, z: vector.z });
+    this.focusOn(point.lat, point.lon, false);
+  }
+
+  /** The Moon's picture is fetched the first time the Day & Night view is opened. */
+  private loadMoonTexture() {
+    if (this.moonTextureRequested) return;
+    this.moonTextureRequested = true;
+    new THREE.TextureLoader().load(
+      '/textures/moon-1k.jpg',
+      (texture) => {
+        if (this.disposed) {
+          texture.dispose();
+          return;
+        }
+        this.textures.push(texture);
+        this.moonMaterial.uniforms.map.value = texture;
+      },
+      undefined,
+      () => console.warn('Moon texture load failed, the Moon is drawn plain grey')
+    );
   }
 
   setAutoRotate(enabled: boolean) {
@@ -916,6 +1062,9 @@ export class GlobeRenderer {
     (this.dayNightOverlay.material as THREE.Material).dispose();
     this.stars.geometry.dispose();
     (this.stars.material as THREE.Material).dispose();
+    this.sunSprite.material.dispose();
+    this.moonMesh.geometry.dispose();
+    this.moonMaterial.dispose();
     this.borderGeometries.forEach((g) => g.dispose());
     this.borderMaterials.forEach((m) => m.dispose());
     this.textures.forEach((t) => t.dispose());
