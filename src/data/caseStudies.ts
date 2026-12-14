@@ -103,13 +103,13 @@ export const caseStudies: CaseStudy[] = [
         heading: 'What it is',
         paragraphs: [
           'All the data in this project is made up. The company, the products, the suppliers and the customers are invented, and nobody real is described. The numbers say nothing about a real shop.',
-          'The workbook runs on three years of invented sales for a Finnish shop that sells online, in stores, on a marketplace and wholesale. The first version covered one year; it is kept untouched in the repository, with a changelog that says which mistakes it had.'
+          'The workbook runs on three years of invented sales for a Finnish shop that sells online, in stores, on a marketplace and wholesale. The first version covered one year. It is kept in the repository as an archive, with a changelog that says which mistakes it had.'
         ]
       },
       {
         heading: 'What it tries to answer',
         paragraphs: [
-          'Where does the margin go once shipping, fees, discounts and returns are counted? What changed it between two years? Which products carry the revenue? What needs reordering, what is sitting on the shelf, and what did empty shelves cost? Which forecasting method suits each category? Do promotions pay for themselves? Who comes back, and how fast do new customers drop off?'
+          'The questions are practical ones. How much margin is left after shipping, fees, discounts and returns, and what changed it between two years. Which products bring in the revenue, what needs reordering and what running out has cost. The rest covers forecasting, promotions, scenarios and repeat customers.'
         ]
       },
       {
@@ -153,7 +153,10 @@ export const caseStudies: CaseStudy[] = [
           'The data is synthetic and was built from the same rules the analysis finds again. That shows the method works, not that it works on real data.',
           'It was tested in desktop Excel on Windows and in LibreOffice. Mac Excel, Excel for the web and Google Sheets were not tried.',
           'About three quarters of order lines have no customer id, so the customer work covers identified customers only.',
-          'Building the workbook again with the script drops the PivotTable and Power Query sheets.'
+          'Building the workbook again with the script drops the PivotTable and Power Query sheets.',
+          'Returns that would arrive after December 2025 are not in the data, so the margin change between 2024 and 2025 is fragile.',
+          'The forecasts are weak: the winning error per category runs from 16% to 45%.',
+          'The promotion result is small (about 0.16% of revenue) and was not tested against noise, and revenue is shown before returns.'
         ]
       }
     ],
