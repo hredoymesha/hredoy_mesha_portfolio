@@ -520,6 +520,18 @@ try {
     await ctx.close();
   }
 
+  // Each case-study page has its own link-preview picture, served by the real build
+  {
+    for (const slug of ["devforge", "retail-operations-dashboard", "fundraising-kpi-analysis", "erp-bd"]) {
+      const page = await fetch(`${base}/work/${slug}`).then((r) => r.text());
+      R.ok(page.includes(`property="og:image" content="https://hredoymesha.com/share/${slug}.jpg"`) && page.includes(`name="twitter:image" content="https://hredoymesha.com/share/${slug}.jpg"`), `${slug}: the page names its own sharing picture`);
+      const pic = await fetch(`${base}/share/${slug}.jpg`);
+      R.ok(pic.status === 200 && /^image\/jpeg/.test(pic.headers.get("content-type") || "") && (await pic.arrayBuffer()).byteLength < 400000, `${slug}: the sharing picture is served as a small JPEG`);
+    }
+    const home = await fetch(`${base}/`).then((r) => r.text());
+    R.ok(home.includes('property="og:image" content="https://hredoymesha.com/og-image-2.png"'), "the home page keeps its own sharing picture");
+  }
+
   // CiteCraft through the Node proxy
   if (!withCiteCraft) R.skip("CiteCraft proxy tests (no Python environment found: create citecraft/.venv, see README)");
   else {
