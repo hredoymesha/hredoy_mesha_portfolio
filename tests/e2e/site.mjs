@@ -439,6 +439,32 @@ try {
     await desk.close();
   }
 
+  // Large text sizes on small screens: nothing runs off the screen, the toast does not cover the back-to-top button
+  {
+    for (const [w, zoom, route] of [[320, 200, "/"], [390, 200, "/"], [320, 200, "/work/devforge"], [390, 200, "/work/erp-bd"]]) {
+      const ctx = await b.newContext({ viewport: { width: w, height: 700 }, bypassCSP: true });
+      const page = await ctx.newPage();
+      await page.goto(base + route, { waitUntil: "load" });
+      await page.addStyleTag({ content: `html { font-size: ${16 * zoom / 100}px !important; }` }); await page.waitForTimeout(800);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      R.ok(wide <= 0, `${w}px wide, text at ${zoom}%, ${route}: the page does not scroll sideways (${wide}px too wide)`);
+      await ctx.close();
+    }
+    const ctx = await b.newContext({ viewport: { width: 320, height: 640 } });
+    await ctx.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+    const page = await ctx.newPage();
+    await page.goto(base + "/#contact", { waitUntil: "load" }); await page.waitForTimeout(1200); await page.evaluate(() => window.scrollBy(0, 600)); await page.waitForTimeout(600);
+    await page.getByRole("button", { name: /copy.*email|email.*copy/i }).first().click(); await page.waitForTimeout(500);
+    const overlap = await page.evaluate(() => {
+      const t = document.querySelector("div.fixed[role=status]"), k = document.querySelector('button[aria-label="Back to top"]');
+      if (!t || !k) return "missing";
+      const a = t.getBoundingClientRect(), c = k.getBoundingClientRect();
+      return !(a.right < c.left || a.left > c.right || a.bottom < c.top || a.top > c.bottom);
+    });
+    R.ok(overlap === false, `320px wide: the pop-up message does not cover the back-to-top button (${overlap})`);
+    await ctx.close();
+  }
+
   // CiteCraft through the Node proxy
   if (!withCiteCraft) R.skip("CiteCraft proxy tests (no Python environment found: create citecraft/.venv, see README)");
   else {
