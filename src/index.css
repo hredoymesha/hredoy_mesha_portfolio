@@ -652,9 +652,10 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 .timeline-head { margin-bottom: 14px; }
 .timeline-title { margin: 0; font-size: 1.15rem; letter-spacing: 0.01em; color: var(--ink); }
 .timeline-sub { margin: 2px 0 0; font: 600 0.6875rem/1.3 var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
-.timeline-seg { display: grid; grid-template-columns: repeat(4, auto); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); }
-.timeline-chip { min-height: 34px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 600 0.8125rem/1 var(--body); cursor: pointer; transition: background 0.2s, color 0.2s, box-shadow 0.2s; white-space: nowrap; }
+.timeline-seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 21px; background: var(--bg); }
+.timeline-chip { flex: 1 1 auto; min-height: 34px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 600 0.8125rem/1 var(--body); cursor: pointer; transition: background 0.2s, color 0.2s, box-shadow 0.2s; white-space: nowrap; }
 .timeline-chip:hover { color: var(--ink); }
+@media (max-width: 340px) { .timeline-chip { padding: 0 5px; } }
 .timeline-chip.is-on { background: var(--accent-soft); color: var(--ink); box-shadow: 0 0 0 1px var(--accent) inset, 0 4px 10px -6px var(--accent); }
 .timeline-count { margin: 12px 2px 14px; font: 500 0.75rem/1.3 var(--body); color: var(--faint); }
 .timeline-list { list-style: none; margin: 0; padding: 0 0 0 20px; position: relative; }
@@ -872,7 +873,7 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 /* Case-study pages (/work/<slug>) */
 .cs-page { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
 .cs-header { border-bottom: 1px solid var(--line); background: var(--bg); }
-.cs-header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+.cs-header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 14px; padding-bottom: 14px; }
 .cs-brand { font-family: var(--display); font-size: 1.15rem; font-weight: 700; color: var(--ink); text-decoration: none; }
 .cs-brand span { color: var(--accent); }
 .cs-back { font-family: var(--ui); font-size: 0.9rem; font-weight: 600; color: var(--accent); text-decoration: none; }
@@ -906,3 +907,9 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
   .mobile-menu { padding-top: 6px; padding-bottom: 6px; }
   .mobile-menu a, .mobile-menu button { padding-top: 4px; padding-bottom: 4px; font-size: 0.95rem; }
 }
+
+/* Mobile menu: long words may break instead of running into the next column (large text sizes) */
+.mobile-menu a, .mobile-menu button { min-width: 0; overflow-wrap: anywhere; }
+/* Very large text sizes: long buttons, links and tags wrap inside the screen instead of running off it */
+main a, main button { max-width: 100%; overflow-wrap: anywhere; }
+.personal-tag { white-space: normal; text-align: center; max-width: 100%; }

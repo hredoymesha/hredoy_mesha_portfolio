@@ -510,7 +510,7 @@ export default function App() {
               <aside className="print-hide border border-[var(--line)] rounded-2xl bg-[var(--panel)] px-5 py-4 shadow-sm">
                 {/* Clocks */}
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-4 pb-3 border-b border-[var(--line)]">
-                  <div className="text-center">
+                  <div className="min-w-0 text-center">
                     <span className="block font-[var(--display)] text-2xl font-bold tabular-nums text-[var(--ink)]">
                       {currentTime.helsinki}
                     </span>
@@ -519,7 +519,7 @@ export default function App() {
                     </span>
                     <WorkStatus tz="Europe/Helsinki" />
                   </div>
-                  <div className="text-center border-l border-[var(--line)] pl-4">
+                  <div className="min-w-0 text-center border-l border-[var(--line)] pl-4">
                     <span className="block font-[var(--display)] text-2xl font-bold tabular-nums text-[var(--ink)]">
                       {currentTime.dhaka}
                     </span>
@@ -888,8 +888,8 @@ export default function App() {
                   {/* Body */}
                   <div className="p-6 flex-1 flex flex-col">
                     <div className="flex items-center justify-between text-xs uppercase tracking-wider text-[var(--faint)] font-semibold font-[var(--ui)] mb-2">
-                      <span>{w.tag}</span>
-                      <span>{String(idx + 1).padStart(2, '0')}</span>
+                      <span className="min-w-0 break-words">{w.tag}</span>
+                      <span className="shrink-0 pl-2">{String(idx + 1).padStart(2, '0')}</span>
                     </div>
 
                     <h3 className="text-xl sm:text-2xl font-bold text-[var(--ink)] mb-2 leading-snug break-words">
@@ -984,7 +984,7 @@ export default function App() {
               {/* Row 1, Card 1: Master's Degree */}
               <article className="edu-card border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-6 sm:p-7 shadow-sm flex flex-col justify-between hover:border-[var(--line-strong)] transition-colors">
                 <div>
-                  <div className="flex items-center justify-between text-xs font-[var(--ui)] text-[var(--faint)] uppercase tracking-wider font-semibold mb-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-[var(--ui)] text-[var(--faint)] uppercase tracking-wider font-semibold mb-3.5">
                     <span>Degree · Master's</span>
                     <span>2021 – 2023</span>
                   </div>
@@ -1011,7 +1011,7 @@ export default function App() {
               {/* Row 1, Card 2: Bachelor's Degree */}
               <article className="edu-card border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-6 sm:p-7 shadow-sm flex flex-col justify-between hover:border-[var(--line-strong)] transition-colors">
                 <div>
-                  <div className="flex items-center justify-between text-xs font-[var(--ui)] text-[var(--faint)] uppercase tracking-wider font-semibold mb-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-[var(--ui)] text-[var(--faint)] uppercase tracking-wider font-semibold mb-3.5">
                     <span>Degree · Bachelor's</span>
                     <span>2016 – 2020</span>
                   </div>
@@ -1038,7 +1038,7 @@ export default function App() {
               {/* Row 2, Card 3: Student Tutor (Academic Activity) */}
               <article className="edu-card border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-6 sm:p-7 shadow-sm flex flex-col justify-between hover:border-[var(--line-strong)] transition-colors">
                 <div>
-                  <div className="flex items-center justify-between text-xs font-[var(--ui)] text-[var(--faint)] uppercase tracking-wider font-semibold mb-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-[var(--ui)] text-[var(--faint)] uppercase tracking-wider font-semibold mb-3.5">
                     <span>Academic Activity</span>
                     <span>{siteData.education.activities[0].when}</span>
                   </div>
@@ -1065,7 +1065,7 @@ export default function App() {
               {/* Row 2, Card 4: Project Manager (VRGP Academic Project) */}
               <article className="edu-card border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-6 sm:p-7 shadow-sm flex flex-col justify-between hover:border-[var(--line-strong)] transition-colors">
                 <div>
-                  <div className="flex items-center justify-between text-xs font-[var(--ui)] text-[var(--faint)] uppercase tracking-wider font-semibold mb-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-[var(--ui)] text-[var(--faint)] uppercase tracking-wider font-semibold mb-3.5">
                     <span>Academic Project</span>
                     <span>{siteData.education.project.when}</span>
                   </div>
@@ -1135,9 +1135,9 @@ export default function App() {
                         {group.items.map((item) => (
                           <div
                             key={item.name}
-                            className="flex flex-row items-center justify-between gap-2 p-3 rounded-xl bg-[var(--panel-2)]/60 border border-[var(--line)]"
+                            className="flex flex-row flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[var(--panel-2)]/60 border border-[var(--line)]"
                           >
-                            <span className="font-medium text-[var(--ink)] text-sm">
+                            <span className="min-w-0 break-words font-medium text-[var(--ink)] text-sm">
                               {item.name}
                             </span>
                             <span className="text-[var(--muted)] text-xs shrink-0 font-medium bg-[var(--panel)] px-2 py-0.5 rounded border border-[var(--line)]">
@@ -1240,9 +1240,9 @@ export default function App() {
                     Dual Working Timezones
                   </span>
 
-                  <div className="grid grid-cols-2 gap-3 pb-4 mb-4 border-b border-[var(--line)]">
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-3 pb-4 mb-4 border-b border-[var(--line)]">
                     {/* Helsinki Digital Clock */}
-                    <div className="text-center">
+                    <div className="min-w-0 text-center">
                       <div className="inline-flex max-w-full items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--panel-2)] border border-[var(--line)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
                         <span className="text-sm font-bold tabular-nums text-[var(--ink)] tracking-wider">
@@ -1254,7 +1254,7 @@ export default function App() {
                       </span>
                     </div>
                     {/* Dhaka Digital Clock */}
-                    <div className="text-center">
+                    <div className="min-w-0 text-center">
                       <div className="inline-flex max-w-full items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--panel-2)] border border-[var(--line)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
                         <span className="text-sm font-bold tabular-nums text-[var(--ink)] tracking-wider">
@@ -1391,7 +1391,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[var(--ink)] text-[var(--bg)] px-5 py-2.5 rounded-xl shadow-xl text-sm font-[var(--ui)] font-medium z-50 animate-bounce"
+          className="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 max-w-[calc(100vw-2rem)] text-center bg-[var(--ink)] text-[var(--bg)] px-5 py-2.5 rounded-xl shadow-xl text-sm font-[var(--ui)] font-medium z-50 animate-bounce"
         >
           {toastMessage}
         </div>
