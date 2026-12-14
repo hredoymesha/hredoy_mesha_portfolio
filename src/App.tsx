@@ -510,8 +510,8 @@ export default function App() {
               <aside className="print-hide border border-[var(--line)] rounded-2xl bg-[var(--panel)] px-5 py-4 shadow-sm">
                 {/* Clocks */}
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-4 pb-3 border-b border-[var(--line)]">
-                  <div className="min-w-0 text-center">
-                    <span className="block font-[var(--display)] text-2xl font-bold tabular-nums text-[var(--ink)]">
+                  <div className="min-w-0 text-center [container-type:inline-size]">
+                    <span className="block font-[var(--display)] leading-8 [font-size:min(1.5rem,calc(100cqi/3.9))] font-bold tabular-nums text-[var(--ink)]">
                       {currentTime.helsinki}
                     </span>
                     <span className="text-xs uppercase tracking-widest text-[var(--faint)] font-[var(--ui)]">
@@ -519,8 +519,8 @@ export default function App() {
                     </span>
                     <WorkStatus tz="Europe/Helsinki" />
                   </div>
-                  <div className="min-w-0 text-center border-l border-[var(--line)] pl-4">
-                    <span className="block font-[var(--display)] text-2xl font-bold tabular-nums text-[var(--ink)]">
+                  <div className="min-w-0 text-center border-l border-[var(--line)] pl-4 [container-type:inline-size]">
+                    <span className="block font-[var(--display)] leading-8 [font-size:min(1.5rem,calc(100cqi/3.9))] font-bold tabular-nums text-[var(--ink)]">
                       {currentTime.dhaka}
                     </span>
                     <span className="text-xs uppercase tracking-widest text-[var(--faint)] font-[var(--ui)]">
@@ -1242,10 +1242,10 @@ export default function App() {
 
                   <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-3 pb-4 mb-4 border-b border-[var(--line)]">
                     {/* Helsinki Digital Clock */}
-                    <div className="min-w-0 text-center">
+                    <div className="min-w-0 text-center [container-type:inline-size]">
                       <div className="inline-flex max-w-full items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--panel-2)] border border-[var(--line)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
-                        <span className="text-sm font-bold tabular-nums text-[var(--ink)] tracking-wider">
+                        <span className="text-sm [font-size:min(0.875rem,calc((100cqi-1.7rem)/4.2))] font-bold tabular-nums text-[var(--ink)] tracking-wider">
                           {currentTime.helsinki}
                         </span>
                       </div>
@@ -1254,10 +1254,10 @@ export default function App() {
                       </span>
                     </div>
                     {/* Dhaka Digital Clock */}
-                    <div className="min-w-0 text-center">
+                    <div className="min-w-0 text-center [container-type:inline-size]">
                       <div className="inline-flex max-w-full items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--panel-2)] border border-[var(--line)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
-                        <span className="text-sm font-bold tabular-nums text-[var(--ink)] tracking-wider">
+                        <span className="text-sm [font-size:min(0.875rem,calc((100cqi-1.7rem)/4.2))] font-bold tabular-nums text-[var(--ink)] tracking-wider">
                           {currentTime.dhaka}
                         </span>
                       </div>
