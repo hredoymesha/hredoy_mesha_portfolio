@@ -382,20 +382,20 @@ export default function App() {
             <button
               onClick={toggleTheme}
               type="button"
-              className="w-9 h-9 flex items-center justify-center rounded-lg border border-[var(--line-strong)] text-[var(--ink)] hover:bg-[var(--panel-2)] transition-colors"
+              className="w-[min(2.25rem,36px)] h-[min(2.25rem,36px)] flex items-center justify-center rounded-lg border border-[var(--line-strong)] text-[var(--ink)] hover:bg-[var(--panel-2)] transition-colors"
               aria-label="Toggle dark/light theme"
             >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {theme === 'dark' ? <Sun className="w-[min(1rem,16px)] h-[min(1rem,16px)]" /> : <Moon className="w-[min(1rem,16px)] h-[min(1rem,16px)]" />}
             </button>
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               type="button"
-              className="lg:hidden w-9 h-9 flex items-center justify-center rounded-lg border border-[var(--line-strong)] text-[var(--ink)] hover:bg-[var(--panel-2)] transition-colors"
+              className="lg:hidden w-[min(2.25rem,36px)] h-[min(2.25rem,36px)] flex items-center justify-center rounded-lg border border-[var(--line-strong)] text-[var(--ink)] hover:bg-[var(--panel-2)] transition-colors"
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              {mobileMenuOpen ? <X className="w-[min(1rem,16px)] h-[min(1rem,16px)]" /> : <Menu className="w-[min(1rem,16px)] h-[min(1rem,16px)]" />}
             </button>
           </div>
         </div>
@@ -1380,9 +1380,9 @@ export default function App() {
           onClick={scrollToTop}
           type="button"
           aria-label="Back to top"
-          className="fixed bottom-6 right-6 w-11 h-11 rounded-xl border border-[var(--line-strong)] bg-[var(--panel)] text-[var(--ink)] shadow-md flex items-center justify-center hover:border-[var(--accent)] hover:text-[var(--accent)] transition-all z-30"
+          className="fixed bottom-[min(1.5rem,24px)] right-[min(1.5rem,24px)] w-[min(2.75rem,44px)] h-[min(2.75rem,44px)] rounded-xl border border-[var(--line-strong)] bg-[var(--panel)] text-[var(--ink)] shadow-md flex items-center justify-center hover:border-[var(--accent)] hover:text-[var(--accent)] transition-all z-30"
         >
-          <ArrowUp className="w-5 h-5" />
+          <ArrowUp className="w-[min(1.25rem,20px)] h-[min(1.25rem,20px)]" />
         </button>
       )}
 
