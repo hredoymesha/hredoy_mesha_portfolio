@@ -441,7 +441,7 @@ try {
 
   // Large text sizes on small screens: nothing runs off the screen, the toast does not cover the back-to-top button
   {
-    for (const [w, zoom, route] of [[320, 200, "/"], [390, 200, "/"], [320, 200, "/work/devforge"], [390, 200, "/work/erp-bd"]]) {
+    for (const [w, zoom, route] of [[320, 200, "/"], [390, 200, "/"], [280, 200, "/"], [390, 300, "/"], [320, 200, "/work/devforge"], [390, 200, "/work/erp-bd"]]) {
       const ctx = await b.newContext({ viewport: { width: w, height: 700 }, bypassCSP: true });
       const page = await ctx.newPage();
       await page.goto(base + route, { waitUntil: "load" });
@@ -449,6 +449,14 @@ try {
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       R.ok(wide <= 0, `${w}px wide, text at ${zoom}%, ${route}: the page does not scroll sideways (${wide}px too wide)`);
       await ctx.close();
+    }
+    {
+      const clockCtx = await b.newContext({ viewport: { width: 320, height: 700 } });
+      const clockPage = await clockCtx.newPage();
+      await clockPage.goto(base + "/", { waitUntil: "load" }); await clockPage.waitForTimeout(800);
+      const sizes = await clockPage.evaluate(() => [...document.querySelectorAll("span")].filter((x) => /^\d\d:\d\d:\d\d$/.test(x.textContent.trim())).map((x) => parseFloat(getComputedStyle(x).fontSize)));
+      R.ok(sizes.length === 4 && sizes.slice(0, 2).every((n) => n === 24) && sizes.slice(2).every((n) => n === 14), `320px wide, normal text: the four clocks keep their usual size (${sizes.join(", ")} px)`);
+      await clockCtx.close();
     }
     const ctx = await b.newContext({ viewport: { width: 320, height: 640 } });
     await ctx.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
