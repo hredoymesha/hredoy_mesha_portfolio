@@ -1,6 +1,6 @@
 // The globe section: renderer, tabs and controls.
 
-import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
+import { useRef, useEffect, useState, useCallback } from 'react';
 // The 3D library (Three.js) and the Earth pictures are loaded only when the visitor scrolls close to the globe.
 import type { GlobeRenderer } from './core/GlobeRenderer';
 import { CITIES } from './data/cities';
@@ -30,21 +30,6 @@ function statusLabel(status: 'day' | 'night' | 'twilight'): string {
   return status === 'day' ? 'Day' : status === 'night' ? 'Night' : 'Twilight';
 }
 
-// "+6 h", "−2 h 30 min" or "Now": the time slider's distance from the present
-function offsetLabel(hours: number): string {
-  if (hours === 0) return 'Now';
-  const total = Math.round(Math.abs(hours) * 60);
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  const parts = [h ? `${h} h` : '', m ? `${m} min` : ''].filter(Boolean).join(' ');
-  return `${hours > 0 ? '+' : '−'}${parts}`;
-}
-
-// "Mon 14 Dec", for the day it is in Dhaka at the shown moment
-function formatShortDate(date: Date): string {
-  return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' }).format(date);
-}
-
 // On a phone, how long the drag-in-any-direction mode lasts without a touch on the globe
 const TOUCH_MODE_SECONDS = 10;
 
@@ -62,10 +47,6 @@ export function LivingGlobe() {
   const [touchOn, setTouchOn] = useState(false); // phone: after a tap on the globe, a drag turns it in every direction
   const [ready, setReady] = useState(false); // true once the 3D globe exists, so the mouse and touch handlers can attach
   const [currentTime, setCurrentTime] = useState(new Date());
-  // Day & Night only: how many hours away from now the visitor has moved the time slider (-24 to +24)
-  const [offsetHours, setOffsetHours] = useState(0);
-  const offsetRef = useRef(0);
-  offsetRef.current = offsetHours;
   // A browser without WebGL 2 is told at once; whether the graphics card accepts it is checked when the globe is about to be drawn
   const [webGLAvailable, setWebGLAvailable] = useState(() => typeof WebGL2RenderingContext !== 'undefined');
   const [near, setNear] = useState(false); // the visitor has scrolled close to the globe: time to load it
@@ -115,8 +96,7 @@ export function LivingGlobe() {
     const tick = () => {
       const now = new Date();
       setCurrentTime(now);
-      const shown = activeTab === 'day-night' ? new Date(now.getTime() + offsetRef.current * 3600000) : now;
-      globeRef.current?.updateSunDirection(shown);
+      globeRef.current?.updateSunDirection(now);
     };
     tick();
     const interval = setInterval(tick, 1000);
@@ -262,19 +242,13 @@ export function LivingGlobe() {
     };
   }, [webGLAvailable, near]);
 
-  // The moment the globe shows: now, or (in Day & Night) the moment chosen with the time slider
-  const shownTime = useMemo(
-    () => (activeTab === 'day-night' ? new Date(currentTime.getTime() + offsetHours * 3600000) : currentTime),
-    [activeTab, currentTime, offsetHours]
-  );
-
   // Update visualization mode on tab change (also once the globe has been built, if a tab was chosen while it loaded)
   useEffect(() => {
     if (globeRef.current) {
       globeRef.current.setMode(activeTab);
-      globeRef.current.updateSunDirection(shownTime);
+      globeRef.current.updateSunDirection(currentTime);
     }
-  }, [activeTab, shownTime, ready]);
+  }, [activeTab, currentTime, ready]);
 
   // Mouse/touch interaction handlers
   useEffect(() => {
@@ -650,11 +624,11 @@ export function LivingGlobe() {
           {activeTab === 'day-night' && (
             <div className="hidden sm:block absolute left-3 top-3 z-10 max-w-[220px] rounded-xl bg-[var(--panel)] border border-[var(--line)] p-3 space-y-1.5">
               {CITIES.map((city) => {
-                const status = dayNightStatus(city.lat, city.lon, shownTime);
+                const status = dayNightStatus(city.lat, city.lon, currentTime);
                 return (
                   <div key={city.id} className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[var(--ink)]">
-                      {city.name} <span className="font-normal text-[var(--muted)]">{formatShortTime(shownTime, city.timeZone)}</span>
+                      {city.name} <span className="font-normal text-[var(--muted)]">{formatShortTime(currentTime, city.timeZone)}</span>
                     </span>
                     <span className={`text-[10px] font-bold uppercase ${statusClass(status)}`}>
                       {statusLabel(status)}
@@ -717,7 +691,7 @@ export function LivingGlobe() {
             <h4 className="sr-only">Day and night</h4>
             <div className="flex flex-wrap items-center gap-2 text-sm">
               {CITIES.map((city) => {
-                const status = dayNightStatus(city.lat, city.lon, shownTime);
+                const status = dayNightStatus(city.lat, city.lon, currentTime);
                 return (
                   <button
                     key={city.id}
@@ -729,71 +703,11 @@ export function LivingGlobe() {
                     }}
                     className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel-2)] px-3 py-2 text-[var(--muted)] cursor-pointer transition-colors hover:border-[var(--accent)] disabled:cursor-default disabled:opacity-70 disabled:hover:border-[var(--line)]"
                   >
-                    {city.name} {formatShortTime(shownTime, city.timeZone)} ·{' '}
+                    {city.name} {formatShortTime(currentTime, city.timeZone)} ·{' '}
                     <span className={`font-semibold ${statusClass(status)}`}>{statusLabel(status)}</span>
                   </button>
                 );
               })}
-              <button
-                type="button"
-                disabled={!loaded}
-                onClick={() => {
-                  globeRef.current?.focusOnBody('sun');
-                  setAnnouncement('The globe is turned to the point where the Sun is straight overhead.');
-                }}
-                aria-label="Turn the globe to the point where the Sun is straight overhead"
-                className="min-h-11 rounded-lg border border-[var(--accent)] px-3 py-2 font-semibold text-[var(--accent)] cursor-pointer transition-colors hover:bg-[var(--panel-2)] disabled:cursor-default disabled:opacity-70"
-              >
-                <span aria-hidden="true">☀ </span>Sun
-              </button>
-              <button
-                type="button"
-                disabled={!loaded}
-                onClick={() => {
-                  globeRef.current?.focusOnBody('moon');
-                  setAnnouncement('The globe is turned to the point where the Moon is straight overhead.');
-                }}
-                aria-label="Turn the globe to the point where the Moon is straight overhead"
-                className="min-h-11 rounded-lg border border-[var(--accent)] px-3 py-2 font-semibold text-[var(--accent)] cursor-pointer transition-colors hover:bg-[var(--panel-2)] disabled:cursor-default disabled:opacity-70"
-              >
-                <span aria-hidden="true">☾ </span>Moon
-              </button>
-            </div>
-
-            <div className="rounded-xl border border-[var(--line)] bg-[var(--panel-2)] px-3 py-3 sm:px-4">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-[var(--ink)]">
-                <label htmlFor="globe-time" className="font-bold">
-                  Time
-                </label>
-                <span className="text-[var(--muted)]" aria-hidden="true">
-                  {formatShortDate(shownTime)} · {formatShortTime(shownTime, 'Asia/Dhaka')} Dhaka · {formatShortTime(shownTime, 'Europe/Helsinki')} Helsinki{' '}
-                  <b className="text-[var(--accent)]">({offsetLabel(offsetHours)})</b>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setOffsetHours(0)}
-                  disabled={offsetHours === 0}
-                  className="min-h-[44px] rounded-lg border border-[var(--line)] px-4 text-sm font-semibold text-[var(--accent)] cursor-pointer disabled:cursor-default disabled:opacity-50"
-                >
-                  Now
-                </button>
-              </div>
-              <input
-                id="globe-time"
-                type="range"
-                className="globe-slider"
-                min={-24}
-                max={24}
-                step={0.25}
-                value={offsetHours}
-                onChange={(event) => setOffsetHours(Number(event.target.value))}
-                aria-valuetext={`${offsetLabel(offsetHours)}: ${formatShortDate(shownTime)}, ${formatShortTime(shownTime, 'Asia/Dhaka')} in Dhaka, ${formatShortTime(shownTime, 'Europe/Helsinki')} in Helsinki`}
-              />
-              <div className="flex justify-between text-[11px] text-[var(--faint)]" aria-hidden="true">
-                <span>−24 h</span>
-                <span>Now</span>
-                <span>+24 h</span>
-              </div>
             </div>
           </div>
         )}

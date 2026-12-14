@@ -420,8 +420,6 @@ try {
     R.ok(!(await page.locator("#globe .absolute.z-10.max-w-\\[220px\\]").isVisible()), "phone: the Day & Night note is not drawn over the globe (the times are in the panel below)");
     R.ok(/Dhaka \d\d:\d\d · (Day|Night|Twilight)/.test(await page.locator("#globe").innerText()) && /Helsinki \d\d:\d\d · (Day|Night|Twilight)/.test(await page.locator("#globe").innerText()), "phone: the panel under the globe shows each city's local time and day or night");
     const beforeSun = await canvas.screenshot();
-    await page.getByRole("button", { name: /Sun is straight overhead/ }).tap(); await page.waitForTimeout(3500);
-    R.ok(!beforeSun.equals(await canvas.screenshot()), "the Sun button turns the globe to the point where the Sun is straight overhead");
     await page.getByRole("button", { name: /Helsinki/ }).first().tap(); await page.waitForTimeout(3500);
     R.ok(!beforeSun.equals(await canvas.screenshot()), "a city button in the Day & Night panel turns the globe to that city");
     await page.getByRole("button", { name: "Living Globe" }).tap(); await page.waitForTimeout(3500);
@@ -439,68 +437,6 @@ try {
     const ov = await dp.evaluate(() => { const o = document.querySelector("#globe .absolute.z-10.max-w-\\[220px\\]"); const c = document.querySelector("#globe canvas").getBoundingClientRect(); if (!o) return null; const q = o.getBoundingClientRect(); return { visible: q.width > 0, inside: q.left >= c.left - 1 && q.right <= c.right + 1 }; });
     R.ok(ov && ov.visible && ov.inside, "desktop: the Day & Night note with both cities' local times stays in the corner of the globe");
     await desk.close();
-  }
-
-  // Day & Night: the Sun, the Moon and the time slider, with mouse, keyboard and finger
-  {
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
-    const page = await ctx.newPage(); const urls = []; const problems = [];
-    page.on("request", (r) => urls.push(r.url())); page.on("pageerror", (e) => problems.push(String(e))); page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
-    await page.goto(`${base}/#globe`, { waitUntil: "load" }); await page.waitForTimeout(5000);
-    R.ok(!urls.some((u) => /moon-1k/.test(u)), "the Moon picture is not downloaded until Day & Night is opened");
-    await page.getByRole("button", { name: "Day & Night" }).click(); await page.waitForTimeout(3000);
-    R.ok(urls.some((u) => /moon-1k\.jpg/.test(u)), "opening Day & Night downloads the Moon picture");
-    const slider = page.locator("#globe-time"); const canvas = page.locator("#globe canvas"); const nowButton = page.getByRole("button", { name: "Now", exact: true });
-    R.ok((await slider.getAttribute("min")) === "-24" && (await slider.getAttribute("max")) === "24" && (await slider.inputValue()) === "0" && (await nowButton.isDisabled()), "the time slider runs from -24 to +24 hours, starts at Now, and the Now button is off");
-    const panelText = () => page.locator("#globe").innerText();
-    const chipsBefore = (await panelText()).match(/Dhaka \d\d:\d\d/)[0];
-    const shotBefore = await canvas.screenshot();
-    const box = await slider.boundingBox(); const y = box.y + box.height / 2;
-    await page.mouse.move(box.x + box.width * 0.5, y); await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.75, y, { steps: 12 }); await page.mouse.up(); await page.waitForTimeout(1500);
-    const dragged = Number(await slider.inputValue());
-    R.ok(dragged >= 9 && dragged <= 15, `mouse: dragging the slider knob to three quarters of the way gives about +12 hours (${dragged})`);
-    R.ok(/\(\+\d+ h/.test(await panelText()) && (await panelText()).match(/Dhaka \d\d:\d\d/)[0] !== chipsBefore, "the city times and the written time follow the slider");
-    R.ok(!shotBefore.equals(await canvas.screenshot()), "the day and night on the globe follow the slider");
-    await slider.focus(); const keyStart = Number(await slider.inputValue()); await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft");
-    R.ok(Math.abs(Number(await slider.inputValue()) - (keyStart - 1)) < 0.01, "keyboard: four presses of the left arrow move the slider back one hour");
-    await page.keyboard.press("PageUp");
-    R.ok(Number(await slider.inputValue()) > keyStart - 1 + 1, "keyboard: Page Up moves it by a larger step");
-    await page.mouse.click(box.x + box.width * 0.1, y); await page.waitForTimeout(500);
-    const clicked = Number(await slider.inputValue());
-    R.ok(clicked <= -16 && clicked >= -22, `mouse: a click on the left part of the track jumps there (${clicked})`);
-    R.ok(/Dhaka|Helsinki|h|Now/.test(String(await slider.getAttribute("aria-valuetext") || "")) && !!(await slider.getAttribute("aria-valuetext")), "the slider has a spoken value for screen readers");
-    await nowButton.click(); await page.waitForTimeout(800);
-    R.ok((await slider.inputValue()) === "0" && (await nowButton.isDisabled()), "the Now button brings the slider back to the present");
-    const beforeBodies = await canvas.screenshot();
-    await page.getByRole("button", { name: /Sun is straight overhead/ }).click(); await page.waitForTimeout(3500); const onSun = await canvas.screenshot();
-    R.ok(!beforeBodies.equals(onSun), "the Sun button turns the globe to the point where the Sun is straight overhead");
-    await page.getByRole("button", { name: /Moon is straight overhead/ }).click(); await page.waitForTimeout(3500);
-    R.ok(!onSun.equals(await canvas.screenshot()), "the Moon button turns the globe to the point where the Moon is straight overhead");
-    await page.getByRole("button", { name: "Living Globe" }).click(); await page.waitForTimeout(800);
-    R.ok(!(await page.locator("#globe-time").count()), "the time slider belongs to Day & Night only");
-    R.ok(problems.length === 0, `no errors during the Sun, Moon and time slider tests ${problems[0] || ""}`);
-    await ctx.close();
-
-    const phone = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
-    const pp = await phone.newPage(); const cdp = await phone.newCDPSession(pp); const probs = [];
-    pp.on("pageerror", (e) => probs.push(String(e))); pp.on("console", (m) => { if (m.type() === "error") probs.push(m.text()); });
-    await pp.goto(`${base}/#globe`, { waitUntil: "load" }); await pp.waitForTimeout(5000);
-    await pp.getByRole("button", { name: "Day & Night" }).tap(); await pp.waitForTimeout(2500);
-    const ps = pp.locator("#globe-time"); await ps.scrollIntoViewIfNeeded(); const pb = await ps.boundingBox(); const py = pb.y + pb.height / 2;
-    R.ok(pb.height >= 44, `phone: the slider is at least 44 px tall to touch (${Math.round(pb.height)} px)`);
-    const scrollBefore = await pp.evaluate(() => scrollY);
-    const touch = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: py }] });
-    await touch("touchStart", pb.x + pb.width * 0.5); for (let i = 1; i <= 12; i++) await touch("touchMove", pb.x + pb.width * (0.5 + 0.25 * (i / 12))); await touch("touchEnd", 0); await pp.waitForTimeout(1000);
-    const finger = Number(await ps.inputValue());
-    R.ok(finger >= 8 && finger <= 16, `phone: dragging the knob with a finger gives about +12 hours (${finger})`);
-    R.ok(Math.abs((await pp.evaluate(() => scrollY)) - scrollBefore) < 3, "phone: dragging the slider does not scroll the page");
-    await ps.tap({ position: { x: pb.width * 0.2, y: pb.height / 2 } }); await pp.waitForTimeout(600);
-    const tapped = Number(await ps.inputValue());
-    R.ok(tapped <= -10 && tapped >= -17, `phone: a tap on the left part of the track jumps there (${tapped})`);
-    await pp.getByRole("button", { name: "Now", exact: true }).tap(); await pp.waitForTimeout(500);
-    R.ok((await ps.inputValue()) === "0", "phone: the Now button brings the slider back to the present");
-    R.ok(probs.length === 0, `no errors during the phone time slider tests ${probs[0] || ""}`);
-    await phone.close();
   }
 
   // CiteCraft through the Node proxy
