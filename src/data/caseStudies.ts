@@ -16,6 +16,8 @@ export interface CaseStudy {
   metaDescription: string;
   image: string;
   imageAlt: string;
+  /** File name in public/share/: the picture shown when the page's link is shared (1200 x 630). */
+  sharePicture: string;
   sections: CaseSection[];
   links: { label: string; href: string }[];
   note?: string;
@@ -24,6 +26,7 @@ export interface CaseStudy {
 export const caseStudies: CaseStudy[] = [
   {
     slug: 'devforge',
+    sharePicture: 'devforge.jpg',
     title: 'DevForge — Web Dev Workbench',
     tag: 'Browser extension',
     summary:
@@ -89,6 +92,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     slug: 'retail-operations-dashboard',
+    sharePicture: 'retail-operations-dashboard.png',
     title: 'Retail Operations Dashboard',
     tag: 'Business analytics · Excel',
     summary:
@@ -164,6 +168,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     slug: 'fundraising-kpi-analysis',
+    sharePicture: 'fundraising-kpi-analysis.jpg',
     title: 'Fundraising KPI Analysis',
     tag: 'Python · KPI',
     summary:
@@ -227,6 +232,7 @@ export const caseStudies: CaseStudy[] = [
   },
   {
     slug: 'erp-bd',
+    sharePicture: 'erp-bd.jpg',
     title: 'ERP BD',
     tag: 'Business platform · In development',
     summary:

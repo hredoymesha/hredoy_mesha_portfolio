@@ -369,21 +369,28 @@ describe('security headers and routing', () => {
     it('gives each case-study page its own sharing picture, 1200 by 630, a file that exists and is small', async () => {
       for (const study of caseStudies) {
         const html = await (await fetch(ctx.base + '/work/' + study.slug)).text();
-        const url = `https://hredoymesha.com/share/${study.slug}.jpg`;
+        const url = `https://hredoymesha.com/share/${study.sharePicture}`;
         assert.equal(tag(html, /<meta property="og:image" content="([^"]*)"/), url, study.slug + ' og:image');
         assert.equal(tag(html, /<meta name="twitter:image" content="([^"]*)"/), url, study.slug + ' twitter:image');
         assert.match(tag(html, /<meta property="og:image:alt" content="([^"]*)"/) ?? '', new RegExp('case study by MD Hredoy Mesha'), study.slug + ' alt');
         assert.equal(tag(html, /<meta property="og:image:width" content="([^"]*)"/), '1200');
         assert.equal(tag(html, /<meta property="og:image:height" content="([^"]*)"/), '630');
-        const bytes = fs.readFileSync(path.join(process.cwd(), 'public/share', `${study.slug}.jpg`));
+        const bytes = fs.readFileSync(path.join(process.cwd(), 'public/share', study.sharePicture));
         assert.ok(bytes.length > 20_000 && bytes.length < 400_000, `${study.slug} picture size ${bytes.length}`);
-        // JPEG size: find the start-of-frame marker
-        let i = 2, width = 0, height = 0;
-        while (i < bytes.length - 9) {
-          if (bytes[i] !== 0xff) { i++; continue; }
-          const marker = bytes[i + 1];
-          if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) { height = bytes.readUInt16BE(i + 5); width = bytes.readUInt16BE(i + 7); break; }
-          i += 2 + bytes.readUInt16BE(i + 2);
+        // picture size: read it from the PNG header or find the JPEG start-of-frame marker
+        let width = 0, height = 0;
+        if (study.sharePicture.endsWith('.png')) {
+          assert.equal(bytes.subarray(1, 4).toString('latin1'), 'PNG', study.slug + ' is a PNG file');
+          width = bytes.readUInt32BE(16);
+          height = bytes.readUInt32BE(20);
+        } else {
+          let i = 2;
+          while (i < bytes.length - 9) {
+            if (bytes[i] !== 0xff) { i++; continue; }
+            const marker = bytes[i + 1];
+            if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) { height = bytes.readUInt16BE(i + 5); width = bytes.readUInt16BE(i + 7); break; }
+            i += 2 + bytes.readUInt16BE(i + 2);
+          }
         }
         assert.deepEqual([width, height], [1200, 630], study.slug + ' picture dimensions');
       }
@@ -414,6 +421,7 @@ describe('security headers and routing', () => {
       const meta = CASE_STUDY_META['/work/' + study.slug];
       assert.equal(meta?.title, study.title, study.slug + ' title');
       assert.equal(meta?.description, study.metaDescription, study.slug + ' description');
+      assert.equal(meta?.picture, study.sharePicture, study.slug + ' sharing picture');
     }
   });
 

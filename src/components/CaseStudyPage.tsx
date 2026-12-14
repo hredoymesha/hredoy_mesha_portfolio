@@ -26,9 +26,9 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
     setMeta('meta[property="og:url"]', () => { const m = document.createElement('meta'); m.setAttribute('property', 'og:url'); return m; }, 'content', url);
     setMeta('meta[property="og:title"]', () => { const m = document.createElement('meta'); m.setAttribute('property', 'og:title'); return m; }, 'content', `${study.title} · Case study`);
     setMeta('meta[property="og:description"]', () => { const m = document.createElement('meta'); m.setAttribute('property', 'og:description'); return m; }, 'content', study.metaDescription);
-    setMeta('meta[property="og:image"]', () => { const m = document.createElement('meta'); m.setAttribute('property', 'og:image'); return m; }, 'content', `${SITE}/share/${study.slug}.jpg`);
+    setMeta('meta[property="og:image"]', () => { const m = document.createElement('meta'); m.setAttribute('property', 'og:image'); return m; }, 'content', `${SITE}/share/${study.sharePicture}`);
     setMeta('meta[property="og:image:alt"]', () => { const m = document.createElement('meta'); m.setAttribute('property', 'og:image:alt'); return m; }, 'content', `${study.title}, a case study by MD Hredoy Mesha`);
-    setMeta('meta[name="twitter:image"]', () => Object.assign(document.createElement('meta'), { name: 'twitter:image' }), 'content', `${SITE}/share/${study.slug}.jpg`);
+    setMeta('meta[name="twitter:image"]', () => Object.assign(document.createElement('meta'), { name: 'twitter:image' }), 'content', `${SITE}/share/${study.sharePicture}`);
     window.scrollTo(0, 0);
   }, [study]);
 
