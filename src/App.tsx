@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import {
   Sun,
   Moon,
@@ -23,6 +23,7 @@ import { CareerTimeline } from './components/CareerTimeline';
 import { CiteCraftPanel } from './components/CiteCraftPanel';
 import { WorkStatus, hoursAhead } from './components/WorkStatus';
 import { CvRequestForm } from './components/CvRequestForm';
+import { rememberScroll } from './components/scrollMemory';
 /** "UTC+3" style label for a time zone, correct in summer and winter. */
 function utcLabel(timeZone: string): string {
   const part = new Intl.DateTimeFormat('en-GB', { timeZone, timeZoneName: 'shortOffset' }).formatToParts(new Date()).find((p) => p.type === 'timeZoneName');
@@ -77,6 +78,7 @@ export default function App() {
     typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showToTop, setShowToTop] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -227,6 +229,21 @@ export default function App() {
       window.clearTimeout(settle);
     };
   }, []);
+
+  // After a reload or the Back button the page opens where the visitor was, not at the top
+  useEffect(() => rememberScroll(), []);
+
+  // Escape closes the phone menu and puts the keyboard focus back on its button
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMobileMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [mobileMenuOpen]);
 
   // Scroll listener for progress bar and back-to-top
   useEffect(() => {
@@ -389,6 +406,7 @@ export default function App() {
             </button>
 
             <button
+              ref={menuButtonRef}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               type="button"
               className="lg:hidden w-[min(2.25rem,36px)] h-[min(2.25rem,36px)] flex items-center justify-center rounded-lg border border-[var(--line-strong)] text-[var(--ink)] hover:bg-[var(--panel-2)] transition-colors"

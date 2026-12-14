@@ -487,6 +487,39 @@ try {
     await ctx.close();
   }
 
+  // The phone menu closes with Escape, and a reload or the Back button returns to the old scroll position
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage(); const problems = [];
+    page.on("pageerror", (e) => problems.push(String(e))); page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+    await page.goto(base + "/", { waitUntil: "load" }); await page.waitForTimeout(1200);
+    const toggle = page.getByRole("button", { name: /toggle navigation menu/i });
+    await page.keyboard.press("Escape");
+    R.ok((await page.locator("nav.mobile-menu").count()) === 0, "Escape with the phone menu closed does nothing");
+    await toggle.click(); await page.waitForTimeout(300);
+    R.ok((await page.locator("nav.mobile-menu").count()) === 1, "the phone menu opens");
+    await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+    R.ok((await page.locator("nav.mobile-menu").count()) === 0, "Escape closes the phone menu");
+    R.ok(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") === "Toggle navigation menu"), "after Escape the keyboard focus is back on the menu button");
+    R.ok((await toggle.getAttribute("aria-expanded")) === "false", "aria-expanded is false after Escape");
+    const at = () => page.evaluate(() => Math.round(window.scrollY));
+    await page.evaluate(() => window.scrollTo({ top: 6000, behavior: "instant" })); await page.waitForTimeout(700);
+    await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2500);
+    const afterReload = await at();
+    R.ok(Math.abs(afterReload - 6000) <= 6, `a reload returns to the old scroll position (${afterReload})`);
+    await page.evaluate(() => window.scrollTo({ top: 4000, behavior: "instant" })); await page.waitForTimeout(700);
+    await page.goto(base + "/work/devforge", { waitUntil: "load" }); await page.waitForTimeout(500);
+    await page.goBack({ waitUntil: "load" }); await page.waitForTimeout(3000);
+    const afterBack = await at();
+    R.ok(Math.abs(afterBack - 4000) <= 6, `the Back button from a case study returns to the old scroll position (${afterBack})`);
+    await page.goto(base + "/work/devforge", { waitUntil: "load" }); await page.waitForTimeout(500);
+    await page.goto(base + "/#work", { waitUntil: "load" }); await page.waitForTimeout(3500);
+    const workTop = await page.evaluate(() => Math.round(document.getElementById("work").getBoundingClientRect().top));
+    R.ok(Math.abs(workTop) <= 90, `a new visit to /#work still lands on the Work section (${workTop}px from the top)`);
+    R.ok(problems.length === 0, `no errors during the Escape and scroll tests ${problems[0] || ""}`);
+    await ctx.close();
+  }
+
   // CiteCraft through the Node proxy
   if (!withCiteCraft) R.skip("CiteCraft proxy tests (no Python environment found: create citecraft/.venv, see README)");
   else {
