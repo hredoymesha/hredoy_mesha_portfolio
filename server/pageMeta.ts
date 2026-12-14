@@ -3,26 +3,30 @@
 // this list matches src/data/caseStudies.ts (the server image does not contain src/).
 const SITE = 'https://hredoymesha.com';
 
-export const CASE_STUDY_META: Record<string, { title: string; description: string }> = {
+export const CASE_STUDY_META: Record<string, { title: string; description: string; picture: string }> = {
   '/work/devforge': {
     title: 'DevForge — Web Dev Workbench',
     description:
-      'Case study: DevForge, a privacy-first Chrome extension (Manifest V3) that inspects, edits, audits and exports web interfaces. Everything runs locally in the browser.'
+      'Case study: DevForge, a privacy-first Chrome extension (Manifest V3) that inspects, edits, audits and exports web interfaces. Everything runs locally in the browser.',
+    picture: 'devforge.jpg'
   },
   '/work/retail-operations-dashboard': {
     title: 'Retail Operations Dashboard',
     description:
-      'Case study: an Excel retail operations dashboard on three years of synthetic data, with contribution margin, a margin bridge, reorder planning and customer cohorts, checked against Python.'
+      'Case study: an Excel retail operations dashboard on three years of synthetic data, with contribution margin, a margin bridge, reorder planning and customer cohorts, checked against Python.',
+    picture: 'retail-operations-dashboard.png'
   },
   '/work/fundraising-kpi-analysis': {
     title: 'Fundraising KPI Analysis',
     description:
-      'Case study: f2f_kpi, a Python toolkit that turns fundraising activity logs into KPI reports, with data checks, location planning tiers, an Excel report and a web app. Built and tested on sample data.'
+      'Case study: f2f_kpi, a Python toolkit that turns fundraising activity logs into KPI reports, with data checks, location planning tiers, an Excel report and a web app. Built and tested on sample data.',
+    picture: 'fundraising-kpi-analysis.jpg'
   },
   '/work/erp-bd': {
     title: 'ERP BD',
     description:
-      'Case study: ERP BD, business software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Catalog, purchasing, per-piece stock and a website builder are built; sales and accounting are planned.'
+      'Case study: ERP BD, business software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Catalog, purchasing, per-piece stock and a website builder are built; sales and accounting are planned.',
+    picture: 'erp-bd.jpg'
   }
 };
 
@@ -44,7 +48,7 @@ export function caseStudyHead(html: string, pagePath: string): string {
   const title = `${meta.title} · Case study · MD Hredoy Mesha`;
   const shortTitle = `${meta.title} · Case study`;
   const description = escapeAttr(meta.description);
-  const image = `${SITE}/share/${pagePath.slice('/work/'.length)}.jpg`;
+  const image = `${SITE}/share/${meta.picture}`;
   const imageAlt = escapeAttr(`${meta.title}, a case study by MD Hredoy Mesha`);
   let out = html;
   out = replaceTag(out, /<title>[\s\S]*?<\/title>/, `<title>${escapeAttr(title)}</title>`);

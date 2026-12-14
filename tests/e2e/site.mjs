@@ -522,11 +522,11 @@ try {
 
   // Each case-study page has its own link-preview picture, served by the real build
   {
-    for (const slug of ["devforge", "retail-operations-dashboard", "fundraising-kpi-analysis", "erp-bd"]) {
+    for (const [slug, file] of [["devforge", "devforge.jpg"], ["retail-operations-dashboard", "retail-operations-dashboard.png"], ["fundraising-kpi-analysis", "fundraising-kpi-analysis.jpg"], ["erp-bd", "erp-bd.jpg"]]) {
       const page = await fetch(`${base}/work/${slug}`).then((r) => r.text());
-      R.ok(page.includes(`property="og:image" content="https://hredoymesha.com/share/${slug}.jpg"`) && page.includes(`name="twitter:image" content="https://hredoymesha.com/share/${slug}.jpg"`), `${slug}: the page names its own sharing picture`);
-      const pic = await fetch(`${base}/share/${slug}.jpg`);
-      R.ok(pic.status === 200 && /^image\/jpeg/.test(pic.headers.get("content-type") || "") && (await pic.arrayBuffer()).byteLength < 400000, `${slug}: the sharing picture is served as a small JPEG`);
+      R.ok(page.includes(`property="og:image" content="https://hredoymesha.com/share/${file}"`) && page.includes(`name="twitter:image" content="https://hredoymesha.com/share/${file}"`), `${slug}: the page names its own sharing picture`);
+      const pic = await fetch(`${base}/share/${file}`);
+      R.ok(pic.status === 200 && /^image\/(jpeg|png)/.test(pic.headers.get("content-type") || "") && (await pic.arrayBuffer()).byteLength < 400000, `${slug}: the sharing picture is served as a small image`);
     }
     const home = await fetch(`${base}/`).then((r) => r.text());
     R.ok(home.includes('property="og:image" content="https://hredoymesha.com/og-image-2.png"'), "the home page keeps its own sharing picture");
