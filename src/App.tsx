@@ -319,7 +319,7 @@ export default function App() {
       {/* Header */}
       <header className="sticky top-0 z-40 bg-[var(--bg)]/90 backdrop-blur-md border-b border-[var(--line)]">
         <div className="wrap flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-16 py-1">
-          <a href="#top" className="shrink-0 whitespace-nowrap text-xl font-bold tracking-tight">
+          <a href="#top" className="max-w-full text-xl font-bold tracking-tight">
             Hredoy <span className="text-[var(--accent)]">Mesha</span>
           </a>
 
@@ -1103,7 +1103,7 @@ export default function App() {
                         href={siteData.education.project.link}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-sm font-semibold text-[var(--accent)] hover:underline whitespace-nowrap"
+                        className="text-center text-sm font-semibold text-[var(--accent)] hover:underline"
                       >
                         {siteData.education.project.linkText}
                       </a>
@@ -1240,12 +1240,12 @@ export default function App() {
                     Dual Working Timezones
                   </span>
 
-                  <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-3 pb-4 mb-4 border-b border-[var(--line)]">
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-3 pb-4 mb-4 border-b border-[var(--line)]">
                     {/* Helsinki Digital Clock */}
                     <div className="min-w-0 text-center [container-type:inline-size]">
                       <div className="inline-flex max-w-full items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--panel-2)] border border-[var(--line)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
-                        <span className="text-sm [font-size:min(0.875rem,calc((100cqi-1.7rem)/4.2))] font-bold tabular-nums text-[var(--ink)] tracking-wider">
+                        <span className="text-sm [font-size:min(0.875rem,calc((100cqi-2rem)/4.2))] font-bold tabular-nums text-[var(--ink)] tracking-wider">
                           {currentTime.helsinki}
                         </span>
                       </div>
@@ -1257,7 +1257,7 @@ export default function App() {
                     <div className="min-w-0 text-center [container-type:inline-size]">
                       <div className="inline-flex max-w-full items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--panel-2)] border border-[var(--line)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
-                        <span className="text-sm [font-size:min(0.875rem,calc((100cqi-1.7rem)/4.2))] font-bold tabular-nums text-[var(--ink)] tracking-wider">
+                        <span className="text-sm [font-size:min(0.875rem,calc((100cqi-2rem)/4.2))] font-bold tabular-nums text-[var(--ink)] tracking-wider">
                           {currentTime.dhaka}
                         </span>
                       </div>
@@ -1292,7 +1292,7 @@ export default function App() {
 
                 {/* Conversation Topics & Location Bases Card */}
                 <aside className="print-hide border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-5 shadow-sm font-[var(--ui)]">
-                  <span className="block text-xs uppercase tracking-widest font-semibold text-[var(--faint)] mb-3">
+                  <span className="block break-words text-xs uppercase tracking-widest font-semibold text-[var(--faint)] mb-3">
                     Start a conversation about
                   </span>
 

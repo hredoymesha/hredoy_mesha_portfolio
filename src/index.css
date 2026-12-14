@@ -832,7 +832,7 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 @media print { .xp-toggle { display: none !important; } .xp-collapsible-body { display: block !important; } }
 
 /* Working-hours note under each clock, and the time gap line */
-.work-status { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 8px auto 0; padding: 3px 11px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel-2); font-family: var(--ui); font-size: 0.78rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); white-space: nowrap; }
+.work-status { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 8px auto 0; padding: 3px 11px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel-2); font-family: var(--ui); font-size: min(0.78rem, calc(100cqi / 7.5)); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); white-space: nowrap; }
 .work-status.is-working { border-color: #0f8a5f; background: #e3f4ec; color: #0a5e41; }
 :root[data-theme="dark"] .work-status.is-working { border-color: #6ee7b7; background: rgba(110, 231, 183, 0.14); color: #86efc0; }
 .work-dot { width: 7px; height: 7px; border-radius: 50%; background: transparent; border: 1.5px solid var(--faint); }
@@ -864,7 +864,7 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 /* Availability message: its own block, apart from the clocks */
 .availability-block { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); }
 .availability-block p { margin: 0; }
-.work-status-wrap { display: flex; justify-content: center; }
+.work-status-wrap { display: flex; justify-content: center; container-type: inline-size; }
 
 /* Up and down tilt buttons for the globe: shown on touch screens only (a mouse can drag in any direction). */
 .globe-tilt { display: none; }
@@ -913,3 +913,6 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 /* Very large text sizes: long buttons, links and tags wrap inside the screen instead of running off it */
 main a, main button { max-width: 100%; overflow-wrap: anywhere; }
 .personal-tag { white-space: normal; text-align: center; max-width: 100%; }
+/* Very large text sizes in narrow cards: unbreakable uppercase words and handles may break instead of sticking out of the card */
+.edu-card, #research article, aside.print-hide > span.block.uppercase, aside.print-hide span.tracking-widest { overflow-wrap: anywhere; }
+aside.print-hide div.flex.items-center.gap-2 > div { min-width: 0; overflow-wrap: anywhere; }

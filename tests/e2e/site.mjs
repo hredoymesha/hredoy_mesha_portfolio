@@ -441,7 +441,7 @@ try {
 
   // Large text sizes on small screens: nothing runs off the screen, the toast does not cover the back-to-top button
   {
-    for (const [w, zoom, route] of [[320, 200, "/"], [390, 200, "/"], [280, 200, "/"], [390, 300, "/"], [320, 200, "/work/devforge"], [390, 200, "/work/erp-bd"]]) {
+    for (const [w, zoom, route] of [[320, 200, "/"], [390, 200, "/"], [280, 200, "/"], [390, 300, "/"], [320, 300, "/"], [280, 300, "/"], [280, 250, "/work/devforge"], [320, 200, "/work/devforge"], [390, 200, "/work/erp-bd"]]) {
       const ctx = await b.newContext({ viewport: { width: w, height: 700 }, bypassCSP: true });
       const page = await ctx.newPage();
       await page.goto(base + route, { waitUntil: "load" });
