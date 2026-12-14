@@ -458,6 +458,20 @@ try {
       R.ok(sizes.length === 4 && sizes.slice(0, 2).every((n) => n === 24) && sizes.slice(2).every((n) => n === 14), `320px wide, normal text: the four clocks keep their usual size (${sizes.join(", ")} px)`);
       await clockCtx.close();
     }
+    {
+      const bigCtx = await b.newContext({ viewport: { width: 280, height: 640 }, bypassCSP: true });
+      const bigPage = await bigCtx.newPage();
+      await bigPage.goto(base + "/", { waitUntil: "load" });
+      await bigPage.addStyleTag({ content: "html { font-size: 48px !important; }" }); await bigPage.waitForTimeout(600);
+      await bigPage.evaluate(() => window.scrollTo(0, 900)); await bigPage.waitForTimeout(500);
+      const big = await bigPage.evaluate(() => {
+        const t = document.querySelector('button[aria-label="Back to top"]').getBoundingClientRect();
+        return { w: Math.round(t.width), h: Math.round(t.height), header: document.querySelector("header").getBoundingClientRect().height / innerHeight };
+      });
+      R.ok(big.w <= 44 && big.h <= 44, `280px wide, text at 300%: the back-to-top button stays 44px (${big.w}x${big.h})`);
+      R.ok(big.header < 0.4, `280px wide, text at 300%: the top bar takes less than 40% of the screen (${Math.round(big.header * 100)}%)`);
+      await bigCtx.close();
+    }
     const ctx = await b.newContext({ viewport: { width: 320, height: 640 } });
     await ctx.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
     const page = await ctx.newPage();
