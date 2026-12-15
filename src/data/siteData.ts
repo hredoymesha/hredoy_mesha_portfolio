@@ -441,8 +441,8 @@ export const siteData: SiteData = {
       title: "ERP BD",
       caseStudy: "erp-bd",
       desc: "Business-management software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Security, catalog, purchasing, per-piece stock with barcodes, branch transfers and a website builder are built and tested. An app builder is in development; sales, accounting and the rest are planned.",
-      img: "/assets/work-erp.svg",
-      imgAlt: "Module map of ERP BD: security and roles, catalog, inventory, purchasing and the website builder are built and tested; orders, point of sale, accounting, production, payroll, customers, automation, an API and mobile app, and multi-tenant hosting are planned.",
+      img: "/assets/work-erp-v2.svg",
+      imgAlt: "Module map of ERP BD: security and roles, catalog, inventory, purchasing and the website builder are built and tested; an app builder is in development; orders, point of sale, accounting, production, payroll, customers, automation, an API and mobile app, and multi-tenant hosting are planned.",
       link: "",
       linkText: ""
     },
@@ -461,8 +461,8 @@ export const siteData: SiteData = {
       tag: "Android & web app · Testing preview",
       title: "Personal Assistant",
       desc: "A local-first app for tasks, money, monthly bills and shared mess accounts, in English and Bangla. It needs no account or server of its own and tracks nothing. Backups are encrypted, and can optionally be saved to the user's own Google Drive. Data can also be exported to CSV, Excel and PDF. Testing preview; coming soon to Google Play.",
-      img: "/assets/work-personal-assistant.webp",
-      imgAlt: "Screenshot of the Personal Assistant web app on its Home screen with sample data loaded. A banner at the top says it is a testing preview and has a Download APK button. Below, an At a glance summary shows 5 open tasks, 2 due today, 0 overdue, 4 open debts, 3 savings goals and 4 wallets, with income and mess expenses in taka. The bottom bar has Home, Tasks, Money, Cycle and Settings.",
+      img: "/assets/work-personal-assistant-v2.webp",
+      imgAlt: "Three screens of the Personal Assistant web app with sample data loaded. Tasks lists sample tasks such as Submit project update and Pay electricity bill, with a search box and a New button. Home shows an At a glance summary of 5 open tasks, 2 due today, 0 overdue, 4 open debts, 3 savings goals and 4 wallets. Money shows this month's 7 expenses, 1,260 taka in total, split into food, shopping, transport and bills, with an Add expense button.",
       actions: [
         { label: "Web preview", url: "https://assistant.hredoymesha.com/" },
         { label: "Download APK", url: "https://github.com/hredoymesha/personal-assistant/releases/latest/download/personal-assistant-preview.apk" }
