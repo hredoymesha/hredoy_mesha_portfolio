@@ -236,9 +236,9 @@ export const caseStudies: CaseStudy[] = [
     title: 'ERP BD',
     tag: 'Business platform · In development',
     summary:
-      'Business-management software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. The catalog, purchasing, inventory and website builder are built and tested; sales, accounting and the rest are planned.',
+      'Business-management software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. The catalog, purchasing, inventory and website builder are built and tested; an app builder is in development; sales, accounting and the rest are planned.',
     metaDescription:
-      'Case study: ERP BD, business software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Catalog, purchasing, per-piece stock and a website builder are built; sales and accounting are planned.',
+      'Case study: ERP BD, business software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Catalog, purchasing, per-piece stock and a website builder are built; an app builder is in development; sales and accounting are planned.',
     image: '/assets/work-erp.svg',
     imageAlt:
       'Module map of ERP BD: security and roles, catalog, inventory, purchasing and the website builder are built and tested; orders, point of sale, accounting, production, payroll, customers, automation, an API and mobile app, and multi-tenant hosting are planned.',
@@ -281,6 +281,7 @@ export const caseStudies: CaseStudy[] = [
       {
         heading: 'What is planned',
         paragraphs: [
+          'An app builder is in development. It is meant to create the kinds of apps a business needs, for any of the business types the system supports.',
           'Orders and couriers, point of sale, accounting, production, people and payroll, customers (CRM), automation, an API and mobile app, and a multi-tenant version are planned but not built yet.'
         ]
       },
