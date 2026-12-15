@@ -65,11 +65,23 @@ export function caseStudyHead(html: string, pagePath: string): string {
   return out;
 }
 
-/** Head of the "page not found" answer: its own title, kept out of search results, and no canonical address of the home page. */
+/**
+ * Head of the "page not found" answer: its own title, kept out of search results, no canonical address of the home page,
+ * and link-preview tags that say the page is missing instead of repeating the home page's name and address.
+ * The preview picture stays the site's own picture.
+ */
 export function notFoundHead(html: string): string {
+  const title = 'Page not found · Hredoy Mesha';
+  const description = 'This page does not exist.';
   let out = html;
-  out = replaceTag(out, /<title>[\s\S]*?<\/title>/, '<title>Page not found · Hredoy Mesha</title>');
+  out = replaceTag(out, /<title>[\s\S]*?<\/title>/, `<title>${title}</title>`);
+  out = replaceTag(out, metaContent('name', 'description'), `<meta name="description" content="${description}" />`);
   out = replaceTag(out, /[ \t]*<link rel="canonical" href="[^"]*"\s*\/?>\r?\n?/, '');
+  out = replaceTag(out, /[ \t]*<meta property="og:url" content="[^"]*"\s*\/?>\r?\n?/, '');
+  out = replaceTag(out, metaContent('property', 'og:title'), `<meta property="og:title" content="${title}" />`);
+  out = replaceTag(out, metaContent('property', 'og:description'), `<meta property="og:description" content="${description}" />`);
+  out = replaceTag(out, metaContent('name', 'twitter:title'), `<meta name="twitter:title" content="${title}" />`);
+  out = replaceTag(out, metaContent('name', 'twitter:description'), `<meta name="twitter:description" content="${description}" />`);
   out = replaceTag(out, /<\/head>/, '<meta name="robots" content="noindex" />\n  </head>');
   return out;
 }
