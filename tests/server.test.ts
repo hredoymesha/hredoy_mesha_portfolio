@@ -396,7 +396,7 @@ describe('security headers and routing', () => {
       }
     });
 
-    it('gives the not-found answer its own title, noindex and no home-page canonical address', async () => {
+    it('gives the not-found answer its own title and link-preview text, noindex, and no home-page canonical or og:url address', async () => {
       for (const p of ['/nope', '/work/unknown', '/work']) {
         const res = await fetch(ctx.base + p);
         const html = await res.text();
@@ -404,6 +404,13 @@ describe('security headers and routing', () => {
         assert.equal(tag(html, /<title>([^<]*)<\/title>/), 'Page not found · Hredoy Mesha');
         assert.equal((html.match(/<meta name="robots" content="noindex" \/>/g) ?? []).length, 1, p);
         assert.ok(!html.includes('rel="canonical"'), p + ' has no canonical tag');
+        assert.ok(!html.includes('property="og:url"'), p + ' does not point link previews at the home page');
+        assert.equal(tag(html, /<meta property="og:title" content="([^"]*)"/), 'Page not found · Hredoy Mesha', p);
+        assert.equal(tag(html, /<meta name="twitter:title" content="([^"]*)"/), 'Page not found · Hredoy Mesha', p);
+        assert.equal(tag(html, /<meta property="og:description" content="([^"]*)"/), 'This page does not exist.', p);
+        assert.equal(tag(html, /<meta name="twitter:description" content="([^"]*)"/), 'This page does not exist.', p);
+        assert.equal(tag(html, /<meta name="description" content="([^"]*)"/), 'This page does not exist.', p);
+        assert.equal(tag(html, /<meta property="og:image" content="([^"]*)"/), 'https://hredoymesha.com/og-image-2.png', p + ' keeps the site picture');
         assert.ok(html.includes('id="root"'), 'the app is still there');
       }
     });
