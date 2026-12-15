@@ -25,7 +25,7 @@ export const CASE_STUDY_META: Record<string, { title: string; description: strin
   '/work/erp-bd': {
     title: 'ERP BD',
     description:
-      'Case study: ERP BD, business software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Catalog, purchasing, per-piece stock and a website builder are built; sales and accounting are planned.',
+      'Case study: ERP BD, business software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Catalog, purchasing, per-piece stock and a website builder are built; an app builder is in development; sales and accounting are planned.',
     picture: 'erp-bd.jpg'
   }
 };

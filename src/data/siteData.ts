@@ -440,7 +440,7 @@ export const siteData: SiteData = {
       tag: "Business platform · In development",
       title: "ERP BD",
       caseStudy: "erp-bd",
-      desc: "An all-in-one business system for Bangladeshi businesses: catalog, purchasing, per-piece stock with barcodes, branch transfers and a website builder on one secure platform, in Bangla and English. Security, catalog, purchasing, inventory and the website builder are built and tested; sales, accounting and the rest are planned.",
+      desc: "Business-management software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Security, catalog, purchasing, per-piece stock with barcodes, branch transfers and a website builder are built and tested. An app builder is in development; sales, accounting and the rest are planned.",
       img: "/assets/work-erp.svg",
       imgAlt: "Module map of ERP BD: security and roles, catalog, inventory, purchasing and the website builder are built and tested; orders, point of sale, accounting, production, payroll, customers, automation, an API and mobile app, and multi-tenant hosting are planned.",
       link: "",
@@ -460,7 +460,7 @@ export const siteData: SiteData = {
     {
       tag: "Android & web app · Testing preview",
       title: "Personal Assistant",
-      desc: "A local-first app for tasks, money, monthly bills and shared mess accounts, in English and Bangla. No account, no server, nothing tracked. Encrypted backups, and exports to CSV, Excel and PDF. Testing preview; coming soon to Google Play.",
+      desc: "A local-first app for tasks, money, monthly bills and shared mess accounts, in English and Bangla. It needs no account or server of its own and tracks nothing. Backups are encrypted, and can optionally be saved to the user's own Google Drive. Data can also be exported to CSV, Excel and PDF. Testing preview; coming soon to Google Play.",
       img: "/assets/work-personal-assistant.webp",
       imgAlt: "Screenshot of the Personal Assistant web app on its Home screen with sample data loaded. A banner at the top says it is a testing preview and has a Download APK button. Below, an At a glance summary shows 5 open tasks, 2 due today, 0 overdue, 4 open debts, 3 savings goals and 4 wallets, with income and mess expenses in taka. The bottom bar has Home, Tasks, Money, Cycle and Settings.",
       actions: [
@@ -566,7 +566,7 @@ export const siteData: SiteData = {
         place: "Vilnius, Lithuania",
         when: "2016 – 2020",
         about:
-          "A four-year, 240-ECTS Bachelor of Business Administration taught in English, covering the fundamentals of economics, management, finance, and marketing, alongside entrepreneurship and leadership, financial accounting, business law, and human resource management — taught through case studies and practitioner-led lectures.",
+          "A four-year, 240-ECTS Bachelor of Business Administration taught in English. Subjects included economics, management, finance, marketing, entrepreneurship, leadership, financial accounting, business law and human resource management, taught through case studies and lectures by practitioners.",
         achievement:
           "Graduated with a final grade of 8.84/10 and was selected twice for the competitive ERASMUS exchange on academic merit."
       }
@@ -585,7 +585,7 @@ export const siteData: SiteData = {
       fullTitle: "Vessel Remote Guidance Protocol",
       org: "Åbo Akademi University",
       when: "2021 – 2022",
-      desc: "Led a university project implementing the Vessel Remote Guidance Protocol (VRGP) for safer ship docking — managing the full lifecycle: planning, documentation, stakeholder communication, and final presentation. The project received a 100% mark.",
+      desc: "Led a university project implementing the Vessel Remote Guidance Protocol (VRGP) for safer ship docking — managing the project from planning and documentation to stakeholder communication and the final presentation. The project received a 100% mark.",
       link: "https://hredoymesha.github.io/vrgp-remote-guidance-case-study/",
       linkText: "View case study",
       awards: [
