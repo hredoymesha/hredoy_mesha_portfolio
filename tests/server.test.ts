@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net';
 import { after, before, describe, it } from 'node:test';
 import { caseStudies } from '../src/data/caseStudies';
 import { CASE_STUDY_META } from '../server/pageMeta';
+import { buildVCard } from '../src/components/vcard';
 import { CASE_STUDY_PATHS, createApp, explainMailError, stripEnvQuotes, escapeHtml, singleLine, SlidingWindowLimiter, CONTENT_SECURITY_POLICY, type AppOptions, type Mailer } from '../server/app';
 
 type Sent = Record<string, unknown>;
@@ -266,6 +267,7 @@ describe('security headers and routing', () => {
       assert.equal(a.headers.get('x-frame-options'), 'DENY');
       assert.equal(a.headers.get('x-powered-by'), null);
       assert.equal((await fetch(dev.base + '/healthz')).headers.get('content-security-policy'), null);
+      assert.deepEqual(await a.json(), { ok: true }, 'the health page says only that the server is up, not how mail or CiteCraft are set up');
     } finally {
       await prod.close();
       await dev.close();
@@ -524,5 +526,28 @@ describe('environment values', () => {
     assert.equal(stripEnvQuotes("'Portfolio <a@b.co>'"), 'Portfolio <a@b.co>');
     assert.equal(stripEnvQuotes('plain'), 'plain');
     assert.equal(stripEnvQuotes(undefined), '');
+  });
+});
+
+describe('contact card (vCard)', () => {
+  const person = { name: 'A; B, C', role: 'Data, Research; Policy', email: 'a@b.co', linkedin: 'https://l.example/a', github: 'https://g.example/a', orcid: 'https://o.example/a' };
+
+  it('ends every line with CRLF and never uses a bare line feed', () => {
+    const vcf = buildVCard(person);
+    assert.ok(vcf.startsWith('BEGIN:VCARD\r\nVERSION:3.0\r\n'));
+    assert.ok(vcf.endsWith('END:VCARD\r\n'));
+    assert.ok(!/(^|[^\r])\n/.test(vcf), 'every \\n is part of \\r\\n');
+  });
+
+  it('escapes commas, semicolons and backslashes in the text values', () => {
+    const lines = buildVCard({ ...person, role: 'Data, Research; Policy\\' }).split('\r\n');
+    assert.ok(lines.includes('TITLE:Data\\, Research\\; Policy\\\\'));
+    assert.ok(lines.includes('FN:A\\; B\\, C'));
+  });
+
+  it('uses the same title as the site and keeps the other fields', () => {
+    const lines = buildVCard({ ...person, role: 'Data Professional & Researcher' }).split('\r\n');
+    assert.ok(lines.includes('TITLE:Data Professional & Researcher'));
+    for (const l of ['N:Mesha;MD Hredoy;;;', 'EMAIL;TYPE=INTERNET:a@b.co', 'ADR;TYPE=home:;;;Helsinki;;;Finland', 'ADR;TYPE=home:;;;Dhaka;;;Bangladesh', 'URL:https://l.example/a', 'URL:https://g.example/a', 'URL:https://o.example/a']) assert.ok(lines.includes(l), l);
   });
 });
