@@ -24,6 +24,7 @@ import { CiteCraftPanel } from './components/CiteCraftPanel';
 import { WorkStatus, hoursAhead } from './components/WorkStatus';
 import { CvRequestForm } from './components/CvRequestForm';
 import { rememberScroll } from './components/scrollMemory';
+import { buildVCard } from './components/vcard';
 /** "UTC+3" style label for a time zone, correct in summer and winter. */
 function utcLabel(timeZone: string): string {
   const part = new Intl.DateTimeFormat('en-GB', { timeZone, timeZoneName: 'shortOffset' }).formatToParts(new Date()).find((p) => p.type === 'timeZoneName');
@@ -293,20 +294,7 @@ export default function App() {
   const handleDownloadVCard = () => {
     const p = siteData.profile;
     const l = p.links;
-    const vcf = [
-      'BEGIN:VCARD',
-      'VERSION:3.0',
-      'N:Mesha;MD Hredoy;;;',
-      `FN:${p.name}`,
-      'TITLE:Data & IT Professional, Independent Researcher',
-      `EMAIL;TYPE=INTERNET:${l.email}`,
-      'ADR;TYPE=home:;;;Helsinki;;;Finland',
-      'ADR;TYPE=home:;;;Dhaka;;;Bangladesh',
-      `URL:${l.linkedin}`,
-      `URL:${l.github}`,
-      `URL:${l.orcid}`,
-      'END:VCARD'
-    ].join('\n');
+    const vcf = buildVCard({ name: p.name, role: p.role, email: l.email, linkedin: l.linkedin, github: l.github, orcid: l.orcid });
 
     const blob = new Blob([vcf], { type: 'text/vcard;charset=utf-8' });
     const url = URL.createObjectURL(blob);

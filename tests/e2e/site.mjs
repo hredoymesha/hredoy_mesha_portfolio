@@ -532,6 +532,21 @@ try {
     R.ok(home.includes('property="og:image" content="https://hredoymesha.com/og-image-2.png"'), "the home page keeps its own sharing picture");
   }
 
+  // The health page tells nothing about the mail or CiteCraft set-up, and the contact card file is a valid vCard
+  {
+    const health = await fetch(`${base}/healthz`).then((r) => r.json());
+    R.ok(JSON.stringify(health) === JSON.stringify({ ok: true }), `/healthz answers only {"ok":true} (${JSON.stringify(health)})`);
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+    const page = await ctx.newPage(); await page.goto(base + "/", { waitUntil: "load" });
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save contact card" }).click()]);
+    const vcf = fs.readFileSync(await dl.path(), "utf8");
+    const lines = vcf.split("\r\n");
+    R.ok(dl.suggestedFilename() === "MD-Hredoy-Mesha.vcf" && vcf.startsWith("BEGIN:VCARD\r\nVERSION:3.0\r\n") && vcf.endsWith("END:VCARD\r\n"), "the contact card downloads as MD-Hredoy-Mesha.vcf and is wrapped in BEGIN:VCARD / END:VCARD");
+    R.ok(!/(^|[^\r])\n/.test(vcf), "every line of the contact card ends with CRLF");
+    R.ok(lines.includes(`TITLE:${siteData.profile.role}`) && lines.includes(`FN:${siteData.profile.name}`) && lines.includes(`EMAIL;TYPE=INTERNET:${siteData.profile.links.email}`), "the contact card title, name and e-mail are the ones on the site");
+    await ctx.close();
+  }
+
   // CiteCraft through the Node proxy
   if (!withCiteCraft) R.skip("CiteCraft proxy tests (no Python environment found: create citecraft/.venv, see README)");
   else {

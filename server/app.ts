@@ -236,7 +236,7 @@ export function createApp(opts: AppOptions) {
   );
 
   app.get('/healthz', (_req, res) => {
-    res.json({ ok: true, mail: opts.mailer ? 'configured' : 'not-configured', citecraft: opts.citecraftPort ? 'enabled' : 'disabled' });
+    res.json({ ok: true });
   });
 
   // contact form
