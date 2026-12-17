@@ -5,10 +5,10 @@ const SITE = 'https://hredoymesha.com';
 
 export const CASE_STUDY_META: Record<string, { title: string; description: string; picture: string }> = {
   '/work/devforge': {
-    title: 'DevForge — Web Dev Workbench',
+    title: 'DevForge: Web Dev Workbench',
     description:
       'Case study: DevForge, a privacy-first Chrome extension (Manifest V3) that inspects, edits, audits and exports web interfaces. Everything runs locally in the browser.',
-    picture: 'devforge.jpg'
+    picture: 'devforge-v2.jpg'
   },
   '/work/retail-operations-dashboard': {
     title: 'Retail Operations Dashboard',

@@ -910,7 +910,7 @@ export default function App() {
                       <div className="mt-4 pt-4 border-t border-[var(--line)] flex flex-wrap items-center gap-3">
                         {w.caseStudy && (
                           <a href={`/work/${w.caseStudy}`} className="pub-open-btn">
-                            Read the case study
+                            {w.caseStudyLabel ?? 'Read the case study'}
                           </a>
                         )}
                         {w.actions.map((action) => (

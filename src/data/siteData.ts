@@ -81,6 +81,8 @@ export interface WorkItem {
   linkText?: string;
   /** Slug of the case-study page for this item (see caseStudies.ts). */
   caseStudy?: string;
+  /** Optional shorter text for the case-study button (default "Read the case study"). */
+  caseStudyLabel?: string;
   /** Optional buttons for the card footer (for example "Web preview" and "Download APK"). When present they replace the single link; a case-study button, if the item has one, is shown first. */
   actions?: { label: string; url: string }[];
   /** Optional short looping video, shown in the picture box instead of the image. The poster is shown when the visitor prefers reduced motion. Not used yet. */
@@ -448,13 +450,14 @@ export const siteData: SiteData = {
     },
     {
       tag: "Browser extension",
-      title: "DevForge — Web Dev Workbench",
-      /*caseStudy: "devforge",*/
+      title: "DevForge: Web Dev Workbench",
+      caseStudy: "devforge",
+      caseStudyLabel: "Case study",
       desc: "A privacy-first Chrome extension that inspects, edits, audits, recreates, and exports any web interface — every operation runs locally, nothing leaves the browser.",
-      img: "/assets/work-devforge.webp",
-      imgAlt: "Preview of the DevForge — Web Dev Workbench browser extension.",
+      img: "/assets/work-devforge-v2.webp",
+      imgAlt: "DevForge: Web Dev Workbench, a browser extension. A screenshot shows its Network panel listing the requests of a sample web page.",
       actions: [
-        { label: "Chrome Web Store", url: "https://chromewebstore.google.com/detail/devforge-%E2%80%94-web-dev-workbe/ofeflmhckkgemcpfkmieekiojoopdgae" }
+        { label: "Chrome Store", url: "https://chromewebstore.google.com/detail/devforge-%E2%80%94-web-dev-workbe/ofeflmhckkgemcpfkmieekiojoopdgae" }
       ]
     },
     {
