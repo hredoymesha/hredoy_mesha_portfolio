@@ -102,7 +102,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
       <footer className="cs-footer">
         <div className="wrap">
-          <a href="/">Back to the portfolio</a>
+          <a href="/">Back to Home</a>
         </div>
       </footer>
     </div>

@@ -359,6 +359,7 @@ try {
     const store = await page.evaluate(() => ({ top: [...document.querySelectorAll(".cs-tag-row a")].map((a) => [a.textContent.replace(/\s*\(opens in a new tab\)/, "").trim(), a.getAttribute("href"), a.getAttribute("target")]), bottom: [...document.querySelectorAll(".cs-links a")].map((a) => [a.textContent.trim(), a.getAttribute("href")]) }));
     const storeUrl = siteData.work.find((w) => w.caseStudy === "devforge").actions[0].url;
     R.ok(JSON.stringify(store.top) === JSON.stringify([["Chrome Store", storeUrl, "_blank"]]) && store.bottom.some(([t, h]) => t === "Install from Chrome Web Store" && h === storeUrl) && store.bottom.some(([t]) => t === "Source on GitHub"), "the DevForge case study has a Chrome Store button at the top and Source on GitHub and Install from Chrome Web Store at the bottom, all with the card's store address");
+    R.ok(await page.evaluate(() => document.querySelector(".cs-footer a")?.textContent.trim() === "Back to Home" && document.querySelector(".cs-footer a")?.getAttribute("href") === "/"), "the case study footer link is called Back to Home and opens the home page");
     await page.getByRole("link", { name: "Back to Selected Work" }).click();
     await page.waitForTimeout(1800);
     const r = await page.evaluate(() => ({ y: Math.round(scrollY), top: Math.round(document.getElementById("work").getBoundingClientRect().top) }));
