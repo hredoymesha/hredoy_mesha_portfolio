@@ -43,7 +43,15 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
       <main className="wrap cs-main">
         <article className="cs-article">
-          <p className="cs-tag">{study.tag}</p>
+          <div className="cs-tag-row">
+            <p className="cs-tag">{study.tag}</p>
+            {study.topLink && (
+              <a className="pub-open-btn" href={study.topLink.href} target="_blank" rel="noreferrer">
+                {study.topLink.label}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
+          </div>
           <h1 className="cs-title">{study.title}</h1>
           <p className="cs-summary">{study.summary}</p>
 
