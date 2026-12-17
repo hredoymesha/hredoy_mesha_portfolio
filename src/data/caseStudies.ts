@@ -31,7 +31,7 @@ export const caseStudies: CaseStudy[] = [
     sharePicture: 'devforge-v2.jpg',
     title: 'DevForge: Web Dev Workbench',
     tag: 'Browser extension',
-    topLink: { label: 'Chrome Store', href: 'https://chromewebstore.google.com/detail/devforge-%E2%80%94-web-dev-workbe/ofeflmhckkgemcpfkmieekiojoopdgae' },
+    topLink: { label: 'Chrome Store', href: 'https://chromewebstore.google.com/detail/devforge-web-dev-workbenc/ofeflmhckkgemcpfkmieekiojoopdgae' },
     summary:
       'A local-first web development workbench that lives in the side panel of Chrome. It sits next to the page you are working on. Everything runs in your browser, with no accounts, servers or analytics.',
     metaDescription:
@@ -96,7 +96,6 @@ export const caseStudies: CaseStudy[] = [
       {
         heading: 'Limits',
         bullets: [
-          'It is on the Chrome Web Store (version 5.0.1), open source under the MIT licence. You can also install it from source or from a release ZIP.',
           'Browsers hide some things from extensions: Set-Cookie headers and HttpOnly cookies, and TLS details. Server-side flaws need controlled testing that DevForge does not do.',
           'Library versions in the security report are read from file names and can be wrong.'
         ]
@@ -104,7 +103,7 @@ export const caseStudies: CaseStudy[] = [
     ],
     links: [
       { label: 'Source on GitHub', href: 'https://github.com/hredoymesha/devforge' },
-      { label: 'Install from Chrome Web Store', href: 'https://chromewebstore.google.com/detail/devforge-%E2%80%94-web-dev-workbe/ofeflmhckkgemcpfkmieekiojoopdgae' }
+      { label: 'Install from Chrome Web Store', href: 'https://chromewebstore.google.com/detail/devforge-web-dev-workbenc/ofeflmhckkgemcpfkmieekiojoopdgae' }
     ]
   },
   {
