@@ -345,9 +345,9 @@ describe('security headers and routing', () => {
         assert.equal(unescape(tag(html, /<meta name="description" content="([^"]*)"/)), study.metaDescription);
         assert.equal(tag(html, /<link rel="canonical" href="([^"]*)"/), url);
         assert.equal(tag(html, /<meta property="og:url" content="([^"]*)"/), url);
-        assert.equal(unescape(tag(html, /<meta property="og:title" content="([^"]*)"/)), `${study.title} · Case study`);
+        assert.equal(unescape(tag(html, /<meta property="og:title" content="([^"]*)"/)), study.title);
         assert.equal(unescape(tag(html, /<meta property="og:description" content="([^"]*)"/)), study.metaDescription);
-        assert.equal(unescape(tag(html, /<meta name="twitter:title" content="([^"]*)"/)), `${study.title} · Case study`);
+        assert.equal(unescape(tag(html, /<meta name="twitter:title" content="([^"]*)"/)), study.title);
         assert.equal(unescape(tag(html, /<meta name="twitter:description" content="([^"]*)"/)), study.metaDescription);
         for (const once of [/<title>/g, /rel="canonical"/g, /name="description"/g, /property="og:title"/g]) {
           assert.equal((html.match(once) ?? []).length, 1, `${study.slug}: ${once} appears once`);
