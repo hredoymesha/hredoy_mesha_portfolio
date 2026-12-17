@@ -46,7 +46,8 @@ export function caseStudyHead(html: string, pagePath: string): string {
   if (!meta) return html;
   const url = `${SITE}${pagePath}`;
   const title = `${meta.title} · Case study · MD Hredoy Mesha`;
-  const shortTitle = `${meta.title} · Case study`;
+  // Link previews show only the project name; the browser tab keeps "Case study".
+  const shortTitle = meta.title;
   const description = escapeAttr(meta.description);
   const image = `${SITE}/share/${meta.picture}`;
   const imageAlt = escapeAttr(`${meta.title}, a case study by MD Hredoy Mesha`);
