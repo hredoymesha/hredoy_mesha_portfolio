@@ -280,7 +280,7 @@ try {
       const home = await page.goto(`${base}/`); R.ok(home.status() === 200, "the home page answers 200");
       await ctx.close();
     }
-    for (const [pth, label] of [["/sitemap.xml", "sitemap"], ["/robots.txt", "robots"], ["/favicon.ico", "favicon.ico"], ["/apple-touch-icon.png", "apple-touch-icon"], ["/assets/favicon.svg", "favicon.svg"]]) {
+    for (const [pth, label] of [["/sitemap.xml", "sitemap"], ["/robots.txt", "robots"], ["/favicon.ico", "favicon.ico"], ["/apple-touch-icon.png", "apple-touch-icon"], ["/assets/favicon-192.png", "favicon-192.png"]]) {
       const r = await fetch(base + pth); R.ok(r.status === 200, `${label} is served (${r.status})`);
     }
     {
