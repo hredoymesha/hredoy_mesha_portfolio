@@ -20,6 +20,8 @@ export interface CaseStudy {
   sharePicture: string;
   sections: CaseSection[];
   links: { label: string; href: string }[];
+  /** Optional button shown next to the tag at the top of the page (for example a store link). */
+  topLink?: { label: string; href: string };
   note?: string;
 }
 
@@ -29,6 +31,7 @@ export const caseStudies: CaseStudy[] = [
     sharePicture: 'devforge-v2.jpg',
     title: 'DevForge: Web Dev Workbench',
     tag: 'Browser extension',
+    topLink: { label: 'Chrome Store', href: 'https://chromewebstore.google.com/detail/devforge-%E2%80%94-web-dev-workbe/ofeflmhckkgemcpfkmieekiojoopdgae' },
     summary:
       'A local-first web development workbench that lives in the side panel of Chrome. It sits next to the page you are working on. Everything runs in your browser, with no accounts, servers or analytics.',
     metaDescription:
@@ -63,7 +66,10 @@ export const caseStudies: CaseStudy[] = [
           'Compare takes two snapshots of a page, before and after a change or two addresses, and lists what changed: text, headings, links, images, styles, tokens, load times and the screenshot.',
           'The site tool detects a site\'s technology and downloads the files a page uses as an organised ZIP. It can mirror up to 50 pages of the same site, one a second, respecting robots.txt.',
           'Automate records and replays step-by-step workflows and saves them as Playwright or Cypress tests.',
-          'AI tab (coming in the next version): builds a prompt and copies it. DevForge sends nothing.',
+          'The AI tab builds a prompt from the selected element or task and copies it for the AI chat you already use. It needs no API key, DevForge sends nothing, and the prompt is checked for credential-like values before it is copied.',
+          'Prototype tries style changes on the live page without editing it, then exports them.',
+          'Playground is an HTML, CSS and JavaScript scratchpad that runs in a sandboxed page with no access to the extension\'s APIs.',
+          'Guide is a manual inside the panel, in plain English, with a card for every panel, common problems and a glossary.',
           'An optional Owner mode lets you protect the detailed record of a security scan, and optionally your saved Workspace items, with a passphrase you choose.',
           'A workspace keeps the things you save from the other panels, in the browser.'
         ]
@@ -82,19 +88,24 @@ export const caseStudies: CaseStudy[] = [
         heading: 'How it is checked',
         bullets: [
           'A verify command checks syntax, the manifest and file references, and then runs the unit tests for the pure modules.',
-          'End-to-end tests drive the real extension in Chromium against local training sites that are deliberately weak or clean, so detectors are tested on the wire.'
+          'End-to-end tests drive the real extension in Chromium against local training sites that are deliberately weak or clean, so detectors are tested on the wire.',
+          'GitHub Actions runs the checks on every push to the main branch and on every pull request.',
+          'Before a release, the full test run is done in Chrome 116, 130, 158 and 159 and in Microsoft Edge.'
         ]
       },
       {
         heading: 'Limits',
         bullets: [
-          'It is on the Chrome Web Store (version 5.0.0), open source under the MIT licence. You can also install it from source or from a release ZIP.',
+          'It is on the Chrome Web Store (version 5.0.1), open source under the MIT licence. You can also install it from source or from a release ZIP.',
           'Browsers hide some things from extensions: Set-Cookie headers and HttpOnly cookies, and TLS details. Server-side flaws need controlled testing that DevForge does not do.',
           'Library versions in the security report are read from file names and can be wrong.'
         ]
       }
     ],
-    links: [{ label: 'Source on GitHub', href: 'https://github.com/hredoymesha/devforge' }]
+    links: [
+      { label: 'Source on GitHub', href: 'https://github.com/hredoymesha/devforge' },
+      { label: 'Install from Chrome Web Store', href: 'https://chromewebstore.google.com/detail/devforge-%E2%80%94-web-dev-workbe/ofeflmhckkgemcpfkmieekiojoopdgae' }
+    ]
   },
   {
     slug: 'retail-operations-dashboard',

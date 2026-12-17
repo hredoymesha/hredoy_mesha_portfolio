@@ -893,6 +893,8 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 .cs-section li::before { content: ""; position: absolute; left: 2px; top: 0.7em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0.75; }
 .cs-note { margin: 28px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); font-size: 0.9rem; line-height: 1.6; color: var(--muted); text-align: left; text-align-last: left; }
 .cs-links { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; }
+.cs-tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; }
+.cs-tag-row .cs-tag { margin: 0; }
 .cs-pager { max-width: 46rem; margin: 48px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .cs-pager a { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); font-family: var(--ui); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .cs-pager a:last-child { text-align: right; }
