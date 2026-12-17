@@ -457,7 +457,7 @@ export const siteData: SiteData = {
       img: "/assets/work-devforge-v2.webp",
       imgAlt: "DevForge: Web Dev Workbench, a browser extension. A screenshot shows its Network panel listing the requests of a sample web page.",
       actions: [
-        { label: "Chrome Store", url: "https://chromewebstore.google.com/detail/devforge-%E2%80%94-web-dev-workbe/ofeflmhckkgemcpfkmieekiojoopdgae" }
+        { label: "Chrome Store", url: "https://chromewebstore.google.com/detail/devforge-web-dev-workbenc/ofeflmhckkgemcpfkmieekiojoopdgae" }
       ]
     },
     {
