@@ -444,7 +444,7 @@ export default function App() {
       <main id="top" className="flex-1">
         {/* HERO SECTION */}
         <section className="pt-12 md:pt-20 pb-12">
-          <div className="wrap grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          <div className="wrap grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 lg:gap-x-[min(3rem,5.25%)] items-start">
             {/* Hero Left Content (7 cols) */}
             <div className="lg:col-span-7 flex flex-col">
               {/* Language of the introduction */}
@@ -642,7 +642,7 @@ export default function App() {
             <div className="mb-10">
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold">About</h2>
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 lg:gap-x-[min(4rem,7%)]">
               {/* Bio Prose (7 cols) */}
               <div className="about-prose lg:col-span-7">
                 {intro.about.map((para, i) => (
@@ -1186,7 +1186,7 @@ export default function App() {
         {/* CONTACT SECTION */}
         <section id="contact" className="py-16 md:py-24">
           <div className="wrap">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 lg:gap-x-[min(2.5rem,4.5%)] items-start">
               {/* Left Column (7 cols): Section Lead & Compact Contact Form */}
               <div className="lg:col-span-7 flex flex-col gap-6">
                 <div>
