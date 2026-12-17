@@ -26,20 +26,20 @@ export interface CaseStudy {
 export const caseStudies: CaseStudy[] = [
   {
     slug: 'devforge',
-    sharePicture: 'devforge.jpg',
-    title: 'DevForge — Web Dev Workbench',
+    sharePicture: 'devforge-v2.jpg',
+    title: 'DevForge: Web Dev Workbench',
     tag: 'Browser extension',
     summary:
       'A local-first web development workbench that lives in the side panel of Chrome. It sits next to the page you are working on. Everything runs in your browser, with no accounts, servers or analytics.',
     metaDescription:
       'Case study: DevForge, a privacy-first Chrome extension (Manifest V3) that inspects, edits, audits and exports web interfaces. Everything runs locally in the browser.',
-    image: '/assets/work-devforge.webp',
-    imageAlt: 'Preview of the DevForge — Web Dev Workbench browser extension.',
+    image: '/assets/devforge-github-profile.webp',
+    imageAlt: "The DevForge side panel open on its Home tab, next to MD Hredoy Mesha's GitHub profile page.",
     sections: [
       {
         heading: 'What it is',
         paragraphs: [
-          "DevForge gives you an inspector, a network layer you can intercept and rewrite, Core Web Vitals profiling, a DOM mutation timeline, storage editing and design-token extraction, all in one side panel next to the page you are working on."
+          "DevForge gives you an inspector, a page builder, a network layer you can intercept and rewrite, Core Web Vitals profiling, a DOM mutation timeline, storage editing, design-token extraction and page comparison, all in one side panel next to the page you are working on."
         ]
       },
       {
@@ -59,6 +59,12 @@ export const caseStudies: CaseStudy[] = [
           'An audit runs accessibility, performance, script and responsive checks only when you ask. A separate security checker is meant for sites you own or have permission to test.',
           'The storage panel edits localStorage, sessionStorage, cookies and IndexedDB. The data panel pulls links, images, tables and forms from a page into CSV, JSON, Markdown or HTML.',
           'Export saves part of a page as a ZIP with its HTML, CSS and assets, or as a React, Vue or Web Component. Recreate rebuilds an element from its computed styles.',
+          'The builder adds ready-made sections such as a navbar, hero, pricing table or footer to the open page, in the site\'s own font and colours. You can move, restyle and edit them, with undo, and download them as HTML and CSS, React, Vue or a Web Component. They stay in your open tab.',
+          'Compare takes two snapshots of a page, before and after a change or two addresses, and lists what changed: text, headings, links, images, styles, tokens, load times and the screenshot.',
+          'The site tool detects a site\'s technology and downloads the files a page uses as an organised ZIP. It can mirror up to 50 pages of the same site, one a second, respecting robots.txt.',
+          'Automate records and replays step-by-step workflows and saves them as Playwright or Cypress tests.',
+          'AI tab (coming in the next version): builds a prompt and copies it. DevForge sends nothing.',
+          'An optional Owner mode lets you protect the detailed record of a security scan, and optionally your saved Workspace items, with a passphrase you choose.',
           'A workspace keeps the things you save from the other panels, in the browser.'
         ]
       },
@@ -82,7 +88,7 @@ export const caseStudies: CaseStudy[] = [
       {
         heading: 'Limits',
         bullets: [
-          'It is on the Chrome Web Store. You can also install it from source or from a release ZIP.',
+          'It is on the Chrome Web Store (version 5.0.0), open source under the MIT licence. You can also install it from source or from a release ZIP.',
           'Browsers hide some things from extensions: Set-Cookie headers and HttpOnly cookies, and TLS details. Server-side flaws need controlled testing that DevForge does not do.',
           'Library versions in the security report are read from file names and can be wrong.'
         ]

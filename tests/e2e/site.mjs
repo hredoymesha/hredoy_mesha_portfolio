@@ -286,8 +286,11 @@ try {
     {
       const { ctx, page, problems, requests } = await open(b, base);
       const links = await page.evaluate(() => [...document.querySelectorAll("#work article a[href^='/work/']")].map((a) => a.getAttribute("href")));
-      R.ok(links.length === siteData.work.filter((w) => w.caseStudy).length && links.every((h) => slugs.includes(h.replace("/work/", ""))), `Selected Work shows ${links.length} "Read the case study" buttons that point at real pages`);
+      R.ok(links.length === siteData.work.filter((w) => w.caseStudy).length && links.every((h) => slugs.includes(h.replace("/work/", ""))), `Selected Work shows ${links.length} case-study buttons that point at real pages`);
       const pa = await page.evaluate(() => { const a = [...document.querySelectorAll("#work article")].find((x) => x.querySelector("h3")?.textContent === "Personal Assistant"); return a ? { n: [...document.querySelectorAll("#work article")].indexOf(a) + 1, btns: [...a.querySelectorAll("a")].map((l) => ({ t: l.textContent.replace(/\s*\(opens in a new tab\)/, "").trim(), h: l.getAttribute("href"), tg: l.getAttribute("target"), rel: l.getAttribute("rel") })) } : null; });
+      const df = await page.evaluate(() => { const a = [...document.querySelectorAll("#work article")].find((x) => x.querySelector("h3")?.textContent === "DevForge: Web Dev Workbench"); return a ? [...a.querySelectorAll("a")].map((l) => ({ t: l.textContent.replace(/\s*\(opens in a new tab\)/, "").trim(), h: l.getAttribute("href"), tg: l.getAttribute("target") })) : null; });
+      const dfData = siteData.work.find((w) => w.caseStudy === "devforge");
+      R.ok(!!df && df.length === 2 && df[0].t === "Case study" && df[0].h === "/work/devforge" && !df[0].tg && df[1].t === "Chrome Store" && df[1].h === dfData.actions[0].url && df[1].tg === "_blank", "the DevForge card has a Case study button and a Chrome Store button that opens in a new tab");
       const paData = siteData.work.find((w) => w.title === "Personal Assistant");
       R.ok(!!pa && pa.n === 3 && pa.btns.length === 2 && pa.btns.every((b) => b.tg === "_blank" && /noopener/.test(b.rel)) && JSON.stringify(pa.btns.map((b) => [b.t, b.h])) === JSON.stringify(paData.actions.map((a) => [a.label, a.url])), "the Personal Assistant card is third and has two buttons (Web preview, Download APK) that open in a new tab, and no case-study link");
       // hero button: opens the anonymous note
@@ -522,7 +525,7 @@ try {
 
   // Each case-study page has its own link-preview picture, served by the real build
   {
-    for (const [slug, file] of [["devforge", "devforge.jpg"], ["retail-operations-dashboard", "retail-operations-dashboard.png"], ["fundraising-kpi-analysis", "fundraising-kpi-analysis.jpg"], ["erp-bd", "erp-bd.jpg"]]) {
+    for (const [slug, file] of [["devforge", "devforge-v2.jpg"], ["retail-operations-dashboard", "retail-operations-dashboard.png"], ["fundraising-kpi-analysis", "fundraising-kpi-analysis.jpg"], ["erp-bd", "erp-bd.jpg"]]) {
       const page = await fetch(`${base}/work/${slug}`).then((r) => r.text());
       R.ok(page.includes(`property="og:image" content="https://hredoymesha.com/share/${file}"`) && page.includes(`name="twitter:image" content="https://hredoymesha.com/share/${file}"`), `${slug}: the page names its own sharing picture`);
       const pic = await fetch(`${base}/share/${file}`);
