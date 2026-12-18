@@ -790,6 +790,12 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 .not-found-link:hover { background: var(--accent-ink); }
 .not-found-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+/* "Skip to main content": out of sight until a keyboard user tabs to it, then shown above the header. */
+.skip-link { position: fixed; top: 12px; left: 12px; z-index: 60; padding: 10px 18px; border-radius: 10px; background: var(--ink); color: var(--bg); font-family: var(--ui); font-size: 0.95rem; font-weight: 600; text-decoration: none; transform: translateY(-200%); }
+.skip-link:focus { transform: none; outline: 2px solid var(--accent); outline-offset: 2px; }
+#main-content:focus { outline: none; }
+@media print { .skip-link { display: none; } }
+
 /* Soft hover on cards: only on devices that hover, and not for people who asked for less motion. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .pillar-card, .edu-card, #research article, #work article {

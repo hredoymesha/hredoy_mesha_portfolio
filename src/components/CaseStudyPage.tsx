@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { caseStudies, type CaseStudy } from '../data/caseStudies';
+import { SkipLink, SkipTarget } from './SkipLink';
 
 const SITE = 'https://hredoymesha.com';
 
@@ -34,6 +35,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
   return (
     <div className="cs-page">
+      <SkipLink />
       <header className="cs-header">
         <div className="wrap cs-header-inner">
           <a className="cs-brand" href="/">Hredoy <span>Mesha</span></a>
@@ -42,6 +44,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
       </header>
 
       <main className="wrap cs-main">
+        <SkipTarget />
         <article className="cs-article">
           <div className="cs-tag-row">
             <p className="cs-tag">{study.tag}</p>
