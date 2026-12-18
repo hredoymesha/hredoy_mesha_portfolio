@@ -355,6 +355,17 @@ try {
   {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
+    for (const route of ["/", "/work/devforge"]) {
+      await page.goto(`${base}${route}`, { waitUntil: "load" });
+      const hiddenFirst = await page.evaluate(() => document.querySelector(".skip-link").getBoundingClientRect().bottom <= 0);
+      await page.keyboard.press("Tab");
+      const shown = await page.evaluate(() => document.activeElement.className === "skip-link" && document.activeElement.getBoundingClientRect().top >= 0);
+      await page.keyboard.press("Enter");
+      const onMain = await page.evaluate(() => document.activeElement.id === "main-content" && !!document.activeElement.closest("main") && scrollY === 0 && location.hash === "");
+      await page.keyboard.press("Tab");
+      const inside = await page.evaluate(() => !!document.activeElement.closest("main") && document.activeElement.id !== "main-content");
+      R.ok(hiddenFirst && shown && onMain && inside, `${route}: "Skip to main content" is hidden until the first Tab, then Enter moves the focus into the page without scrolling or changing the address`);
+    }
     await page.goto(`${base}/work/devforge`, { waitUntil: "load" });
     const store = await page.evaluate(() => ({ top: [...document.querySelectorAll(".cs-tag-row a")].map((a) => [a.textContent.replace(/\s*\(opens in a new tab\)/, "").trim(), a.getAttribute("href"), a.getAttribute("target")]), bottom: [...document.querySelectorAll(".cs-links a")].map((a) => [a.textContent.trim(), a.getAttribute("href")]) }));
     const storeUrl = siteData.work.find((w) => w.caseStudy === "devforge").actions[0].url;

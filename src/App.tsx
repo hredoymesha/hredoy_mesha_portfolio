@@ -21,6 +21,7 @@ import { HelsinkiDhakaNetworkCanvas } from './components/HelsinkiDhakaNetwork';
 import { ContactSection } from './components/ContactSection';
 import { CareerTimeline } from './components/CareerTimeline';
 import { CiteCraftPanel } from './components/CiteCraftPanel';
+import { SkipLink, SkipTarget } from './components/SkipLink';
 import { WorkStatus, hoursAhead } from './components/WorkStatus';
 import { CvRequestForm } from './components/CvRequestForm';
 import { rememberScroll } from './components/scrollMemory';
@@ -314,6 +315,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col selection:bg-[var(--accent-soft)] selection:text-[var(--accent)]">
+      <SkipLink />
+
       {/* Scroll Progress Bar */}
       <div
         className="fixed top-0 left-0 h-[3px] bg-[var(--accent)] z-50 transition-all duration-75"
@@ -442,6 +445,7 @@ export default function App() {
       </header>
 
       <main id="top" className="flex-1">
+        <SkipTarget />
         {/* HERO SECTION */}
         <section className="pt-12 md:pt-20 pb-12">
           <div className="wrap grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 lg:gap-x-[min(3rem,5.25%)] items-start">
