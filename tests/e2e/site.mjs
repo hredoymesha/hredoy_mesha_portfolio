@@ -246,6 +246,24 @@ try {
     await ctx.close();
   }
 
+  // Bengali intro: same font as the Bengali About text, about 10% smaller than the English intro so both look the same size
+  for (const [w, h] of [[1280, 900], [390, 844]]) {
+    const read = async (lang) => {
+      const ctx = await b.newContext({ viewport: { width: w, height: h } });
+      await ctx.addInitScript((l) => { try { localStorage.setItem("hm-lang", l); } catch {} }, lang);
+      const page = await ctx.newPage();
+      await page.goto(base + "/", { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const r = await page.evaluate(() => { const i = document.querySelector(".intro-summary"); const a = document.querySelector("#about p"); const s = (e) => getComputedStyle(e); return { lang: i.getAttribute("lang"), size: parseFloat(s(i).fontSize), font: s(i).fontFamily, aboutFont: s(a).fontFamily, text: i.textContent }; });
+      await ctx.close(); return r;
+    };
+    const en = await read("en"); const bn = await read("bn");
+    R.ok(bn.lang === "bn" && bn.font === bn.aboutFont && /^"?Noto Sans Bengali/.test(bn.font), `${w}px: the Bengali intro uses the same Bengali font as the Bengali About text (${bn.font.slice(0, 30)})`);
+    const ratio = bn.size / en.size;
+    R.ok(ratio >= 0.88 && ratio <= 0.95 && bn.size >= 15, `${w}px: the Bengali intro is a little smaller than the English one so they look the same size (${bn.size}px vs ${en.size}px)`);
+    R.ok(bn.text.includes("location অ্যানালিসিসের টুল তৈরি করেছি") && !bn.text.includes("location বিশ্লেষণের টুল"), `${w}px: the Bengali intro says "অ্যানালিসিসের টুল"`);
+  }
+
   // LinkedIn card
   for (const theme of ["light", "dark"]) {
     const { ctx, page } = await open(b, base, { theme });

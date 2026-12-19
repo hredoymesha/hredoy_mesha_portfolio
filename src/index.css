@@ -819,6 +819,11 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 /* Hint under the globe tabs */
 .globe-hint { margin: -4px 0 0; font-size: 0.8rem; color: var(--faint); text-align: left; }
 
+/* Bengali intro: Bengali letters look larger than the English serif at the same size (their top line sits near the
+   height of English capitals), so the Bengali intro is set about 10% smaller to look the same size as the English one. */
+.intro-summary:lang(bn) { font-size: 0.9375rem; }
+@media (min-width: 640px) { .intro-summary:lang(bn) { font-size: 1.125rem; } }
+
 /* Phones: slightly smaller intro and About text */
 @media (max-width: 639px) {
   .hero-role { font-size: 1rem; }
