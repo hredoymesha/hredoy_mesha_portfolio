@@ -516,7 +516,7 @@ export default function App() {
 
               {/* Lead Summary */}
               {intro.summary.map((para, i) => (
-                <p key={i} {...bnAttr} className="mt-5 sm:mt-6 text-base sm:text-xl text-[var(--muted)] leading-relaxed max-w-2xl font-[var(--body)]">
+                <p key={i} {...bnAttr} className="intro-summary mt-5 sm:mt-6 text-base sm:text-xl text-[var(--muted)] leading-relaxed max-w-2xl font-[var(--body)]">
                   {para}
                 </p>
               ))}
