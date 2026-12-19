@@ -42,9 +42,9 @@ export interface PublicationItem {
     en: string;
   };
   desc: string;
-  /** Longer abstract, shown in a closed "Read the working abstract" box. Only for work that is still in progress. */
+  /** Longer abstract, shown in a closed "Working abstract" box. Only for work that is still in progress. */
   abstract?: string;
-  /** Text on the opening line of the box, for example "Read the abstract". Default: "Read the working abstract". */
+  /** Text on the opening line of the box, for example "Abstract". Default: "Working abstract". */
   abstractLabel?: string;
   /** Small note under the abstract. Default: the "not published yet" note used for in-progress work. */
   abstractNote?: string;
@@ -182,11 +182,11 @@ export const siteData: SiteData = {
   introBn: {
     headline: { lead: "Analytics teams can act on.", em: "Research anyone can trace." },
     summary: [
-      "আমি একজন ডেটা ও তথ্যপ্রযুক্তি (আইটি) পেশাজীবী এবং স্বাধীন গবেষক। বর্তমানে হেলসিঙ্কি ও ঢাকার মধ্যে অবস্থান করে কাজ করছি। ইউনিসেফ ফিনল্যান্ডে (UNICEF Finland) একাধিক মাঠপর্যায়ের দলের নেতৃত্ব দিয়েছি এবং কার্যসম্পাদন মূল্যায়নের জন্য কেপিআই (KPI) ও location বিশ্লেষণের টুল তৈরি করেছি। এইচসিএল টেকনোলজিসে (HCL Technologies) বার্কলেসের (Barclays) কর্মীদের সার্ভিস ডেস্কের মাধ্যমে আইটি সহায়তা প্রদান করেছি। এছাড়া, আবো আকাদেমি বিশ্ববিদ্যালয়ে (Åbo Akademi University) ফিনল্যান্ডের ট্যালেন্ট বুস্ট (Talent Boost) কর্মসূচিবিষয়ক গবেষণায় সহায়তা করেছি। আমার গবেষণার আগ্রহের প্রধান ক্ষেত্রগুলো হলো ইউরোপের শ্রমবাজারে কৃত্রিম বুদ্ধিমত্তা (AI) ও স্বয়ংক্রিয় প্রযুক্তির প্রভাব, স্থানীয় সরকারে জবাবদিহিমূলক কৃত্রিম বুদ্ধিমত্তার ব্যবহার এবং ফিনল্যান্ডে আন্তর্জাতিক দক্ষ জনশক্তির আকর্ষণ ও ধরে রাখার নীতি। আমি গভর্ন্যান্স অব ডিজিটালাইজেশন বিষয়ে স্নাতকোত্তর ডিগ্রিধারী।"
+      "আমি একজন ডেটা ও তথ্যপ্রযুক্তি (আইটি) পেশাজীবী এবং স্বাধীন গবেষক। বর্তমানে হেলসিঙ্কি ও ঢাকার মধ্যে অবস্থান করে কাজ করছি। ইউনিসেফ ফিনল্যান্ডে (UNICEF Finland) একাধিক মাঠপর্যায়ের টিমের নেতৃত্ব দিয়েছি এবং কাজের ফলাফল বিশ্লেষণ ও অগ্রগতি পরিমাপের জন্য কেপিআই (KPI) ও location বিশ্লেষণের টুল তৈরি করেছি। এইচসিএল টেকনোলজিসে (HCL Technologies) বার্কলেসের (Barclays) কর্মীদের সার্ভিস ডেস্কের মাধ্যমে আইটি সহায়তা প্রদান করেছি। এছাড়া, আবো আকাদেমি বিশ্ববিদ্যালয়ে (Åbo Akademi University) ফিনল্যান্ডের ট্যালেন্ট বুস্ট (Talent Boost) কর্মসূচিবিষয়ক গবেষণায় সহায়তা করেছি। আমার গবেষণার আগ্রহের প্রধান ক্ষেত্রগুলো হলো ইউরোপের শ্রমবাজারে কৃত্রিম বুদ্ধিমত্তা (AI) ও স্বয়ংক্রিয় প্রযুক্তির প্রভাব, স্থানীয় সরকারে জবাবদিহিমূলক কৃত্রিম বুদ্ধিমত্তার ব্যবহার এবং ফিনল্যান্ডে আন্তর্জাতিক দক্ষ জনশক্তির আকর্ষণ ও ধরে রাখার নীতি। আমি গভর্ন্যান্স অব ডিজিটালাইজেশন বিষয়ে স্নাতকোত্তর ডিগ্রিধারী।"
     ],
     availability: "Open to data, IT, and research roles — and doctoral collaboration.",
     aboutParagraphs: [
-      "আমার পেশাগত অভিজ্ঞতার মধ্যে রয়েছে ইউনিসেফ ফিনল্যান্ডে (UNICEF Finland) একাধিক মাঠপর্যায়ের দলের নেতৃত্ব দেওয়া এবং এক্সেলভিত্তিক কেপিআই (KPI) ও location বিশ্লেষণী টুল তৈরি করা। এছাড়া, এইচসিএল টেকনোলজিসের (HCL Technologies) আইটি সার্ভিস ডেস্কের মাধ্যমে বার্কলেসের (Barclays) কর্মীদের প্রযুক্তিগত সহায়তা প্রদান করেছি এবং আবো আকাদেমি বিশ্ববিদ্যালয়ে (Åbo Akademi University) গবেষণাকাজে সহায়তা করেছি। পাশাপাশি, বিভিন্ন সময়ে প্রকল্পভিত্তিক ক্রীড়া সম্প্রচারের প্রযুক্তিগত কাজেও যুক্ত থাকি। তবে এটি নিয়মিত বা স্থায়ী কোনো চাকরি নয়, মূলত নির্দিষ্ট অনুষ্ঠানকেন্দ্রিক সাময়িক দায়িত্ব।",
+      "আমার পেশাগত অভিজ্ঞতার মধ্যে রয়েছে ইউনিসেফ ফিনল্যান্ডে (UNICEF Finland) একাধিক মাঠপর্যায়ের টিমের নেতৃত্ব দেওয়া এবং এক্সেলভিত্তিক কেপিআই (KPI) ও location অ্যানালিসিস টুল তৈরি করা। এছাড়া, এইচসিএল টেকনোলজিসের (HCL Technologies) আইটি সার্ভিস ডেস্কের মাধ্যমে বার্কলেসের (Barclays) কর্মীদের প্রযুক্তিগত সহায়তা প্রদান করেছি এবং আবো আকাদেমি বিশ্ববিদ্যালয়ে (Åbo Akademi University) গবেষণাকাজে সহায়তা করেছি। পাশাপাশি, বিভিন্ন সময়ে প্রকল্পভিত্তিক ক্রীড়া সম্প্রচারের প্রযুক্তিগত কাজেও যুক্ত থাকি। তবে এটি নিয়মিত বা স্থায়ী কোনো চাকরি নয়, মূলত নির্দিষ্ট অনুষ্ঠানকেন্দ্রিক সাময়িক দায়িত্ব।",
       "এ পর্যন্ত আমার প্রকাশিত গবেষণার মধ্যে বাংলাদেশের জননিরাপত্তাবিষয়ক তথ্যপ্রমাণনির্ভর গবেষণাকাজ রয়েছে। বর্তমানে আমার গবেষণার আগ্রহের প্রধান ক্ষেত্রগুলো হলো ইউরোপের কর্মজগতে কৃত্রিম বুদ্ধিমত্তা (AI) ও স্বয়ংক্রিয় প্রযুক্তির প্রভাব, স্থানীয় সরকারে স্বচ্ছতা ও জবাবদিহি নিশ্চিত করে কৃত্রিম বুদ্ধিমত্তার ব্যবহার এবং ফিনল্যান্ডে আন্তর্জাতিক দক্ষ জনশক্তিকে আকৃষ্ট করা ও ধরে রাখার কৌশল। বর্তমানে দুটি স্কোপিং রিভিউ গবেষণাপত্র প্রস্তুত করছি এবং ডক্টরাল পর্যায়ে গবেষণার জন্য বিভিন্ন বিশ্ববিদ্যালয়ে আবেদনের প্রস্তুতি নিচ্ছি।"
     ],
     announce: "ভূমিকা এখন বাংলায় দেখানো হচ্ছে।"
@@ -216,7 +216,7 @@ export const siteData: SiteData = {
       { label: "Professional CV", href: "https://drive.google.com/file/d/1gXVBKoxGnRbrPD4LSb0G_P6udrht5HA1/view?usp=sharing" },
       { label: "Academic CV", href: "https://drive.google.com/file/d/1XSh1FSdItlsosFQ0QdWSPhWYhlwW8SGt/view?usp=sharing" }
     ],
-    cvNote: "Opens Google Drive. No access? Request it with a short reason."
+    cvNote: "No access? Request it in Google Drive."
   },
 
   pillars: [
@@ -258,7 +258,7 @@ export const siteData: SiteData = {
       title: "Crime and Public Security in Bangladesh: September 2024–June 2026",
       desc: "Traces a measurable decline in public security after Bangladesh's 2024 transition — built from 112 primary and institutional sources.",
       abstract: "This brief assesses crime and public-security conditions in Bangladesh between September 2024 and June 2026, drawing on 112 sources: press and institutional reporting; primary statistical tables from Ain o Salish Kendra (ASK), the Manabadhikar Shongskriti Foundation (MSF), the Human Rights Support Society (HRSS), and Odhikar; the original Global Center for Democratic Governance (GCDG) mob-violence report; and official Police Headquarters and Dhaka Metropolitan Police crime data. Six findings are reported with confidence. First, police-recorded crime rose across most major categories, with murder cases increasing from 3,023 in 2023 to 3,786 in 2025. Second, mob-violence deaths reached their highest documented level in at least a decade. Third, reported sexual violence rose sharply, with a majority of victims under 18 across every source recording age. Fourth, violence affecting religious minorities is documented throughout the period, though the reported scale depends heavily on source and definition. Fifth, the offices of Bangladesh's two leading newspapers were looted and burned in December 2025, the first missed editions in each paper's history. Sixth, organised extortion re-established itself in Dhaka, with 1,280 active extortionists recorded by police in May 2026. Across all six areas, prosecutions and follow-through stall except where a case draws sustained public attention.",
-      abstractLabel: "Read the abstract",
+      abstractLabel: "Abstract",
       abstractNote: "Summary as shown on the GDN page. Open the publication for the full paper.",
       link: "https://www.gdn.int/knowledge-hub/working-papers/crime-and-public-security-in-bangladesh-september-2024-june-2026",
       doi: "10.69814/wp/2026121"
@@ -269,7 +269,7 @@ export const siteData: SiteData = {
       title: "Deteriorating Public Security and Law and Order in Bangladesh",
       desc: "An evidence-based situation brief covering six corroborated areas, each source named, with findings reported as ranges.",
       abstract: "This brief examines crime and public security in Bangladesh from September 2024, shortly after the political transition of August 2024, to June 2026. It draws only on a documented collection of press reports, institutional publications and primary-source material. Compared with 2023, most major indicators rose: recorded murder cases climbed to 3,786 in 2025, and deaths from mob violence reached their highest documented level in at least a decade. The brief covers six well-corroborated areas: overall recorded crime, mob violence and lynching, sexual violence against women and children, violence affecting religious minorities, attacks on the media, and organised extortion. It also assesses the institutional and judicial response. One pattern runs through all of them: weak follow-through. The state moved quickly in cases that drew national attention, while routine cases stalled. Two cautions apply to the figures throughout: Police data count cases filed rather than incidents, and the independent monitoring series do not always agree, so counts are reported as ranges with their sources named.",
-      abstractLabel: "Read the abstract",
+      abstractLabel: "Abstract",
       abstractNote: "Abstract as shown on Zenodo. Open the publication for the full text.",
       link: "https://zenodo.org/records/22839812",
       doi: "10.5281/zenodo.21420949"
@@ -285,7 +285,7 @@ export const siteData: SiteData = {
       desc: "A reflexive thematic analysis of first-hand accounts — the first qualitative study of its kind in Bangladesh's religious and social context.",
       abstract: "গবেষণার প্রেক্ষাপট ও লক্ষ্য: মৃত্যুপূর্ব সচেতনতা ও আচরণগত পরিবর্তন বিষয়ক বিদ্যমান গবেষণার বিশাল অংশ পাশ্চাত্য দেশের হাসপাতাল ও হসপিস প্রেক্ষাপটে সীমাবদ্ধ। বিদ্যমান একাডেমিক গবেষণার পর্যালোচনা অনুযায়ী, বাংলাদেশের ধর্মীয় ও সামাজিক প্রেক্ষাপটে এই বিষয়ে কোনো গুণগত গবেষণা এখন পর্যন্ত প্রকাশিত হয়নি। এই গবেষণার লক্ষ্য হলো বাংলাদেশের সামাজিক ও ধর্মীয় প্রেক্ষাপটে মৃত্যুপূর্ব সচেতনতা কীভাবে প্রকাশ পায়, প্রত্যক্ষদর্শীরা এই অভিজ্ঞতাগুলো কোন ব্যাখ্যামূলক কাঠামোয় উপস্থাপন করেন এবং মৃত্যুর ধরন ও লিঙ্গভেদে আচরণগত প্রবণতায় কী পার্থক্য লক্ষ্য করা যায় তা অনুসন্ধান করা।\n\nপদ্ধতি: একটি বাংলাভাষী বিজ্ঞানভিত্তিক Facebook গ্রুপে প্রকাশিত প্রায় ৬,০০০ মন্তব্য থেকে পূর্বনির্ধারিত মানদণ্ড অনুযায়ী প্রায় ২,০০০টি প্রাসঙ্গিক মন্তব্য নির্বাচন করা হয়েছে; পাশাপাশি গবেষক কর্তৃক পরিচালিত অনুসন্ধানমূলক ব্যক্তিগত সাক্ষাৎকার থেকে প্রাপ্ত তথ্যও বিশ্লেষণে অন্তর্ভুক্ত করা হয়েছে। এই সমন্বিত তথ্য Braun ও Clarke (2006)-এর প্রতিফলনমূলক থিম্যাটিক বিশ্লেষণ পদ্ধতিতে বিশ্লেষণ করা হয়েছে।",
       abstractLang: "bn",
-      abstractLabel: "Read the abstract",
+      abstractLabel: "Abstract",
       abstractNote: "Shortened: the background, aim and method parts of the Bengali abstract. The full abstract, with results, conclusion and keywords, is on Zenodo.",
       link: "https://zenodo.org/records/21746471",
       doi: "10.5281/zenodo.21746471"
@@ -296,7 +296,7 @@ export const siteData: SiteData = {
       title: "Dhaka knows exactly who is extorting it",
       desc: "A public-interest argument naming the structure behind organised extortion in Dhaka.",
       abstract: "Dhaka Metropolitan Police's own records, reported in May 2026, list 1,280 people actively running extortion rackets across the capital, 148 of them armed. They operate in named groups, each controlling a defined territory, with rates that range from BDT 200 a day from a pavement vendor to BDT 20,000 a month from a business in areas like Gulshan and Banani. This is not an outside estimate or a reconstruction after the fact — it is the police's own accounting of an economy that runs in daylight, street by street, inside a system whose stated job is to shut it down.\n\nThe question this raises is not whether extortion exists in Dhaka; the police's own numbers already answer that. It is why an enforcement apparatus that can name 1,280 individuals and knows exactly which streets they control has not managed to dismantle the extortion network those individuals run.\n\nBut police have not been idle. Operation Devil Hunt, launched in February 2025, produced more than 9,000 arrests within a matter of weeks. A nationwide drive launched in May 2026 added more than 18,000 arrests on top of that. In June 2026 alone, Dhaka police reported 2,314 arrests, of which 1,446 were for drug offences. In May 2025, the army arrested Subrata Bain, one of the police's own listed \"top criminals,\" along with an arms cache. Read on their own, these are the kind of numbers that read as proof of resolve, and by the standard of activity, they are real. Read against the extortion figures, they look different.",
-      abstractLabel: "Read the opening of the article",
+      abstractLabel: "Article excerpt",
       abstractNote: "The opening paragraphs of the article, as published in Dhaka Opinion Magazine.",
       link: "https://dhakaopinionmagazine.com/2026/09/02/dhaka-knows-exactly-who-is-extorting-it/",
       doi: ""

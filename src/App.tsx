@@ -694,7 +694,7 @@ export default function App() {
                   {siteData.publications.map((pub, idx) => (
                     <article
                       key={idx}
-                      className="border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-6 sm:p-7 md:p-8 hover:border-[var(--line-strong)] transition-colors duration-200 shadow-sm flex flex-col justify-between group not-italic"
+                      className="border border-[var(--line)] rounded-2xl bg-[var(--panel)] px-5 py-4 sm:px-6 sm:py-5 md:px-7 hover:border-[var(--line-strong)] transition-colors duration-200 shadow-sm flex flex-col justify-between group not-italic"
                     >
                       <div>
                         {/* Metadata Header Bar */}
@@ -770,26 +770,24 @@ export default function App() {
                           {pub.desc}
                         </p>
                         </div>
-                        {pub.abstract && (
-                          <details className="pub-abstract">
-                            <summary>{pub.abstractLabel ?? 'Read the working abstract'}</summary>
-                            <p lang={pub.abstractLang} className="pub-abstract-text">{pub.abstract}</p>
-                            <p className="pub-abstract-note">{pub.abstractNote ?? 'Working abstract. This paper is not published yet, and the details may change.'}</p>
-                          </details>
-                        )}
                       </div>
 
-                      {/* Card Action Footer: external link only, no duplicate bottom DOI */}
-                      {pub.link && (
-                        <div className="mt-5 pt-4 border-t border-[var(--line)] flex items-center justify-end text-xs font-[var(--ui)] not-italic">
-                          <a
-                            href={pub.link}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="pub-open-btn ml-auto not-italic"
-                          >
-                            <span className="not-italic">Open Publication</span>
-                          </a>
+                      {/* Abstract toggle and "Open Publication" share one row: the button sits on the right of the
+                          toggle, and the opened abstract uses the full width below it (see .pub-actions). */}
+                      {(pub.abstract || pub.link) && (
+                        <div className={`pub-actions not-italic${pub.abstract ? ' has-abstract' : ''}`}>
+                          {pub.abstract && (
+                            <details className="pub-abstract">
+                              <summary>{pub.abstractLabel ?? 'Working abstract'}</summary>
+                              <p lang={pub.abstractLang} className="pub-abstract-text">{pub.abstract}</p>
+                              <p className="pub-abstract-note">{pub.abstractNote ?? 'Working abstract. This paper is not published yet, and the details may change.'}</p>
+                            </details>
+                          )}
+                          {pub.link && (
+                            <a href={pub.link} target="_blank" rel="noreferrer" className="pub-open-btn not-italic">
+                              <span className="not-italic">Open Publication</span>
+                            </a>
+                          )}
                         </div>
                       )}
                     </article>
@@ -1342,46 +1340,14 @@ export default function App() {
       {/* FOOTER */}
       {/* Extra space at the bottom so the round "Back to top" button never covers a footer link */}
       <footer className="border-t border-[var(--line)] pt-8 pb-24 font-[var(--ui)] text-xs text-[var(--faint)]">
-        <div className="wrap flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p>
+        {/* One row on wide screens: copyright | CV buttons | profile links. On narrower screens they stack, centred,
+            in the same order. CV buttons open a private Google Drive file (visitors request access); no CV file is
+            stored in this project. */}
+        <div className="wrap footer-row">
+          <p className="footer-copy">
             © {new Date().getFullYear()} {siteData.profile.name} · Helsinki · Dhaka
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[var(--muted)]">
-            <a
-              href={siteData.profile.links.linkedin}
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[var(--accent)] transition-colors"
-            >
-              LinkedIn
-            </a>
-            <a
-              href={siteData.profile.links.github}
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[var(--accent)] transition-colors"
-            >
-              GitHub
-            </a>
-            <a
-              href={siteData.profile.links.orcid}
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[var(--accent)] transition-colors"
-            >
-              ORCID
-            </a>
-            <a
-              href={`mailto:${siteData.profile.links.email}`}
-              className="hover:text-[var(--accent)] transition-colors"
-            >
-              Email
-            </a>
-          </div>
-        </div>
-        {/* CV buttons: open a private Google Drive file (visitors request access). No CV file is stored in this project. */}
-        <div className="wrap print-hide">
-          <div className="mt-6 pt-6 border-t border-[var(--line)] flex flex-col items-center gap-2 text-center">
+          <div className="footer-cv print-hide">
             <div className="w-full flex flex-wrap justify-center gap-2">
               {siteData.profile.cv.map((c) =>
                 c.href ? (
@@ -1418,6 +1384,38 @@ export default function App() {
             <p id="cv-note" className="text-[11px] text-[var(--muted)] leading-snug">
               {siteData.profile.cvNote}
             </p>
+          </div>
+          <div className="footer-links flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[var(--muted)]">
+            <a
+              href={siteData.profile.links.linkedin}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[var(--accent)] transition-colors"
+            >
+              LinkedIn
+            </a>
+            <a
+              href={siteData.profile.links.github}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[var(--accent)] transition-colors"
+            >
+              GitHub
+            </a>
+            <a
+              href={siteData.profile.links.orcid}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[var(--accent)] transition-colors"
+            >
+              ORCID
+            </a>
+            <a
+              href={`mailto:${siteData.profile.links.email}`}
+              className="hover:text-[var(--accent)] transition-colors"
+            >
+              Email
+            </a>
           </div>
         </div>
       </footer>

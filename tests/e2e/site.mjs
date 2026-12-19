@@ -158,6 +158,57 @@ try {
     await ctx.close();
   }
 
+  // Publication cards: the abstract toggle and "Open Publication" share a row when there is room, the button never
+  // overlaps the toggle text, and an opened abstract uses the full width below the row.
+  for (const [w, h, fontPx] of [[1440, 900, 16], [1024, 768, 16], [768, 1024, 16], [390, 844, 16], [360, 740, 16], [320, 640, 16], [280, 653, 16], [390, 844, 24]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    const page = await ctx.newPage();
+    if (fontPx !== 16) { const cdp = await ctx.newCDPSession(page); await cdp.send("Page.setFontSizes", { fontSizes: { standard: fontPx, fixed: Math.round(fontPx * 0.8125) } }); }
+    await page.goto(base + "/", { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    const r = await page.evaluate(() => [...document.querySelectorAll("#research article")].map((a) => {
+      const s = a.querySelector(".pub-actions summary"); const btn = a.querySelector(".pub-open-btn");
+      const box = (e) => e && e.getBoundingClientRect();
+      const card = box(a); const sb = box(s); const bb = box(btn);
+      // the toggle's text, not its padded box
+      let text = null; if (s) { const rg = document.createRange(); rg.selectNodeContents(s); text = rg.getBoundingClientRect(); }
+      return { hasAbs: !!s, hasBtn: !!btn, inside: !bb || (bb.left >= card.left - 0.5 && bb.right <= card.right + 0.5),
+        sameRow: !!(sb && bb) && Math.abs((sb.top + sb.bottom) / 2 - (bb.top + bb.bottom) / 2) <= 6,
+        overlap: !!(text && bb) && text.right > bb.left && text.left < bb.right && text.bottom > bb.top && text.top < bb.bottom };
+    }));
+    const withBoth = r.filter((c) => c.hasAbs && c.hasBtn);
+    R.ok(r.length >= 4 && r.every((c) => c.inside && !c.overlap), `${w}px/${fontPx}px font: every "Open Publication" button stays inside its card and never covers the abstract toggle`);
+    if (w >= 390 && fontPx === 16) R.ok(withBoth.length >= 3 && withBoth.every((c) => c.sameRow), `${w}px: the abstract toggle and "Open Publication" sit on one row`);
+    R.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}px/${fontPx}px font: the page does not scroll sideways`);
+    const first = page.locator("#research article").first();
+    await first.locator(".pub-actions summary").click(); await page.waitForTimeout(150);
+    const open = await first.evaluate((a) => { const t = a.querySelector(".pub-abstract-text").getBoundingClientRect(); const bb = a.querySelector(".pub-open-btn").getBoundingClientRect(); const s = a.querySelector(".pub-actions summary").getBoundingClientRect(); const row = Math.abs((s.top + s.bottom) / 2 - (bb.top + bb.bottom) / 2) <= 6; return { below: t.top >= (row ? Math.max(s.bottom, bb.bottom) : s.bottom) - 0.5, clear: !(t.right > bb.left && t.left < bb.right && t.bottom > bb.top && t.top < bb.bottom) }; });
+    R.ok(open.below && open.clear, `${w}px/${fontPx}px font: the opened abstract starts below the toggle row and is not covered by the button`);
+    await ctx.close();
+  }
+  R.ok(siteData.publications.filter((p) => p.abstract).every((p) => (p.abstractLabel ?? "Working abstract").length <= 16), "abstract toggles have short labels");
+
+  // Footer: copyright | CV buttons | profile links on one row from 64rem; stacked in the same order on narrower screens
+  for (const [w, h, fontPx] of [[1920, 1080, 16], [1440, 900, 16], [1024, 768, 16], [1023, 768, 16], [768, 1024, 16], [390, 844, 16], [320, 640, 16], [280, 653, 16], [1280, 800, 24]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    const page = await ctx.newPage();
+    if (fontPx !== 16) { const cdp = await ctx.newCDPSession(page); await cdp.send("Page.setFontSizes", { fontSizes: { standard: fontPx, fixed: Math.round(fontPx * 0.8125) } }); }
+    await page.goto(base + "/", { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    const f = await page.evaluate(() => {
+      const q = (s) => document.querySelector(s).getBoundingClientRect();
+      const c = q(".footer-copy"), v = q(".footer-cv"), l = q(".footer-links"), fo = q("footer");
+      const kids = [...document.querySelectorAll("footer a, footer p, footer button")].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+      return { c, v, l, inFooter: kids.every((r) => r.left >= fo.left - 0.5 && r.right <= fo.right + 0.5), rem: parseFloat(getComputedStyle(document.documentElement).fontSize) };
+    });
+    const wide = w >= 64 * f.rem;
+    const ok = wide
+      ? f.c.right <= f.v.left && f.v.right <= f.l.left && Math.abs((f.c.top + f.c.bottom) / 2 - (f.v.top + f.v.bottom) / 2) <= 24
+      : f.c.bottom <= f.v.top && f.v.bottom <= f.l.top;
+    R.ok(ok && f.inFooter, `${w}px/${fontPx}px font: footer shows copyright, CV buttons and links ${wide ? "in one row with the CV buttons in the middle" : "stacked in that order"}`);
+    await ctx.close();
+  }
+
   // LinkedIn card
   for (const theme of ["light", "dark"]) {
     const { ctx, page } = await open(b, base, { theme });
