@@ -849,6 +849,9 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 
 /* CV request form inside the hero card */
 .cv-request { width: 100%; margin-top: 4px; font-family: var(--ui); }
+/* The hero's left column slides to the middle while the CV form is open (see App.tsx). No motion for visitors who ask for less. */
+.hero-left { position: relative; transition: top 0.45s cubic-bezier(0.22, 0.61, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .hero-left { transition: none; } }
 .cv-request summary { cursor: pointer; text-align: center; font-size: 0.8rem; font-weight: 600; color: var(--accent); }
 .cv-request summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .cv-request-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; text-align: left; }

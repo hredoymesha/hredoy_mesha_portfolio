@@ -216,7 +216,7 @@ export const siteData: SiteData = {
       { label: "Professional CV", href: "https://drive.google.com/file/d/1gXVBKoxGnRbrPD4LSb0G_P6udrht5HA1/view?usp=sharing" },
       { label: "Academic CV", href: "https://drive.google.com/file/d/1XSh1FSdItlsosFQ0QdWSPhWYhlwW8SGt/view?usp=sharing" }
     ],
-    cvNote: "Opens Google Drive. If it asks for access, send a request with a short reason and I will reply."
+    cvNote: "Opens Google Drive. No access? Request it with a short reason."
   },
 
   pillars: [

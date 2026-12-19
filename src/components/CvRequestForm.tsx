@@ -4,7 +4,7 @@ import { useState } from 'react';
  * "Request a CV" form. It sends a normal message through the existing contact form (/api/contact),
  * so the request is saved and e-mailed like any other message. Nothing new is stored.
  */
-export function CvRequestForm({ cvLabels, email }: { cvLabels: string[]; email: string }) {
+export function CvRequestForm({ cvLabels, email, onToggle }: { cvLabels: string[]; email: string; onToggle?: (open: boolean) => void }) {
   const [form, setForm] = useState({ name: '', senderEmail: '', cv: cvLabels[0] ?? 'Professional CV', reason: '' });
   const [trap, setTrap] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'warning' | 'error'>('idle');
@@ -52,7 +52,7 @@ export function CvRequestForm({ cvLabels, email }: { cvLabels: string[]; email: 
   };
 
   return (
-    <details className="cv-request print-hide">
+    <details className="cv-request print-hide" onToggle={(e) => onToggle?.(e.currentTarget.open)}>
       <summary>Request a CV by form</summary>
       <form onSubmit={submit} className="cv-request-form">
         <label>
