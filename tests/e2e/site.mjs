@@ -209,6 +209,43 @@ try {
     await ctx.close();
   }
 
+  // Touch screens: small controls get an invisible tap area of at least 44 × 44 px; their own visible box always stays theirs
+  {
+    const TAP = 'header button[aria-label="Toggle dark/light theme"], header button[aria-label="Toggle navigation menu"], .lang-btn, .lnk-target, #experience button, [aria-label="Globe view"] button, button[aria-label="Zoom in"], button[aria-label="Zoom out"], button[aria-label="Tilt the globe up"], button[aria-label="Tilt the globe down"], button[aria-label="Reset view"], #contact button:not([aria-pressed]), #contact a[href^="mailto:"], #work a, #education a, .footer-links a, .footer-cv a';
+    for (const [w, h, touch] of [[390, 844, true], [320, 640, true], [768, 1024, true], [1280, 800, false]]) {
+      const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch && w < 700, reducedMotion: "reduce" });
+      const page = await ctx.newPage();
+      await page.goto(base + "/", { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const r = await page.evaluate(async (sel) => {
+        const els = [...document.querySelectorAll(sel)].filter((e) => e.getBoundingClientRect().width && getComputedStyle(e).visibility !== "hidden");
+        let small = 0, grown = 0; const stolen = [];
+        for (const e of els) {
+          e.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const q = e.getBoundingClientRect(); const cx = q.left + q.width / 2, cy = q.top + q.height / 2;
+          const mine = (x, y) => { const hit = document.elementFromPoint(x, y); return !!hit && (hit === e || e.contains(hit)); };
+          for (const [x, y] of [[cx, q.top + 2], [cx, q.bottom - 2], [q.left + 2, cy], [q.right - 2, cy]]) if (!mine(x, y)) { stolen.push((e.getAttribute("aria-label") || e.innerText).trim().slice(0, 30)); break; }
+          if (q.height < 44) { small++; const y = cy - 22 + 1; const hit = document.elementFromPoint(cx, y); if (hit && (hit === e || e.contains(hit) || hit.closest("a,button"))) grown++; }
+        }
+        return { n: els.length, small, grown, stolen, after: getComputedStyle(els[0], "::after").content };
+      }, TAP);
+      R.ok(r.stolen.length === 0, `${w}px${touch ? " touch" : ""}: tapping inside any small control always reaches that control ${r.stolen.join(", ")}`);
+      if (touch) R.ok(r.small > 10 && r.grown === r.small, `${w}px touch: ${r.grown}/${r.small} small controls also answer a tap up to 22px from their centre`);
+      else R.ok(r.after === "none", `${w}px mouse: no extra tap area is added (${r.after})`);
+      R.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}px${touch ? " touch" : ""}: the extra tap areas do not make the page scroll sideways`);
+      await ctx.close();
+    }
+  }
+
+  // Links that open a new tab say so to screen readers
+  for (const route of ["/", "/work/devforge", "/work/erp-bd", "/work/fundraising-kpi-analysis", "/work/retail-operations-dashboard"]) {
+    const { ctx, page } = await open(b, base);
+    await page.goto(base + route, { waitUntil: "load" });
+    const missing = await page.evaluate(() => [...document.querySelectorAll('a[target="_blank"]')].filter((a) => !/new tab/i.test(a.textContent + " " + (a.getAttribute("aria-label") || ""))).map((a) => a.innerText.trim().slice(0, 30)));
+    R.ok(missing.length === 0, `${route}: every link that opens a new tab tells screen readers so ${missing.join(", ")}`);
+    await ctx.close();
+  }
+
   // LinkedIn card
   for (const theme of ["light", "dark"]) {
     const { ctx, page } = await open(b, base, { theme });
@@ -435,7 +472,7 @@ try {
   {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
-    for (const route of ["/", "/work/devforge"]) {
+    for (const route of ["/", "/work/devforge", "/work/erp-bd", "/work/fundraising-kpi-analysis", "/work/retail-operations-dashboard"]) {
       await page.goto(`${base}${route}`, { waitUntil: "load" });
       const hiddenFirst = await page.evaluate(() => document.querySelector(".skip-link").getBoundingClientRect().bottom <= 0);
       await page.keyboard.press("Tab");
@@ -447,7 +484,7 @@ try {
       R.ok(hiddenFirst && shown && onMain && inside, `${route}: "Skip to main content" is hidden until the first Tab, then Enter moves the focus into the page without scrolling or changing the address`);
     }
     await page.goto(`${base}/work/devforge`, { waitUntil: "load" });
-    const store = await page.evaluate(() => ({ top: [...document.querySelectorAll(".cs-tag-row a")].map((a) => [a.textContent.replace(/\s*\(opens in a new tab\)/, "").trim(), a.getAttribute("href"), a.getAttribute("target")]), bottom: [...document.querySelectorAll(".cs-links a")].map((a) => [a.textContent.trim(), a.getAttribute("href")]) }));
+    const store = await page.evaluate(() => ({ top: [...document.querySelectorAll(".cs-tag-row a")].map((a) => [a.textContent.replace(/\s*\(opens in a new tab\)/, "").trim(), a.getAttribute("href"), a.getAttribute("target")]), bottom: [...document.querySelectorAll(".cs-links a")].map((a) => [a.textContent.replace(/\s*\(opens in a new tab\)/, "").trim(), a.getAttribute("href")]) }));
     const storeUrl = siteData.work.find((w) => w.caseStudy === "devforge").actions[0].url;
     R.ok(JSON.stringify(store.top) === JSON.stringify([["Chrome Store", storeUrl, "_blank"]]) && store.bottom.some(([t, h]) => t === "Install from Chrome Web Store" && h === storeUrl) && store.bottom.some(([t]) => t === "Source on GitHub"), "the DevForge case study has a Chrome Store button at the top and Source on GitHub and Install from Chrome Web Store at the bottom, all with the card's store address");
     R.ok(await page.evaluate(() => document.querySelector(".cs-footer a")?.textContent.trim() === "Back to Home" && document.querySelector(".cs-footer a")?.getAttribute("href") === "/"), "the case study footer link is called Back to Home and opens the home page");
