@@ -83,6 +83,10 @@ export default function App() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showToTop, setShowToTop] = useState(false);
+  // "Request a CV by form" open or closed, and how far the hero's left column slides down while it is open (wide screens only)
+  const [cvFormOpen, setCvFormOpen] = useState(false);
+  const [heroShift, setHeroShift] = useState(0);
+  const heroLeftRef = useRef<HTMLDivElement>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [contactTab, setContactTab] = useState<'direct' | 'anonymous'>('direct');
@@ -231,6 +235,35 @@ export default function App() {
       window.clearTimeout(settle);
     };
   }, []);
+
+  // On wide screens the open CV form makes the right column much taller than the left one. While it is open, the left
+  // column slides down so it sits in the middle of the row, with equal space above and below; it slides back when the form closes.
+  // Phones and tablets show the two columns one under the other, so nothing moves there.
+  useEffect(() => {
+    const left = heroLeftRef.current;
+    const row = left?.parentElement;
+    if (!cvFormOpen || !left || !row) {
+      setHeroShift(0);
+      return;
+    }
+    const wide = window.matchMedia('(min-width: 64rem)');
+    const measure = () => {
+      if (!wide.matches) {
+        setHeroShift(0);
+        return;
+      }
+      const room = row.getBoundingClientRect().height - left.offsetHeight;
+      setHeroShift(Math.max(0, Math.round(room / 2)));
+    };
+    measure();
+    const resizeWatch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    resizeWatch?.observe(row);
+    wide.addEventListener('change', measure);
+    return () => {
+      resizeWatch?.disconnect();
+      wide.removeEventListener('change', measure);
+    };
+  }, [cvFormOpen]);
 
   // After a reload or the Back button the page opens where the visitor was, not at the top
   useEffect(() => rememberScroll(), []);
@@ -450,7 +483,7 @@ export default function App() {
         <section className="pt-12 md:pt-20 pb-12">
           <div className="wrap grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 lg:gap-x-[min(3rem,5.25%)] items-start">
             {/* Hero Left Content (7 cols) */}
-            <div className="lg:col-span-7 flex flex-col">
+            <div ref={heroLeftRef} className="hero-left lg:col-span-7 flex flex-col" style={{ top: heroShift }}>
               {/* Language of the introduction */}
               <div className="lang-switch" role="group" aria-label="Introduction language: English or Bengali">
                 <span className="lang-label" aria-hidden="true">Intro</span>
@@ -577,45 +610,9 @@ export default function App() {
                   </a>
                 </div>
 
-                {/* CV buttons: open a private Google Drive file (visitors request access). No CV file is stored in this project. */}
+                {/* "Request a CV by form". The Google Drive CV buttons are in the footer. */}
                 <div className="mt-3 pt-3 border-t border-[var(--line)] flex flex-col items-center gap-1.5">
-                  <div className="flex flex-wrap justify-center gap-2">
-                    {siteData.profile.cv.map((c) =>
-                      c.href ? (
-                        <a
-                          key={c.label}
-                          href={c.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          data-cv="drive"
-                          aria-describedby="cv-note"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line-strong)] hover:border-[var(--accent)] text-xs font-medium text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                          {c.label}
-                          <span className="sr-only"> (opens Google Drive in a new tab)</span>
-                        </a>
-                      ) : (
-                        <button
-                          key={c.label}
-                          type="button"
-                          disabled
-                          aria-disabled="true"
-                          aria-describedby="cv-note"
-                          data-cv="inactive"
-                          className="cv-inactive inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-[var(--line-strong)] text-xs font-medium text-[var(--muted)] cursor-not-allowed"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          {c.label}
-                          <span className="text-[10px] uppercase tracking-wider text-[var(--faint)]">Soon</span>
-                        </button>
-                      )
-                    )}
-                  </div>
-                  <p id="cv-note" className="text-[11px] text-[var(--muted)] text-center leading-snug font-[var(--ui)]">
-                    {siteData.profile.cvNote}
-                  </p>
-                  <CvRequestForm cvLabels={siteData.profile.cv.map((c) => c.label)} email={siteData.profile.links.email} />
+                  <CvRequestForm cvLabels={siteData.profile.cv.map((c) => c.label)} email={siteData.profile.links.email} onToggle={setCvFormOpen} />
                 </div>
               </aside>
             </div>
@@ -1343,7 +1340,8 @@ export default function App() {
       </main>
 
       {/* FOOTER */}
-      <footer className="border-t border-[var(--line)] py-8 font-[var(--ui)] text-xs text-[var(--faint)]">
+      {/* Extra space at the bottom so the round "Back to top" button never covers a footer link */}
+      <footer className="border-t border-[var(--line)] pt-8 pb-24 font-[var(--ui)] text-xs text-[var(--faint)]">
         <div className="wrap flex flex-col sm:flex-row items-center justify-between gap-4">
           <p>
             © {new Date().getFullYear()} {siteData.profile.name} · Helsinki · Dhaka
@@ -1379,6 +1377,47 @@ export default function App() {
             >
               Email
             </a>
+          </div>
+        </div>
+        {/* CV buttons: open a private Google Drive file (visitors request access). No CV file is stored in this project. */}
+        <div className="wrap print-hide">
+          <div className="mt-6 pt-6 border-t border-[var(--line)] flex flex-col items-center gap-2 text-center">
+            <div className="w-full flex flex-wrap justify-center gap-2">
+              {siteData.profile.cv.map((c) =>
+                c.href ? (
+                  <a
+                    key={c.label}
+                    href={c.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-cv="drive"
+                    aria-describedby="cv-note"
+                    className="inline-flex max-w-full [overflow-wrap:anywhere] items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line-strong)] hover:border-[var(--accent)] text-xs font-medium text-[var(--ink)] hover:text-[var(--accent)] transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    {c.label}
+                    <span className="sr-only"> (opens Google Drive in a new tab)</span>
+                  </a>
+                ) : (
+                  <button
+                    key={c.label}
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    aria-describedby="cv-note"
+                    data-cv="inactive"
+                    className="cv-inactive inline-flex max-w-full [overflow-wrap:anywhere] items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashed border-[var(--line-strong)] text-xs font-medium text-[var(--muted)] cursor-not-allowed"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    {c.label}
+                    <span className="text-[10px] uppercase tracking-wider text-[var(--faint)]">Soon</span>
+                  </button>
+                )
+              )}
+            </div>
+            <p id="cv-note" className="text-[11px] text-[var(--muted)] leading-snug">
+              {siteData.profile.cvNote}
+            </p>
           </div>
         </div>
       </footer>

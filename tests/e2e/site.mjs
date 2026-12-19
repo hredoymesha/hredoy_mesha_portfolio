@@ -126,6 +126,35 @@ try {
     R.ok(info.every((i) => i.tag === "A" && /^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view/.test(i.href) && i.target === "_blank" && /noopener/.test(i.rel) && !i.dl), "CV links go only to Google Drive, open in a new tab with noopener, and are not downloads");
     R.ok(await page.locator("#cv-note").isVisible() && /request/i.test(await page.locator("#cv-note").textContent()), "a visible note explains that access can be requested");
     R.ok(!(await page.locator("a[href$='.pdf'], a[download]").count()), "no CV file is stored or linked from this site");
+    R.ok((await page.locator('footer [data-cv="drive"]').count()) === 2 && !(await page.locator('main [data-cv]').count()), "the CV buttons are in the footer, not in the hero card");
+    await ctx.close();
+  }
+
+  // "Request a CV by form": on wide screens the hero's left column slides to the middle while the form is open, and back when it closes
+  for (const [w, h, wide] of [[1280, 800, true], [1024, 768, true], [390, 844, false]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.goto(base + "/", { waitUntil: "load" });
+    const place = () => page.evaluate(() => { const l = document.querySelector(".hero-left"); const row = l.parentElement.getBoundingClientRect(); const r = l.getBoundingClientRect(); return { above: Math.round(r.top - row.top), below: Math.round(row.bottom - r.bottom) }; });
+    const before = await place();
+    const summary = page.locator("summary", { hasText: "Request a CV by form" });
+    await summary.click(); await page.waitForTimeout(200);
+    const open = await place();
+    await summary.click(); await page.waitForTimeout(200);
+    const closed = await place();
+    const centred = wide ? open.above > 0 && Math.abs(open.above - open.below) <= 2 : open.above === 0;
+    R.ok(before.above === 0 && centred && closed.above === 0, `${w}px: the hero's left column ${wide ? "is centred while the CV form is open" : "stays put"} and returns when it closes (${before.above} → ${open.above}/${open.below} → ${closed.above})`);
+    await ctx.close();
+  }
+
+  // The round "Back to top" button never covers a footer link or note
+  for (const [w, h] of [[320, 640], [768, 1024], [1280, 800]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    const page = await ctx.newPage();
+    await page.goto(base + "/", { waitUntil: "load" });
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(500);
+    const covered = await page.evaluate(() => { const r = document.querySelector('[aria-label="Back to top"]').getBoundingClientRect(); return [...document.querySelectorAll("footer a, footer p, footer button")].filter((e) => { const q = e.getBoundingClientRect(); return q.width > 0 && q.right > r.left && q.left < r.right && q.bottom > r.top && q.top < r.bottom; }).map((e) => e.textContent.trim()); });
+    R.ok(covered.length === 0, `${w}px: the Back to top button covers nothing in the footer ${covered.join(", ")}`);
     await ctx.close();
   }
 
