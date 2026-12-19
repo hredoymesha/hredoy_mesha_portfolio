@@ -948,3 +948,31 @@ main a, main button { max-width: 100%; overflow-wrap: anywhere; }
 /* Very large text sizes in narrow cards: unbreakable uppercase words and handles may break instead of sticking out of the card */
 .edu-card, #research article, aside.print-hide > span.block.uppercase, aside.print-hide span.tracking-widest { overflow-wrap: anywhere; }
 aside.print-hide div.flex.items-center.gap-2 > div { min-width: 0; overflow-wrap: anywhere; }
+
+/* Touch screens: small controls get an invisible tap area of at least 44 × 44 px around them, centred on the control.
+   Nothing changes visually. `position: relative` sits in the utilities layer with zero specificity, so a control that is
+   already positioned (absolute, fixed) keeps its position. */
+@layer utilities {
+  @media screen and (pointer: coarse) {
+    :where(header button[aria-label="Toggle dark/light theme"], header button[aria-label="Toggle navigation menu"], .lang-btn,
+      .lnk-target, #experience button, [aria-label="Globe view"] button, button[aria-label="Zoom in"], button[aria-label="Zoom out"],
+      button[aria-label="Tilt the globe up"], button[aria-label="Tilt the globe down"], button[aria-label="Reset view"],
+      #contact button:not([aria-pressed]), #contact a[href^="mailto:"], #work a, #education a, .footer-links a, .footer-cv a) {
+      position: relative;
+    }
+  }
+}
+@media screen and (pointer: coarse) {
+  :where(header button[aria-label="Toggle dark/light theme"], header button[aria-label="Toggle navigation menu"], .lang-btn,
+    .lnk-target, #experience button, [aria-label="Globe view"] button, button[aria-label="Zoom in"], button[aria-label="Zoom out"],
+    button[aria-label="Tilt the globe up"], button[aria-label="Tilt the globe down"], button[aria-label="Reset view"],
+    #contact button:not([aria-pressed]), #contact a[href^="mailto:"], #work a, #education a, .footer-links a, .footer-cv a)::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}

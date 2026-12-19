@@ -591,6 +591,7 @@ export default function App() {
                     className="lnk lnk-target font-medium"
                   >
                     LinkedIn
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                   <a
                     href={siteData.profile.links.github}
@@ -599,6 +600,7 @@ export default function App() {
                     className="lnk lnk-target font-medium"
                   >
                     GitHub
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                   <a
                     href={siteData.profile.links.orcid}
@@ -607,6 +609,7 @@ export default function App() {
                     className="lnk lnk-target font-medium"
                   >
                     ORCID
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 </div>
 
@@ -735,6 +738,7 @@ export default function App() {
                                   >
                                     {pub.bilingualTitle.bn}
                                   </span>
+                                  <span className="sr-only"> (opens in a new tab)</span>
                                 </a>
                               ) : (
                                 <span
@@ -759,6 +763,7 @@ export default function App() {
                               className="inline-flex items-start gap-2 group-hover:text-[var(--accent)] transition-colors not-italic"
                             >
                               <span className="not-italic">{pub.title}</span>
+                              <span className="sr-only"> (opens in a new tab)</span>
                             </a>
                           ) : (
                             <span className="not-italic">{pub.title}</span>
@@ -786,6 +791,7 @@ export default function App() {
                           {pub.link && (
                             <a href={pub.link} target="_blank" rel="noreferrer" className="pub-open-btn not-italic">
                               <span className="not-italic">Open Publication</span>
+                              <span className="sr-only"> (opens in a new tab)</span>
                             </a>
                           )}
                         </div>
@@ -935,6 +941,7 @@ export default function App() {
                         >
                           {w.linkText || 'Open'}
                           <ArrowRight className="w-4 h-4 text-[var(--accent)]" />
+                          <span className="sr-only"> (opens in a new tab)</span>
                         </a>
                       )}
                     </div>
@@ -1111,6 +1118,7 @@ export default function App() {
                         className="text-center text-sm font-semibold text-[var(--accent)] hover:underline"
                       >
                         {siteData.education.project.linkText}
+                        <span className="sr-only"> (opens in a new tab)</span>
                       </a>
                     </div>
                   )}
@@ -1236,6 +1244,7 @@ export default function App() {
                     className="btn-linkedin-light inline-flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl text-xs font-semibold font-[var(--ui)] transition-colors"
                   >
                     <span>Connect on LinkedIn</span>
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </a>
                 </aside>
 
@@ -1393,6 +1402,7 @@ export default function App() {
               className="hover:text-[var(--accent)] transition-colors"
             >
               LinkedIn
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
             <a
               href={siteData.profile.links.github}
@@ -1401,6 +1411,7 @@ export default function App() {
               className="hover:text-[var(--accent)] transition-colors"
             >
               GitHub
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
             <a
               href={siteData.profile.links.orcid}
@@ -1409,6 +1420,7 @@ export default function App() {
               className="hover:text-[var(--accent)] transition-colors"
             >
               ORCID
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
             <a
               href={`mailto:${siteData.profile.links.email}`}

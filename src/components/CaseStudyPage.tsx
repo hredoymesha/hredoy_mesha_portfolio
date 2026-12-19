@@ -85,6 +85,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
               {study.links.map((l) => (
                 <a key={l.href} className="pub-open-btn" href={l.href} target="_blank" rel="noreferrer">
                   {l.label}
+                  <span className="sr-only"> (opens in a new tab)</span>
                 </a>
               ))}
             </div>
