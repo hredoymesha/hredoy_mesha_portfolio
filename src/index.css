@@ -870,6 +870,27 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 @media (hover: none) { .hint-mouse { display: none; } .hint-touch { display: inline; } }
 .pub-abstract .pub-abstract-text { white-space: pre-line; }
 
+/* Abstract toggle and "Open Publication" on one row. The button sits at the right of the toggle; when the abstract
+   opens, its text uses the full card width below. In a very narrow card the button moves under the toggle. */
+.pub-actions { position: relative; margin-top: 12px; display: flex; justify-content: flex-end; container-type: inline-size; }
+.pub-actions.has-abstract { display: block; }
+.pub-actions.has-abstract .pub-abstract { margin-top: 0; }
+.pub-actions.has-abstract .pub-abstract summary { padding-block: 0.5rem; padding-right: 10rem; }
+.pub-actions.has-abstract .pub-open-btn { position: absolute; top: 0; right: 0; }
+@container (max-width: 18rem) {
+  .pub-actions.has-abstract .pub-abstract summary { padding-right: 0; }
+  .pub-actions.has-abstract .pub-open-btn { position: static; display: flex; width: fit-content; margin: 8px 0 0 auto; }
+}
+
+/* Footer: copyright | CV buttons | profile links in one row on wide screens; stacked and centred below 64rem. */
+.footer-row { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.footer-cv { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 100%; }
+@media (min-width: 64rem) {
+  .footer-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; text-align: left; }
+  .footer-copy { justify-self: start; }
+  .footer-links { justify-self: end; }
+}
+
 /* Availability message: its own block, apart from the clocks */
 .availability-block { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--panel-2); }
 .availability-block p { margin: 0; }
