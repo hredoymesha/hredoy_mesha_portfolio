@@ -1,6 +1,6 @@
-// Which site facts each approved FAQ answer is based on. The answers are fixed text, so when one of these facts changes
+// Which site facts each FAQ answer is based on. The answers are fixed text, so when one of these facts changes
 // (a new job, a new publication), the answer may be out of date: tests/chat.test.ts then names the FAQ topic to re-read.
-// After the owner re-approves the answer, run: npm run faq:stamp
+// After re-reading the answer (and changing it if needed), run: npm run faq:stamp
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,7 +35,7 @@ export function allStamps(chunks: KnowledgeChunk[]): Record<string, string> {
   return Object.fromEntries(Object.keys(FAQ_FACTS).map((t) => [t, factStamp(chunks, t)]));
 }
 
-/** FAQ topics whose facts changed since the owner last approved the answers. */
+/** FAQ topics whose facts changed since the answers were last checked. */
 export function outdatedFaqTopics(chunks: KnowledgeChunk[]): string[] {
   const saved: Record<string, string> = JSON.parse(fs.readFileSync(STAMPS_FILE, 'utf8'));
   const now = allStamps(chunks);

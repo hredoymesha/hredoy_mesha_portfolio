@@ -10,15 +10,16 @@ Live at https://hredoymesha.com
 - An English / Bengali switch for the introduction, and a print version (use the browser's Print).
 - A globe that shows day and night for the current time.
 - CiteCraft, a citation and bibliography tool that runs against a small Python service.
+- A chat assistant ("Ask AI about my work"). It answers in English or Bengali, and only from the text of this site. My server sends the question to Cloudflare Workers AI, with Groq as a backup. Without the keys it gives only a fixed set of answers.
 - A contact form. Every message is saved with the visitor's IP address, and it is e-mailed to me when mail is set up.
 - CV buttons that open private Google Drive files. People without access ask for it through Google. No CV is stored in this repository.
-- A "Request a CV by form" box next to the CV buttons. It sends a normal message through the contact form, so it is saved and e-mailed like any other message.
-- A case-study page for each Selected Work item, at `/work/<name>`. The text is in `src/data/caseStudies.ts`. To add or rename a page, update the list of addresses in `server/app.ts` and the title and description in `server/pageMeta.ts` too (a test checks that they match). The server writes that title and description into the page it sends, so shared links and crawlers see them without running JavaScript.
+- A "Request a CV by form" box in the top card (the CV buttons themselves are in the footer). It sends a normal message through the contact form, so it is saved and e-mailed like any other message.
+- A case-study page for each Selected Work item, at `/work/<name>`. The text is in `src/data/caseStudies.ts`. To add or rename a page, update the list of addresses in `server/app.ts` and the title and description in `server/pageMeta.ts` too (a test checks that they match). The server writes that title and description into the page it sends, so shared links and crawlers see them without running JavaScript. After a change in `src/data`, run `npm run kb:build` so the chat assistant has the new text. If the chat test then names a FAQ topic, re-read that answer in `server/chat/faq.ts` and run `npm run faq:stamp`.
 - A "page not found" screen. Any address other than the home page and the case-study pages answers with status 404.
 
 ## Run it on your computer
 
-Need Node.js 20.19 or newer (22 is fine) and npm. For CiteCraft you also need Python 3.12 or newer.
+Need Node.js 20.19 or newer (or 22.12 or newer) and npm. For CiteCraft you also need Python 3.12 or newer.
 
 ```
 npm install
@@ -35,7 +36,7 @@ On Mac or Linux use `python3 -m venv citecraft/.venv`, `citecraft/.venv/bin/pip 
 
 Skip the Python lines if you do not need CiteCraft and start the site with `CITECRAFT_DISABLED=true`.
 
-Edit `.env` before you try the contact form, see below. `npm run doctor` reads it, checks the mail login and sends one test e-mail to the address you set. For production use `npm run build` and then `npm start`.
+Edit `.env` before you try the contact form, see below. The chat assistant needs its own keys (see `env.example`); without them it still gives its fixed answers, and `CHAT_DISABLED=true` switches it off. `npm run doctor` reads it, checks the mail login and sends one test e-mail to the address you set. For production use `npm run build` and then `npm start`.
 
 ## The contact form
 
@@ -55,14 +56,16 @@ When the site runs on your own computer, the form also shows the reason when an 
 npm run lint
 npm run test:unit
 npm run test:server
+npm run test:chat
 npm run build
 npm run test:scan
 npm run test:e2e
 npm run test:matrix
 npm run test:citecraft
+npm run test:citecraft-ui
 ```
 
-`npm run verify` runs the main ones in order. The browser tests need Chromium (`npx playwright install chromium`, or set `CHROMIUM_PATH`). They use a simulated screen in headless Chromium, so they are not tests on real phones, Safari or Firefox. More in [docs/testing.md](docs/testing.md).
+`npm run verify` runs all of them in order. The browser tests need Chromium (`npx playwright install chromium`, or set `CHROMIUM_PATH`). They use a simulated screen in headless Chromium, so they are not tests on real phones, Safari or Firefox. More in [docs/testing.md](docs/testing.md).
 
 ## Publishing
 

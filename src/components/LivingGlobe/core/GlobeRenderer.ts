@@ -28,7 +28,7 @@ const EARTH_TEXTURES = {
 };
 
 
-// Coordinate conversion: lat/lon → Three.js sphere position
+// Latitude and longitude to a point on the Three.js sphere
 export function latLonToVector3(lat: number, lon: number, radius: number): THREE.Vector3 {
   const phi = (90 - lat) * (Math.PI / 180);
   const theta = (lon + 180) * (Math.PI / 180);
@@ -39,8 +39,7 @@ export function latLonToVector3(lat: number, lon: number, radius: number): THREE
   );
 }
 
-// Procedural Earth texture generator
-// Creates a bright, colorful Earth texture with visible continents, oceans, and grid lines
+// A simple drawn Earth (oceans, rough continents, grid lines), used when the three image files are missing
 function createEarthTexture(width: number, height: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -293,7 +292,6 @@ function createBorderLines(width: number, height: number) {
   return { group, geometries, materials };
 }
 
-// Globe renderer class
 export class GlobeRenderer {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
@@ -475,7 +473,7 @@ export class GlobeRenderer {
     this.cloudLayer.visible = cloudTexture !== null;
     this.scene.add(this.cloudLayer);
 
-    // Atmosphere glow (reduced intensity for realism)
+    // Atmosphere glow
     const atmosphereGeometry = new THREE.SphereGeometry(1.04, 64, 32);
     const atmosphereMaterial = new THREE.ShaderMaterial({
       vertexShader: atmosphereVertexShader,
@@ -655,7 +653,7 @@ export class GlobeRenderer {
 
   private update(dt: number) {
     // Smooth damping for rotation. The factor is worked out from the real time between frames,
-    // so the movement feels the same on a 60 Hz and a 120 Hz screen (at 60 frames a second it is exactly the old 0.05).
+    // so the movement feels the same on a 60 Hz and a 120 Hz screen (0.05 a frame at 60 frames a second).
     // While the globe is held it follows the finger almost at once; afterwards it glides.
     const following = this.dragging || this.inertiaX !== 0 || this.inertiaY !== 0; // held, or still gliding after a flick
     const k = 1 - Math.pow(1 - (following ? DRAG_DAMPING : this.damping), dt * 60);
@@ -720,7 +718,6 @@ export class GlobeRenderer {
 
   }
 
-  // Set the current visualization mode
   setMode(mode: 'living-globe' | 'day-night') {
     const changed = this.dayNightOverlay.visible !== (mode === 'day-night');
     if (changed) this.markActive(); // the page repeats this call every second; only a real change counts as activity
@@ -742,7 +739,7 @@ export class GlobeRenderer {
 
   /**
    * How far the globe turns for one pixel of finger or mouse movement. The point in the middle of the globe moves a little
-   * faster than the finger with a mouse (as before), and with the finger on a phone it follows the finger closely.
+   * faster than the finger with a mouse, and with the finger on a phone it follows the finger closely.
    * Zoomed in, the same pixel turns the globe less, so small movements stay precise.
    */
   private radiansPerPixel(): number {

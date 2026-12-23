@@ -1,14 +1,15 @@
 # Testing
 
-`npm run verify` runs the main checks in order. Build first (`npm run build`) before the scan, browser and matrix tests.
+`npm run verify` runs all the checks below in order and builds the site on the way. When you run the scan, browser or matrix tests alone, build first (`npm run build`).
 
 | Command | What it checks |
 |---|---|
 | `npm run lint` | TypeScript type check |
 | `npm run test:unit` | the sun-position maths for the globe |
 | `npm run test:server` | contact API (delivery messages, spam protection, escaping, rate limits), security headers, static serving, which addresses answer 200 and which 404, and that the case-study list matches the sitemap |
-| `npm run test:scan` | no PDFs, phone numbers, third-party hosts or leftover files in the source and in `dist/` |
-| `npm run test:e2e` | in a browser: no console errors, only same-origin requests, CV buttons, contact form, English/Bengali switch, print profile, day and night globe, accessibility (axe), CiteCraft through the proxy, the case-study pages and the page-not-found screen, the CV request form, the phone menu and the phone experience details |
+| `npm run test:chat` | the chat assistant with stand-in AI services: the knowledge file is up to date with the site data, the search finds the right text, private questions and attempts to change the rules are refused, the limits, and `POST /api/chat` |
+| `npm run test:scan` | no PDFs, no phone numbers, and no Google Fonts, Wikimedia or CDN loaders, in the source and in `dist/` |
+| `npm run test:e2e` | in a browser: no console errors, only same-origin requests, CV buttons, contact form, English/Bengali switch, print profile, day and night globe, accessibility (axe), CiteCraft through the proxy, the case-study pages and the page-not-found screen, the CV request form, the chat box, the phone menu and the phone experience details |
 | `npm run test:matrix` | 34 screen sizes in light mode (eight also in dark) and browser text size 150%, 200% and 300%. `npm run matrix:write` rewrites `docs/RESPONSIVE-TEST-MATRIX.md` |
 | `npm run test:citecraft` | CiteCraft Python tests (pytest) |
 | `npm run test:citecraft-ui` | CiteCraft panel in a browser: add, edit, delete, import, export, reload |
@@ -17,7 +18,7 @@ The browser tests need Chromium. Install it with `npx playwright install chromiu
 
 ## What these tests do not cover
 
-The browser tests are headless Chromium with a simulated screen size. They are not real phones, not Safari or Firefox, and no screen reader was used. The globe ran on software rendering. Real Gmail delivery is not tested either; `npm run doctor` sends one test message from your own computer.
+The browser tests are headless Chromium with a simulated screen size. They are not real phones, not Safari or Firefox, and no screen reader was used. The globe ran on software rendering. Real Gmail delivery is not tested either; `npm run doctor` sends one test message from your own computer. The chat tests never call Cloudflare or Groq, so real AI answers are not tested here.
 
 ## CiteCraft tests
 

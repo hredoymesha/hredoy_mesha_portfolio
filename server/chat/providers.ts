@@ -83,13 +83,12 @@ async function readStream(res: Response, onText: (piece: string) => void): Promi
 
 export interface CloudflareOptions {
   accountId: string;
-  /** API token. Empty only where a network proxy adds the token itself (the test environment). */
   token: string;
   timeoutMs?: number;
 }
 
 export function createCloudflare(opts: CloudflareOptions): AiBackend {
-  const headers = { 'content-type': 'application/json', authorization: `Bearer ${opts.token || 'placeholder'}` };
+  const headers = { 'content-type': 'application/json', authorization: `Bearer ${opts.token}` };
   const url = (model: string) => `${CF_API}/accounts/${opts.accountId}/ai/run/${model}`;
   const timeout = opts.timeoutMs ?? 20_000;
 
@@ -139,7 +138,7 @@ export function createGroqAnswer(token: string, timeoutMs = 20_000): Pick<AiBack
     async answer(messages, onText, signal) {
       const res = await fetch(GROQ_API, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${token || 'placeholder'}` },
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
         body: JSON.stringify({ model: MODELS.groqAnswer, messages, stream: true, max_tokens: 700, temperature: 0.2, reasoning_effort: 'low' }),
         signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs * 2)]) : AbortSignal.timeout(timeoutMs * 2)
       });

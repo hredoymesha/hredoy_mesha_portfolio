@@ -1,5 +1,5 @@
 // The chat shows sources as buttons under each answer, so web addresses are left out of the answer text itself
-// (owner's choice, 2026-12-20). E-mail addresses stay.
+// E-mail addresses stay.
 const URL = String.raw`https?:\/\/[^\s<>()"']+[^\s<>()"'.,;:!?।]`;
 
 const LEAD_IN = new RegExp(String.raw`\s*\b(?:see|visit|read more at|more (?:details|information) (?:at|on)|details at)\s+(?:${URL})(?:\s+for (?:more )?details)?\s*([.।])?`, 'gi');

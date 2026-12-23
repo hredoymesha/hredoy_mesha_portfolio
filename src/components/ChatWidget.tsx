@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type M
 import { ChevronDown, MessageSquare, RotateCcw, SendHorizontal } from 'lucide-react';
 import { withoutLinks } from './chatText';
 
-// Portfolio Assistant chat box (approved design, step 4): a button at the bottom right opens a small window on computers
+// Portfolio Assistant chat box: a button at the bottom right opens a small window on computers
 // and a full-screen window on phones. "Hide" keeps the conversation; "New chat" starts again. Answers come from
 // POST /api/chat as server-sent events.
 // Every page shows it with one line: <ChatWidget /> (the home page passes `raised` to sit above its "Back to top" button).
 // The conversation is kept only in this browser tab (sessionStorage), so it continues on the next page of the site and is
-// gone when the tab is closed. Nothing about it is stored on the server.
+// gone when the tab is closed. The server keeps no conversation.
 
 interface Source {
   title: string;
@@ -203,7 +203,7 @@ export function ChatWidget({ raised = false }: { raised?: boolean }) {
         return pairs;
       }, [])
       .slice(-2);
-    // The visitor's question just before this one, answered or not: only for the owner's daily e-mail, never for the AI.
+    // The visitor's question just before this one, answered or not: only for the daily e-mail, never for the AI.
     const previous = ([...messages].reverse().find((m) => m.role === 'user')?.text ?? '').slice(0, MAX_QUESTION);
     const userId = nextId.current++;
     const answerId = nextId.current++;

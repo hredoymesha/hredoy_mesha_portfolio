@@ -33,7 +33,7 @@ if (mailer) {
 else if (recipient) console.warn('[contact] E-mail delivery is OFF: SMTP settings are incomplete. Messages are only saved to the log. Run "npm run doctor".');
 else console.warn('[contact] E-mail delivery is OFF: no .env file or CONTACT_RECIPIENT_EMAIL is empty. Messages are only saved to the log. See README, "Contact form".');
 
-// Portfolio Assistant (POST /api/chat). Without the Cloudflare keys it still answers the owner-approved FAQ questions.
+// Portfolio Assistant (POST /api/chat). Without the Cloudflare keys it still answers the fixed FAQ questions.
 const chatEnabled = process.env.CHAT_DISABLED !== 'true';
 const cfAccount = process.env.CF_ACCOUNT_ID?.trim() || '';
 const cfToken = process.env.CF_API_TOKEN?.trim() || '';

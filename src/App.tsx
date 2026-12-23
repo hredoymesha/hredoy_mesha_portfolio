@@ -111,7 +111,7 @@ export default function App() {
     try {
       localStorage.setItem('hm-lang', next);
     } catch {
-      // Ignored in restricted environments
+      // storage can be blocked
     }
   };
   const bn = introLang === 'bn';
@@ -132,7 +132,6 @@ export default function App() {
     }
   };
 
-  // Theme from the html attribute or localStorage
   useEffect(() => {
     try {
       const saved = localStorage.getItem('theme') as 'light' | 'dark' | null;
@@ -157,11 +156,10 @@ export default function App() {
     try {
       localStorage.setItem('theme', next);
     } catch {
-      // Ignored in restricted environments
+      // storage can be blocked
     }
   };
 
-  // Dual live clocks
   useEffect(() => {
     const updateClocks = () => {
       const now = new Date();
@@ -281,7 +279,6 @@ export default function App() {
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [mobileMenuOpen]);
 
-  // Scroll listener for progress bar and back-to-top
   useEffect(() => {
     const handleScroll = () => {
       const total = document.documentElement.scrollHeight - window.innerHeight;
@@ -303,7 +300,6 @@ export default function App() {
     }, 2800);
   };
 
-  // Copy email handler
   const handleCopyEmail = async () => {
     const email = siteData.profile.links.email;
     try {
@@ -325,7 +321,6 @@ export default function App() {
     }
   };
 
-  // Save Contact Card (vCard generator)
   const handleDownloadVCard = () => {
     const p = siteData.profile;
     const l = p.links;
@@ -351,21 +346,18 @@ export default function App() {
     <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col selection:bg-[var(--accent-soft)] selection:text-[var(--accent)]">
       <SkipLink />
 
-      {/* Scroll Progress Bar */}
       <div
         className="fixed top-0 left-0 h-[3px] bg-[var(--accent)] z-50 transition-all duration-75"
         style={{ width: `${Math.min(100, Math.max(0, scrollProgress * 100))}%` }}
         aria-hidden="true"
       />
 
-      {/* Header */}
       <header className="sticky top-0 z-40 bg-[var(--bg)]/90 backdrop-blur-md border-b border-[var(--line)]">
         <div className="wrap flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-16 py-1">
           <a href="#top" className="max-w-full text-xl font-bold tracking-tight">
             Hredoy <span className="text-[var(--accent)]">Mesha</span>
           </a>
 
-          {/* Desktop Nav */}
           <nav className="hidden lg:flex items-center gap-1">
             <a
               href="#about"
@@ -411,7 +403,6 @@ export default function App() {
             </a>
           </nav>
 
-          {/* Right Controls */}
           <div className="flex items-center gap-2">
             <button
               onClick={handleOpenAnonymous}
@@ -443,7 +434,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Mobile Navigation Dropdown */}
         {mobileMenuOpen && (
           <nav aria-label="Menu" className="mobile-menu lg:hidden border-b border-[var(--line)] bg-[var(--bg)] px-5 py-3 grid grid-cols-2 min-[480px]:grid-cols-4 gap-x-4 gap-y-0">
             <button
@@ -480,10 +470,9 @@ export default function App() {
 
       <main id="top" className="flex-1">
         <SkipTarget />
-        {/* HERO SECTION */}
+        {/* Hero */}
         <section className="pt-12 md:pt-20 pb-12">
           <div className="wrap grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 lg:gap-x-[min(3rem,5.25%)] items-start">
-            {/* Hero Left Content (7 cols) */}
             <div ref={heroLeftRef} className="hero-left lg:col-span-7 flex flex-col" style={{ top: heroShift }}>
               {/* Language of the introduction */}
               <div className="lang-switch" role="group" aria-label="Introduction language: English or Bengali">
@@ -497,17 +486,14 @@ export default function App() {
                 <span className="sr-only" role="status" aria-live="polite">{introAnnounce}</span>
               </div>
 
-              {/* Profile Kicker */}
               <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--muted)] mb-5 font-[var(--ui)]">
                 <span className="font-semibold text-[var(--ink)]">{siteData.profile.name}</span>
                 <span className="text-[var(--accent)] font-bold">/</span>
                 <span>{siteData.profile.bases.join(' · ')}</span>
               </div>
 
-              {/* Role line */}
               <p className="hero-role">{siteData.profile.role}</p>
 
-              {/* Main Headline */}
               <h1 className="text-[1.65rem] sm:text-4xl md:text-5xl font-bold tracking-tight text-[var(--ink)] leading-[1.12]">
                 {intro.lead}{' '}
                 <span className="text-[var(--accent)] block sm:inline">
@@ -515,14 +501,12 @@ export default function App() {
                 </span>
               </h1>
 
-              {/* Lead Summary */}
               {intro.summary.map((para, i) => (
                 <p key={i} {...bnAttr} className="intro-summary mt-5 sm:mt-6 text-base sm:text-xl text-[var(--muted)] leading-relaxed max-w-2xl font-[var(--body)]">
                   {para}
                 </p>
               ))}
 
-              {/* Action Buttons */}
               <div className="mt-8 flex flex-wrap gap-4 font-[var(--ui)]">
                 <a
                   href="#work"
@@ -543,16 +527,13 @@ export default function App() {
               </button>
             </div>
 
-            {/* Hero Right Visuals & Info Panel (5 cols) */}
             <div className="lg:col-span-5 flex flex-col gap-4 lg:mt-[3.4rem]">
               {/* Hero artwork, painted by code: Night Mode = dusk scene, Day Mode = late-afternoon scene */}
               <div className="flex flex-col gap-2">
                 <HelsinkiDhakaNetworkCanvas theme={theme} />
               </div>
 
-              {/* Live Info Card */}
               <aside role="none" className="print-hide border border-[var(--line)] rounded-2xl bg-[var(--panel)] px-5 py-4 shadow-sm">
-                {/* Clocks */}
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-4 pb-3 border-b border-[var(--line)]">
                   <div className="min-w-0 text-center [container-type:inline-size]">
                     <span className="block font-[var(--display)] leading-8 [font-size:min(1.5rem,calc(100cqi/3.9))] font-bold tabular-nums text-[var(--ink)]">
@@ -583,7 +564,6 @@ export default function App() {
                   </p>
                 </div>
 
-                {/* Social links */}
                 <div className="flex flex-wrap justify-center gap-4 text-sm mt-3 font-[var(--ui)]">
                   <a
                     href={siteData.profile.links.linkedin}
@@ -623,7 +603,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* PILLARS BAND */}
+        {/* Focus areas */}
         <section className="border-y border-[var(--line)] bg-[var(--panel)] py-8">
           <div className="wrap">
             <h2 className="sr-only">Focus areas</h2>
@@ -642,14 +622,13 @@ export default function App() {
           </div>
         </section>
 
-        {/* ABOUT SECTION */}
+        {/* About */}
         <section id="about" className="py-16 md:py-24 border-b border-[var(--line)]">
           <div className="wrap">
             <div className="mb-10">
               <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold">About</h2>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 lg:gap-x-[min(4rem,7%)]">
-              {/* Bio Prose (7 cols) */}
               <div className="about-prose lg:col-span-7">
                 {intro.about.map((para, i) => (
                   <p
@@ -662,7 +641,6 @@ export default function App() {
                 ))}
               </div>
 
-              {/* Research Interests (5 cols) */}
               <div className="lg:col-span-5 bg-[var(--panel)] border border-[var(--line)] rounded-2xl p-6">
                 <h3 className="research-interests-title text-sm uppercase tracking-widest text-[var(--ink)] mb-4">
                   Research Interests
@@ -683,7 +661,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* RESEARCH & PUBLICATIONS SECTION */}
+        {/* Research and publications */}
         <section id="research" className="py-16 md:py-24 border-b border-[var(--line)]">
           <div className="wrap">
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(290px,3fr)] gap-8 items-start">
@@ -694,7 +672,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Academic Publication Cards Stack */}
                 <div className="grid grid-cols-1 gap-6">
                   {siteData.publications.map((pub, idx) => (
                     <article
@@ -702,7 +679,6 @@ export default function App() {
                       className="border border-[var(--line)] rounded-2xl bg-[var(--panel)] px-5 py-4 sm:px-6 sm:py-5 md:px-7 hover:border-[var(--line-strong)] transition-colors duration-200 shadow-sm flex flex-col justify-between group not-italic"
                     >
                       <div>
-                        {/* Metadata Header Bar */}
                         <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 mb-4 border-b border-[var(--line)] not-italic">
                           <div className="flex flex-wrap items-center gap-2 text-xs font-[var(--ui)] not-italic">
                             <span className="font-semibold uppercase tracking-wider text-[var(--accent)] not-italic">
@@ -723,7 +699,6 @@ export default function App() {
                         </div>
 
                         <div className="pub-box">
-                        {/* Title Zone */}
                         <h3 className="text-lg sm:text-xl font-bold text-[var(--ink)] leading-snug not-italic">
                           {pub.bilingualTitle ? (
                             <div className="not-italic">
@@ -772,7 +747,6 @@ export default function App() {
                           )}
                         </h3>
 
-                        {/* Summary / Abstract */}
                         <p className="mt-3.5 text-base text-[var(--ink)] opacity-90 leading-relaxed font-[var(--body)] text-justify-body not-italic">
                           {pub.desc}
                         </p>
@@ -807,7 +781,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* EXPERIENCE SECTION */}
+        {/* Experience */}
         <section id="experience" className="py-16 md:py-24 border-b border-[var(--line)]">
           <div className="wrap">
             <div className="mb-10">
@@ -880,7 +854,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* SELECTED WORK SECTION */}
+        {/* Selected work */}
         <section id="work" className="py-16 md:py-24 border-b border-[var(--line)]">
           <div className="wrap">
             <div className="mb-10">
@@ -893,12 +867,10 @@ export default function App() {
                   key={idx}
                   className="flex flex-col border border-[var(--line)] rounded-2xl bg-[var(--panel)] overflow-hidden shadow-sm hover:border-[var(--accent)] transition-all duration-200 group"
                 >
-                  {/* Media container */}
                   <div className="aspect-[16/10] bg-[var(--panel-2)] overflow-hidden relative">
                     <WorkMedia item={w} />
                   </div>
 
-                  {/* Body */}
                   <div className="p-6 flex-1 flex flex-col">
                     <div className="flex items-center justify-between text-xs uppercase tracking-wider text-[var(--faint)] font-semibold font-[var(--ui)] mb-2">
                       <span className="min-w-0 break-words">{w.tag}</span>
@@ -955,7 +927,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* CAPABILITIES / SKILLS SECTION */}
+        {/* Skills */}
         <section id="skills" className="py-16 md:py-24 border-b border-[var(--line)]">
           <div className="wrap">
             <div className="mb-10">
@@ -986,16 +958,14 @@ export default function App() {
           </div>
         </section>
 
-        {/* EDUCATION & ACADEMIC SECTION */}
+        {/* Education */}
         <section id="education" className="py-16 md:py-24 border-b border-[var(--line)]">
           <div className="wrap">
             <div className="mb-10">
               <h2 className="text-3xl md:text-4xl font-bold">Education &amp; Academic</h2>
             </div>
 
-            {/* Education & Academic Cards (2x2 Grid) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
-              {/* Row 1, Card 1: Master's Degree */}
               <article className="edu-card border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-6 sm:p-7 shadow-sm flex flex-col justify-between hover:border-[var(--line-strong)] transition-colors">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-[var(--ui)] text-[var(--faint)] uppercase tracking-wider font-semibold mb-3.5">
@@ -1022,7 +992,6 @@ export default function App() {
                 </div>
               </article>
 
-              {/* Row 1, Card 2: Bachelor's Degree */}
               <article className="edu-card border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-6 sm:p-7 shadow-sm flex flex-col justify-between hover:border-[var(--line-strong)] transition-colors">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-[var(--ui)] text-[var(--faint)] uppercase tracking-wider font-semibold mb-3.5">
@@ -1049,7 +1018,6 @@ export default function App() {
                 </div>
               </article>
 
-              {/* Row 2, Card 3: Student Tutor (Academic Activity) */}
               <article className="edu-card border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-6 sm:p-7 shadow-sm flex flex-col justify-between hover:border-[var(--line-strong)] transition-colors">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-[var(--ui)] text-[var(--faint)] uppercase tracking-wider font-semibold mb-3.5">
@@ -1076,7 +1044,6 @@ export default function App() {
                 </div>
               </article>
 
-              {/* Row 2, Card 4: Project Manager (VRGP Academic Project) */}
               <article className="edu-card border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-6 sm:p-7 shadow-sm flex flex-col justify-between hover:border-[var(--line-strong)] transition-colors">
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-[var(--ui)] text-[var(--faint)] uppercase tracking-wider font-semibold mb-3.5">
@@ -1128,7 +1095,6 @@ export default function App() {
               </article>
             </div>
 
-            {/* Certifications */}
             <div className="mt-12 pt-8 border-t border-[var(--line)]">
               <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--faint)] mb-6 font-[var(--ui)]">
                 Certifications &amp; Courses
@@ -1169,7 +1135,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* THE LIVING GLOBE (see SHOW_LIVING_GLOBE) */}
+        {/* The Living Globe (see SHOW_LIVING_GLOBE) */}
         {SHOW_LIVING_GLOBE && (
           <section id="globe" className="py-16 md:py-24">
             <div className="wrap">
@@ -1180,11 +1146,10 @@ export default function App() {
           </section>
         )}
 
-        {/* CONTACT SECTION */}
+        {/* Contact */}
         <section id="contact" className="py-16 md:py-24">
           <div className="wrap">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 lg:gap-x-[min(2.5rem,4.5%)] items-start">
-              {/* Left Column (7 cols): Section Lead & Compact Contact Form */}
               <div className="lg:col-span-7 flex flex-col gap-6">
                 <div>
                   <h2 className="text-3xl md:text-4xl font-bold text-[var(--ink)] mb-3">
@@ -1203,9 +1168,7 @@ export default function App() {
                 />
               </div>
 
-              {/* Right Column (5 cols): LinkedIn Card, Dual Clocks & Direct Delivery, Quick Topics */}
               <div className="lg:col-span-5 flex flex-col gap-5 mt-8 lg:mt-32">
-                {/* LinkedIn card */}
                 <aside role="none" className="print-hide border border-[var(--line-strong)] rounded-2xl bg-[var(--panel)] p-5 sm:p-6 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-[var(--line)]">
                     <div className="flex items-center gap-2">
@@ -1238,14 +1201,12 @@ export default function App() {
                   </a>
                 </aside>
 
-                {/* Working time zones and direct delivery */}
                 <aside role="none" className="print-hide border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-5 shadow-sm">
                   <span className="block text-xs uppercase tracking-widest font-semibold text-[var(--faint)] mb-4 font-[var(--ui)]">
                     Dual Working Timezones
                   </span>
 
                   <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-3 pb-4 mb-4 border-b border-[var(--line)]">
-                    {/* Helsinki Digital Clock */}
                     <div className="min-w-0 text-center [container-type:inline-size]">
                       <div className="inline-flex max-w-full items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--panel-2)] border border-[var(--line)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
@@ -1257,7 +1218,6 @@ export default function App() {
                         Helsinki ({utcLabel('Europe/Helsinki')})
                       </span>
                     </div>
-                    {/* Dhaka Digital Clock */}
                     <div className="min-w-0 text-center [container-type:inline-size]">
                       <div className="inline-flex max-w-full items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--panel-2)] border border-[var(--line)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
@@ -1294,7 +1254,6 @@ export default function App() {
                   </div>
                 </aside>
 
-                {/* Conversation Topics & Location Bases Card */}
                 <aside role="none" className="print-hide border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-5 shadow-sm font-[var(--ui)]">
                   <span className="block break-words text-xs uppercase tracking-widest font-semibold text-[var(--faint)] mb-3">
                     Start a conversation about
@@ -1336,7 +1295,7 @@ export default function App() {
         </section>
       </main>
 
-      {/* FOOTER */}
+      {/* Footer */}
       {/* Extra space at the bottom so the "Back to top" button and the chat button never cover a footer link */}
       <footer className="border-t border-[var(--line)] pt-8 pb-36 font-[var(--ui)] text-xs text-[var(--faint)]">
         {/* One row on wide screens: copyright | CV buttons | profile links. On narrower screens they stack, centred,
@@ -1423,7 +1382,6 @@ export default function App() {
       </footer>
 
 
-      {/* Back to top button */}
       {showToTop && (
         <button
           onClick={scrollToTop}
@@ -1438,7 +1396,6 @@ export default function App() {
       {/* Portfolio Assistant chat box: sits above the "Back to top" button when that is shown */}
       <ChatWidget raised={showToTop} />
 
-      {/* Toast popup */}
       {toastMessage && (
         <div
           role="status"

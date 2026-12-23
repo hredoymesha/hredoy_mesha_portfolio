@@ -1,4 +1,5 @@
-// Owner-approved FAQ answers (approved one by one on 2026-12-20). Change only with the owner's approval.
+// Fixed FAQ answers. When the site facts behind one change, a test names the topic: re-read that answer,
+// then run npm run faq:stamp.
 export interface FaqItem { id: string; topic: string; lang: 'en' | 'bn'; q: string; a: string; url: string }
 
 export const FAQ: FaqItem[] = [

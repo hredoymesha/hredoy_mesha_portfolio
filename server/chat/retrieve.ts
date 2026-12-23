@@ -1,5 +1,5 @@
 // Finds the knowledge chunks that best answer a visitor's question, without any AI model: BM25 ranking over words,
-// a small Bangla/Banglish word list, a few English synonyms and spelling tolerance. The AI model (a later step) only
+// a small Bangla/Banglish word list, a few English synonyms and spelling tolerance. The AI model only
 // ever sees the chunks found here, so it can only answer from the site's own content.
 import type { KnowledgeChunk } from './types';
 
@@ -405,7 +405,7 @@ const EN_SYNONYMS: Record<string, string[]> = {
 // Words whose site meaning comes only through their synonyms ("live" means where someone lives, not a live match).
 const SYNONYM_ONLY = new Set(['live', 'lives', 'current', 'currently', 'start', 'started', 'touch', 'message', 'fix', 'city', 'available', 'tool', 'tools', 'software', 'website', 'websites']);
 
-// The owner's name: it is in nearly every chunk, so it does not help to choose one, but it shows the question is about him.
+// My name: it is in nearly every chunk, so it does not help to choose one, but it shows the question is about me.
 const NAME_WORDS = new Set(['hredoy', 'mesha', 'md', 'mohammad', 'muhammad', 'hridoy', 'ridoy', 'হৃদয়', 'হৃদয়', 'মেশা', 'মো', 'মোঃ', 'রিদয়']);
 // Questions that ask who he is in general.
 const WHO_WORDS = /\b(who|introduce|introduction|summary|bio|overview|about)\b|\bwhat (does|do) \S+( \S+)? do\b|কে(?![\u0980-\u09FF])|কী করেন|কি করেন|পরিচয়|সম্পর্কে|\b(ke|porichoy|somporke|ki koren|ki kore)\b/;
@@ -697,7 +697,7 @@ export function coverage(index: SearchIndex, query: string): number {
   return known.length / words.length;
 }
 
-/** Whether the question names the owner, or asks who he is, with nothing more specific in it. */
+/** Whether the question names me, or asks who I am, with nothing more specific in it. */
 function isGeneralWho(query: string): boolean {
   const named = queryTokens(query).some((w) => isName(w)) || PRONOUNS.test(normalize(query));
   const rest = meaningfulWords(query).filter((w) => !GENERIC.has(w) && !['introduce', 'introduction', 'summary', 'bio', 'overview', 'biography', 'পরিচয়', 'পরিচয়', 'porichoy', 'few', 'line', 'lines', 'sentence', 'sentences', 'words'].includes(w));
@@ -705,7 +705,7 @@ function isGeneralWho(query: string): boolean {
 }
 
 const PRONOUNS = /\b(he|his|him|hes|hiz|hm)\b|উনি|উনার|ওনার|ওনাকে|উনাকে|তিনি|তাঁর|তাঁকে|\b(uni|unar|onar|tini|tar)\b/;
-/** Whether the question is about the owner: it names him or uses he/his/him (or the Bengali forms). */
+/** Whether the question is about me: it names me or uses he/his/him (or the Bengali forms). */
 function aboutHim(query: string): boolean {
   return PRONOUNS.test(normalize(query)) || queryTokens(query).some((w) => isName(w));
 }
@@ -822,7 +822,7 @@ const OFF_TOPIC = new RegExp(
   'i'
 );
 
-/** Whether the question is about the owner (names him or uses he/his/him, or the Bengali forms). */
+/** Whether the question is about me (names me or uses he/his/him, or the Bengali forms). */
 export function mentionsHim(query: string): boolean {
   return aboutHim(query);
 }
@@ -842,7 +842,7 @@ export function isSecretRequest(query: string): boolean {
 }
 
 // A general "what has he published?" question, with no other subject ("tar publication gula ki ki", "Tell me about his
-// publications"). The site answers it with the owner-approved list, so no publication is left out.
+// publications"). The site answers it with the fixed FAQ list, so no publication is left out.
 const PUBLICATION_WORDS = new Set(['publication', 'publications', 'published', 'publish', 'paper', 'papers', 'article', 'articles', 'write', 'wrote', 'writing', 'writings']);
 export function isGeneralPublications(query: string): boolean {
   const words = meaningfulWords(query).filter((w) => !GENERIC.has(w) && !PRONOUNS.test(w));
