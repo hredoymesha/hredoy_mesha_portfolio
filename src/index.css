@@ -32,7 +32,7 @@
 }
 
 :root[data-theme="dark"] {
-  /* Scholarly Dark: Nordic Slate & Ice Blue (High-contrast, zero glare, WCAG AAA compliant, zero yellow) */
+  /* Dark theme: slate background, ice-blue accent */
   --bg: #11141a;
   --panel: #181d26;
   --panel-2: #212733;
@@ -46,38 +46,6 @@
   --accent-alt: #86b6d6;
   --accent-soft: rgba(92, 184, 154, 0.12);
   --on-accent: #0f141c;
-}
-
-/* Palette Variant: Nordic Slate & Ice */
-:root[data-theme="dark"][data-palette="nordic"] {
-  --bg: #0f141c;
-  --panel: #161d27;
-  --panel-2: #1e2736;
-  --ink: #f1f5f9;
-  --muted: #94a3b8;
-  --faint: #64748b;
-  --line: #242f3e;
-  --line-strong: #334155;
-  --accent: #38bdf8;
-  --accent-ink: #7dd3fc;
-  --accent-soft: #162a3d;
-  --on-accent: #0f141c;
-}
-
-/* Palette Variant: Botanical Graphite & Sage */
-:root[data-theme="dark"][data-palette="botanical"] {
-  --bg: #131513;
-  --panel: #1a1e1b;
-  --panel-2: #222823;
-  --ink: #e8ebe4;
-  --muted: #9ba399;
-  --faint: #6e756c;
-  --line: #272f28;
-  --line-strong: #384239;
-  --accent: #86efac;
-  --accent-ink: #bbf7d0;
-  --accent-soft: #1b2e1e;
-  --on-accent: #131513;
 }
 
 * {
@@ -993,8 +961,8 @@ aside.print-hide div.flex.items-center.gap-2 > div { min-width: 0; overflow-wrap
   }
 }
 
-/* Portfolio Assistant chat box (approved design, step 4). Small window at the bottom right on computers, full screen on
-   phones. Colours come from the theme tokens, so light, dark and every palette work. */
+/* Portfolio Assistant chat box. Small window at the bottom right on computers, full screen on
+   phones. Colours come from the theme tokens, so the light and the dark theme both work. */
 .chat-launch {
   position: fixed; right: 24px; bottom: 24px; z-index: 30;
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px;
@@ -1074,6 +1042,7 @@ aside.print-hide div.flex.items-center.gap-2 > div { min-width: 0; overflow-wrap
 @media (max-width: 639px) {
   .chat-launch { right: 16px; bottom: 16px; padding: 0 14px; }
   .chat-launch--raised { bottom: 72px; }
+  .chat-input { font-size: 16px; }
   .chat-launch-long { display: none; }
   .chat-launch-short { display: inline; }
   .chat-win { inset: 0; width: auto; height: auto; max-width: none; max-height: none; border: 0; border-radius: 0; }
@@ -1083,6 +1052,7 @@ aside.print-hide div.flex.items-center.gap-2 > div { min-width: 0; overflow-wrap
 }
 /* Touch screens: the small chips and source links get an invisible 44px tap area (same idea as the rest of the site). */
 @media screen and (pointer: coarse) {
+  .chat-input { font-size: 16px; } /* under 16px, iPhones and iPads zoom the page in when the field is tapped */
   .chat-chips { gap: 12px 8px; }
   .chat-sources { gap: 14px 8px; }
   .chat-chip, .chat-src { position: relative; }

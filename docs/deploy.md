@@ -30,13 +30,13 @@ Outgoing mail ports 25 and 465 are blocked on many hosts. The settings below use
    cp deploy/env.production.example .env
    nano .env
    ```
-   Write the values without quotes. `DOMAIN` has no `https://` and no `www`. `ALLOWED_ORIGINS` lists the bare and the `www` address with `https://`. Leave `TRUST_PROXY_HOPS=1`.
+   Write the values without quotes. `DOMAIN` has no `https://` and no `www`. `ALLOWED_ORIGINS` lists the bare and the `www` address with `https://`. Leave `TRUST_PROXY_HOPS=1`. For the chat assistant fill in `CF_ACCOUNT_ID`, `CF_API_TOKEN` and `GROQ_API_KEY`; without them it gives only its fixed answers.
 5. **Start it:**
    ```
    docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
    ```
    The first build takes a few minutes.
-6. **Check it.** Open `https://your-domain`. The address `https://your-domain/healthz` should answer `ok`. Send yourself a message through the contact form and look for it in your inbox (and in the spam folder the first time).
+6. **Check it.** Open `https://your-domain`. The address `https://your-domain/healthz` should answer `{"ok":true}`. Send yourself a message through the contact form and look for it in your inbox (and in the spam folder the first time).
 
 ## Updating later
 

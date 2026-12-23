@@ -1,4 +1,4 @@
-// The chat assistant's knowledge base and search (phase 1: no AI model yet). Run with: npm run test:chat
+// The chat assistant's knowledge base and search (no AI model is called here). Run with: npm run test:chat
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -40,7 +40,7 @@ test('knowledge.json is up to date with the site data (run npm run kb:build afte
 
 test('no approved FAQ answer is out of date: the site facts it is based on have not changed since it was approved', () => {
   const outdated = outdatedFaqTopics(buildKnowledge());
-  assert.deepEqual(outdated, [], `Facts changed for FAQ topic(s): ${outdated.join(', ')}. Re-read those FAQ answers in server/chat/faq.ts with the owner, update them if needed, then run npm run faq:stamp.`);
+  assert.deepEqual(outdated, [], `Facts changed for FAQ topic(s): ${outdated.join(', ')}. Re-read those FAQ answers in server/chat/faq.ts, update them if needed, then run npm run faq:stamp.`);
 });
 
 test('every FAQ topic has its site facts listed, and each listed fact exists', () => {

@@ -37,7 +37,7 @@ if (fs.existsSync(envPath)) {
   env = cleanMailEnv(dotenv.parse(raw)) as Record<string, string>;
 } else {
   warn('.env file not found in this folder. The site still runs, but the contact form cannot e-mail you until you create it (see README).');
-  const wrong = ['.env.txt', 'env.txt', 'env-for-you.txt', '.env.example', 'env.example'].filter((f) => fs.existsSync(path.join(root, f)));
+  const wrong = ['.env.txt', 'env.txt', '.env.example', 'env.example'].filter((f) => fs.existsSync(path.join(root, f)));
   if (wrong.length) lines.push(`        Found instead: ${wrong.join(', ')}. The settings file must be named exactly ".env" (no .txt). In File Explorer open View > Show > File name extensions to see the real name.`);
 }
 
@@ -80,6 +80,6 @@ if (!failed && hasEnvFile) {
 }
 
 lines.push(failed ? 'RESULT: something needs fixing (see FAIL lines above).' : 'RESULT: all checks passed.');
-lines.push('You can copy everything above and send it to whoever is helping you. No password is shown.');
+lines.push('No password is shown above, so the text is safe to copy.');
 console.log(lines.join('\n'));
 process.exit(failed ? 1 : 0);

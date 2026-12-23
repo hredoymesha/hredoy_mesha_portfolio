@@ -11,21 +11,4 @@ export interface City {
   label: string;
 }
 
-// Validation helpers
-export function isValidLatitude(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= -90 && value <= 90;
-}
-
-export function isValidLongitude(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= -180 && value <= 180;
-}
-
-export function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
-}
-
-export function isGlobeTab(value: string): value is GlobeTab {
-  return value === 'living-globe' || value === 'day-night';
-}
-
 export const DEFAULT_TAB: GlobeTab = 'living-globe';

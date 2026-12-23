@@ -1,4 +1,4 @@
-# One image that runs the whole site: the Express server (contact form, static files) and the CiteCraft Python API.
+# One image that runs the whole site: the Express server (contact form, chat assistant, static files) and the CiteCraft Python API.
 # Build:  docker build -t hredoy-portfolio .
 # Run:    docker run -p 7860:7860 --env-file .env hredoy-portfolio
 # Free container hosts (for example Hugging Face Spaces with the Docker SDK, or Render's free web service) can build this file directly.

@@ -127,7 +127,7 @@ test('a normal question is answered by the answer model from the facts, in the q
   assert.equal(calls.lastMessages.at(-1)!.content, 'Where did he work before?');
 });
 
-test('Bengali instructions use the owner\'s name "হৃদয় মিশা"', async () => {
+test('Bengali instructions use the name "হৃদয় মিশা"', async () => {
   const { ai, calls } = fakeAi({ answer: ['তিনি ইউনিসেফ ফিনল্যান্ডে কাজ করেছেন।'] });
   const s = createChatService({ knowledge, cloudflare: ai, groq: null });
   await ask(s, 'উনি কোথায় কোথায় কাজ করেছেন, একটু বলবেন?');
@@ -619,7 +619,7 @@ test('a question can name him by first name, last name or both, in Bengali, Bang
   }
 });
 
-test('step 6 questions that wrongly got "ask him himself" now find the facts', () => {
+test('questions with Bengali or Banglish words outside the first word list find the facts', () => {
   const index = buildIndex(knowledge);
   const cases: [string, string][] = [
     ['VRGP প্রজেক্ট কী কী পুরস্কার পেয়েছে?', 'project-vrgp'],

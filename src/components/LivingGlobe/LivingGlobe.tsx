@@ -479,12 +479,10 @@ export function LivingGlobe() {
     setActiveTab(id);
   };
 
-  // Reset view handler
   const handleResetView = useCallback(() => {
     globeRef.current?.resetView();
   }, []);
 
-  // Tab definitions
   const tabs: { id: GlobeTab; label: string }[] = [
     { id: 'living-globe', label: 'Living Globe' },
     { id: 'day-night', label: 'Day & Night' },
@@ -509,7 +507,6 @@ export function LivingGlobe() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Title */}
       <div>
         <h3 className="text-lg font-bold text-[var(--ink)]">The Living Globe</h3>
       </div>
@@ -620,7 +617,7 @@ export function LivingGlobe() {
             </div>
           )}
 
-          {/* Day & Night overlay — show day/night status only */}
+          {/* Day & Night: only the day or night status of each city */}
           {activeTab === 'day-night' && (
             <div className="hidden sm:block absolute left-3 top-3 z-10 max-w-[220px] rounded-xl bg-[var(--panel)] border border-[var(--line)] p-3 space-y-1.5">
               {CITIES.map((city) => {

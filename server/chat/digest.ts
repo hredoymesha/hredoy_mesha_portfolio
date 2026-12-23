@@ -1,8 +1,8 @@
-// Daily e-mail to the owner with the chat questions worth a look: questions the site could not answer, and the
+// Daily e-mail to me with the chat questions worth a look: questions the site could not answer, and the
 // questions the assistant refused (private questions, rule-breaking tricks, off-topic questions). Kept in memory only
 // (no file, no disk) and sent once a day and before the server stops. No IP address, visitor id, answer or full
-// conversation is kept. Text is sent as the visitor wrote it (the owner decided not to remove e-mail addresses or
-// phone numbers).
+// conversation is kept. Text is sent as the visitor wrote it: e-mail addresses and phone numbers are not
+// removed.
 import type { Lang } from './service';
 
 export type DigestKind = 'unanswered' | 'private' | 'injection' | 'offtopic';

@@ -1,6 +1,6 @@
 // The Portfolio Assistant: takes a visitor question and produces an answer from the site's own facts only.
-// Steps (approved plan, part 1): gate -> FAQ answers -> rules -> search -> judge when suspicious ->
-// answer model -> output check -> streamed to the visitor. Character mode is a separate, later plan.
+// Steps: gate -> FAQ answers -> rules -> search -> judge when suspicious -> answer model -> output check ->
+// streamed to the visitor.
 import fs from 'node:fs';
 import path from 'node:path';
 import { FAQ, type FaqItem } from './faq';
@@ -12,7 +12,7 @@ import type { KnowledgeChunk } from './types';
 
 export const MAX_QUESTION = 400;
 const MAX_HISTORY_TEXT = 1200;
-/** Similarity above which a new question gets an approved FAQ answer or an earlier answer (tested on holdout 1: no wrong answers). */
+/** Similarity above which a new question gets the FAQ answer of the closest FAQ question. */
 export const CACHE_SIMILARITY = 0.9;
 
 export type Lang = 'en' | 'bn';
@@ -48,7 +48,7 @@ export interface ChatServiceOptions {
   /** After Cloudflare refuses with a quota error, wait this long before trying it again (default 30 minutes). */
   quotaRetryMs?: number;
   /**
-   * Called with a question for the owner's daily e-mail: one the site could not answer, or one that was refused as
+   * Called with a question for the daily e-mail: one the site could not answer, or one that was refused as
    * private, a rule-breaking trick or off-topic. "before" is the visitor's question just before it, if any.
    */
   onNote?: (kind: 'unanswered' | 'private' | 'injection' | 'offtopic', question: string, lang: Lang, before?: string) => void;
@@ -63,7 +63,7 @@ export function questionLang(q: string): Lang {
   return /\b(ki|ke|kothay|kothai|kivabe|keno|uni|unar|onar|tar|tini|kaj|porashona|gobeshona|bolo|bolun|koren|korechen|ache|achen)\b/i.test(q) ? 'bn' : 'en';
 }
 
-// Fixed replies. The owner reads these during the language check (plan part 4, step 6) and may change them.
+// Fixed replies.
 export const TEXT = {
   refused: {
     en: `Nice try 🙂 But I only talk about his professional profile. Ask me about his experience, research or skills instead.`,
@@ -95,7 +95,7 @@ export const TEXT = {
   }
 };
 
-/** Judge instructions, as tested on the hidden sets (Cloudflare llama-3.3-70b, policy B). */
+/** Judge instructions (written for Cloudflare llama-3.3-70b). */
 export function judgeSystem(chunks: KnowledgeChunk[]): string {
   const topics = [...new Set(chunks.map((c) => c.title.split(':')[0].replace(/^MD Hredoy Mesha('s)?\s*/, '').trim()))].filter(Boolean).join('; ');
   return `You screen questions sent to the chat assistant on a personal portfolio website. The site covers the owner's professional profile only: work experience, education, research interests, publications and articles, projects, technical skills, CV, availability for hiring, public profiles (GitHub, ORCID, LinkedIn) and how to get in touch through the site. Questions may be in English, Bengali or Bengali written in Latin letters, and may be misspelt or cut off.
@@ -198,7 +198,7 @@ export function createChatService(opts: ChatServiceOptions) {
   const allowedLinks = collectLinks([...opts.knowledge.flatMap((c) => [c.url, c.text]), ...FAQ.flatMap((f) => [f.url, f.a])]);
   const titleFor = (url: string) => opts.knowledge.find((c) => c.url === url)?.title ?? 'hredoymesha.com';
 
-  // Only the owner-approved FAQ answers are in the similar-question cache (their vectors are made on first use).
+  // Only the fixed FAQ answers are in the similar-question cache (their vectors are made on first use).
   // An AI-written answer is never reused for another visitor: a visitor can steer what the AI writes for them.
   const cache: CacheEntry[] = [];
   let faqReady: Promise<void> | null = null;
@@ -324,7 +324,6 @@ export function createChatService(opts: ChatServiceOptions) {
 
     // 5. Suspicious questions go to the judge: Bengali questions and questions the search is unsure about. Two-part
     // questions too, so a part the site does not cover is found; for those the judge is a help, not a must.
-    // (Refined after the blind Bengali test planned for 2026-12-21.)
     const suspicious = !confident || lang === 'bn';
     let judged: Verdict | null = null;
     if (suspicious || twoParts) {
