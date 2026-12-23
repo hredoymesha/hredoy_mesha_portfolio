@@ -745,6 +745,12 @@ try {
     R.ok((await other.locator(".chat-q").count()) === 0, "a new browser tab starts with an empty chat (the conversation stays in its own tab)");
     await ctx.close();
   }
+  const hintFits = (page) => page.evaluate(() => {
+    const i = document.querySelector("#chat-input"), cs = getComputedStyle(i), ps = getComputedStyle(i, "::placeholder");
+    const c = document.createElement("canvas").getContext("2d");
+    c.font = `${ps.fontWeight} ${ps.fontSize} ${ps.fontFamily}`;
+    return { room: Math.round(i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)), need: Math.round(c.measureText(i.placeholder).width) };
+  });
   for (const [w, h] of [[1280, 900], [390, 844], [320, 568]]) {
     const { ctx, page } = await open(b, base, { width: w, height: h, noWebGL: true });
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -758,6 +764,8 @@ try {
       await page.locator(".chat-launch").click();
       const full = await page.evaluate(() => { const r = document.querySelector(".chat-win").getBoundingClientRect(); return r.left === 0 && r.top === 0 && Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight; });
       R.ok(full, `${w}px: on phones the chat window covers the whole screen`);
+      const hint = await hintFits(page);
+      R.ok(hint.need <= hint.room, `${w}px: the hint text in the question box is not cut (${hint.need} of ${hint.room}px)`);
       await page.goBack();
       await page.waitForTimeout(300);
       R.ok((await page.locator(".chat-win").count()) === 0 && new URL(page.url()).pathname === "/", `${w}px: the phone's Back button hides the chat and stays on the page`);
@@ -770,6 +778,14 @@ try {
       const went = await page.evaluate(() => ({ hash: location.hash, top: Math.round(document.getElementById("experience").getBoundingClientRect().top), open: !!document.querySelector(".chat-win") }));
       R.ok(went.hash === "#experience" && Math.abs(went.top) < 120 && !went.open, `${w}px: a Source button closes the chat and goes to that part of the page (${JSON.stringify(went)})`);
     }
+    await ctx.close();
+  }
+  {
+    // A folded phone is only 280px wide.
+    const { ctx, page } = await open(b, base, { width: 280, height: 653, noWebGL: true });
+    await page.locator(".chat-launch").click();
+    const hint = await hintFits(page);
+    R.ok(hint.need <= hint.room, `280px: the hint text in the question box is not cut (${hint.need} of ${hint.room}px)`);
     await ctx.close();
   }
 

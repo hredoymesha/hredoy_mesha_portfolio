@@ -1050,6 +1050,14 @@ aside.print-hide div.flex.items-center.gap-2 > div { min-width: 0; overflow-wrap
   .chat-form { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   html.chat-open, html.chat-open body { overflow: hidden; }
 }
+/* Very narrow phones (a folded phone is 280px wide): a little more room, and a smaller hint text, so the hint is not cut. */
+@media (max-width: 343px) {
+  .chat-form { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .chat-input::placeholder { font-size: 13px; }
+}
+@media (max-width: 319px) {
+  .chat-input::placeholder { font-size: 12px; }
+}
 /* Touch screens: the small chips and source links get an invisible 44px tap area (same idea as the rest of the site). */
 @media screen and (pointer: coarse) {
   .chat-input { font-size: 16px; } /* under 16px, iPhones and iPads zoom the page in when the field is tapped */

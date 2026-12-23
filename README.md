@@ -11,9 +11,9 @@ Live at https://hredoymesha.com
 - A globe that shows day and night for the current time.
 - CiteCraft, a citation and bibliography tool that runs against a small Python service.
 - A chat assistant ("Ask AI about my work"). It answers in English or Bengali, and only from the text of this site. My server sends the question to Cloudflare Workers AI, with Groq as a backup. Without the keys it gives only a fixed set of answers.
-- A contact form. Every message is saved with the visitor's IP address, and it is e-mailed to me when mail is set up.
+- A contact form, for messages with or without a name.
 - CV buttons that open private Google Drive files. People without access ask for it through Google. No CV is stored in this repository.
-- A "Request a CV by form" box in the top card (the CV buttons themselves are in the footer). It sends a normal message through the contact form, so it is saved and e-mailed like any other message.
+- A "Request a CV by form" box in the top card (the CV buttons themselves are in the footer). It sends a normal message through the contact form.
 - A case-study page for each Selected Work item, at `/work/<name>`. The text is in `src/data/caseStudies.ts`. To add or rename a page, update the list of addresses in `server/app.ts` and the title and description in `server/pageMeta.ts` too (a test checks that they match). The server writes that title and description into the page it sends, so shared links and crawlers see them without running JavaScript. After a change in `src/data`, run `npm run kb:build` so the chat assistant has the new text. If the chat test then names a FAQ topic, re-read that answer in `server/chat/faq.ts` and run `npm run faq:stamp`.
 - A "page not found" screen. Any address other than the home page and the case-study pages answers with status 404.
 
@@ -40,13 +40,9 @@ Edit `.env` before you try the contact form, see below. The chat assistant needs
 
 ## The contact form
 
-Each message is added to `logs/contact_submissions.jsonl` with the name, e-mail, subject, message, IP address, browser and time. That folder is not committed. If mail settings exist, the message is also e-mailed, and the e-mail shows the same details including the IP address. The visitor only sees "delivered" after the mail server has accepted the message. Otherwise they are told it was saved but could not be e-mailed.
-
-Anonymous messages hide the name and e-mail but not the IP address.
-
 Mail settings go in `.env` (see `env.example`). With Gmail you need an app password: Google Account, Security, 2-step verification, App passwords. Never commit `.env`.
 
-Other protections: a hidden spam-trap field, a limit per IP address and an overall limit, a check that the request comes from the site itself (`ALLOWED_ORIGINS`), size limits, and escaping of everything a visitor types before it goes into the e-mail.
+The visitor only sees "delivered" after the mail server has accepted the message. Protections: a hidden spam-trap field, a limit per visitor and an overall limit, a check that the request comes from the site itself (`ALLOWED_ORIGINS`), size limits, and escaping of everything a visitor types.
 
 When the site runs on your own computer, the form also shows the reason when an e-mail fails. That text is never shown on the public site.
 

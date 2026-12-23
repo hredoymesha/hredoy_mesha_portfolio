@@ -7,7 +7,7 @@ import { FAQ, type FaqItem } from './faq';
 import { DailyBudget, DailyCounter, neuronsFor, VisitorLimits } from './limits';
 import { collectLinks, PUBLIC_EMAIL, sanitize, StreamSanitizer } from './output';
 import { QuotaError, type AiBackend, type ChatMessage, type Usage, type Verdict } from './providers';
-import { buildIndex, classifyQuery, hasTwoParts, isConfident, isGeneralPublications, isSecretRequest, mentionsHim, mentionsOtherSubject, search, type SearchHit } from './retrieve';
+import { buildIndex, classifyQuery, hasTwoParts, isConfident, isGeneralPublications, isSecretRequest, mentionsHim, mentionsOtherSubject, search, smallTalk, withoutGreeting, type SearchHit } from './retrieve';
 import type { KnowledgeChunk } from './types';
 
 export const MAX_QUESTION = 400;
@@ -88,6 +88,30 @@ export const TEXT = {
   day: {
     en: `My brain is full for today 😴 Let me sleep on it, and come back tomorrow. The contact form is always awake.`,
     bn: `আজকের মতো মাথা ভর্তি 😴 একটু ঘুমিয়ে নিই, কাল আবার আসুন। contact form কিন্তু সবসময় জেগে থাকে।`
+  },
+  hello: {
+    en: `Hello! 🙂 I'm the Portfolio Assistant on this site. Ask me about his experience, research, publications, projects or skills.`,
+    bn: `হ্যালো! 🙂 আমি এই সাইটের Portfolio Assistant। ওনার অভিজ্ঞতা, গবেষণা, প্রকাশনা, প্রজেক্ট বা দক্ষতা নিয়ে প্রশ্ন করতে পারেন।`
+  },
+  salam: {
+    en: `Wa alaikum assalam! 🙂 I'm the Portfolio Assistant on this site. Ask me about his experience, research, publications, projects or skills.`,
+    bn: `ওয়ালাইকুম আসসালাম! 🙂 আমি এই সাইটের Portfolio Assistant। ওনার অভিজ্ঞতা, গবেষণা, প্রকাশনা, প্রজেক্ট বা দক্ষতা নিয়ে প্রশ্ন করতে পারেন।`
+  },
+  howAreYou: {
+    en: `I'm doing well, thanks for asking 🙂 I'm the Portfolio Assistant on this site. Ask me about his experience, research, publications, projects or skills.`,
+    bn: `ভালো আছি, জিজ্ঞেস করার জন্য ধন্যবাদ 🙂 আমি এই সাইটের Portfolio Assistant। ওনার অভিজ্ঞতা, গবেষণা, প্রকাশনা, প্রজেক্ট বা দক্ষতা নিয়ে প্রশ্ন করতে পারেন।`
+  },
+  thanks: {
+    en: `You're welcome 🙂 Ask me anything else about his work.`,
+    bn: `আপনাকেও ধন্যবাদ 🙂 ওনার কাজ নিয়ে আর কিছু জানতে চাইলে জিজ্ঞেস করুন।`
+  },
+  bye: {
+    en: `Goodbye, and thanks for visiting 🙂 You can also reach him through the contact form.`,
+    bn: `ভালো থাকবেন, সাইটে আসার জন্য ধন্যবাদ 🙂 চাইলে contact form-এ ওনাকে লিখতে পারেন।`
+  },
+  about: {
+    en: `I'm the Portfolio Assistant, an AI that answers only from the text of this site. I can tell you about his experience, research, publications, projects and skills, and how to contact him. I can make mistakes, so check the source links.`,
+    bn: `আমি Portfolio Assistant, একটা AI, যে শুধু এই সাইটের লেখা থেকে উত্তর দেয়। ওনার অভিজ্ঞতা, গবেষণা, প্রকাশনা, প্রজেক্ট, দক্ষতা আর যোগাযোগের উপায় নিয়ে বলতে পারি। আমার ভুল হতে পারে, তাই সূত্রের লিংকগুলো মিলিয়ে দেখুন।`
   },
   resting: {
     en: `The AI part of this assistant is resting for now. Please try the questions below or come back later. You can also use the contact form.`,
@@ -254,6 +278,15 @@ export function createChatService(opts: ChatServiceOptions) {
       emit({ type: 'done' });
     };
 
+    // Small talk (a greeting, thanks, goodbye, "who are you?") gets a fixed friendly reply and no AI call.
+    const talk = smallTalk(question);
+    if (talk) {
+      const l: Lang = talk.bn ? 'bn' : 'en';
+      emit({ type: 'meta', lang: l, sources: [] });
+      emit({ type: 'delta', text: TEXT[talk.kind][l] });
+      return emit({ type: 'done' });
+    }
+
     // 2. Approved FAQ answers. Same question in the same words needs no AI at all.
     const exact = exactFaq(question, lang);
     if (exact) return reply(exact.a, [{ title: titleFor(exact.url), url: exact.url }]);
@@ -271,7 +304,7 @@ export function createChatService(opts: ChatServiceOptions) {
     // 3. Rules, before any earlier answer is reused: tricks get a polite refusal. A private question about him gets
     // "ask him directly", except very secret details (bank, ID documents, passwords) and questions about someone else.
     // In a two-part question the private part gets that line under the answer to the other part.
-    const twoParts = hasTwoParts(question);
+    const twoParts = hasTwoParts(withoutGreeting(question));
     const askHim = mentionsHim(question) && !isSecretRequest(question);
     let privatePart = false;
     const kind = classifyQuery(question);

@@ -9,7 +9,7 @@ services:
     restart: unless-stopped
     env_file: ../.env
     volumes:
-      - app_logs:/app/logs      # contact messages (with IP addresses) are kept here between restarts
+      - app_logs:/app/logs      # log files are kept here between restarts
     expose:
       - "7860"
 
