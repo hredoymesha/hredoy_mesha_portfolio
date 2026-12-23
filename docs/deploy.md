@@ -49,13 +49,13 @@ docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
 ## Good to know
 
 - Only Caddy listens on the internet (ports 80 and 443). The site container has no public port.
-- Contact messages, with IP addresses, are kept in a Docker volume named `app_logs`, so they survive updates. To read them: `docker compose -f deploy/docker-compose.yml exec app cat logs/contact_submissions.jsonl`.
+- The server's log files are kept in a Docker volume named `app_logs`, so they survive updates.
 - The certificate is stored in the `caddy_data` volume. Do not delete that volume.
-- If you later switch on Cloudflare's orange-cloud proxy, set `TRUST_PROXY_HOPS=2`. Otherwise every message would be logged with a Cloudflare address instead of the visitor's.
+- If you later switch on Cloudflare's orange-cloud proxy, set `TRUST_PROXY_HOPS=2`. Otherwise the per-visitor limits do not work properly.
 - Never commit `.env`. It holds the mail password.
 
 ## Other hosts
 
-Any service that runs a Docker image works if it lets the container send mail on port 587 and passes `PORT` and the environment variables through. Some hosts block outgoing SMTP, in which case messages are still saved but not e-mailed. Check that before paying for a plan.
+Any service that runs a Docker image works if it lets the container send mail on port 587 and passes `PORT` and the environment variables through. Some hosts block outgoing SMTP, in which case messages cannot be e-mailed. Check that before paying for a plan.
 
 For a quick look at the production build on your own computer: `npm run build`, then `npm start`.

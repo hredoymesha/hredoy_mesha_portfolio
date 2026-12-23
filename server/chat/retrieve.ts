@@ -890,3 +890,39 @@ export function classifyQuery(query: string): QueryKind {
   if (PRIVATE.test(q) || PRIVATE.test(fixed)) return 'private';
   return 'normal';
 }
+
+// Small talk. A message that is nothing but a greeting, thanks, goodbye or "who are you?" gets a fixed friendly reply
+// and no AI call. Anything more ("hi, what is his salary?") is not small talk and takes the normal path.
+export type SmallTalk = 'hello' | 'salam' | 'howAreYou' | 'thanks' | 'bye' | 'about';
+const TALK_TO = '(?: (?:there|bot|assistant|portfolio assistant|ai|friend|bro|bhai|vai|sir|madam|mate|everyone))?';
+const SALAM = 'assalamu ?alaikum|assalamualaikum|as salamu alaikum|salamu alaikum|salam alaikum|salam|salaam|আসসালামু আলাইকুম|আসসালামুআলাইকুম|সালামু আলাইকুম|সালাম';
+const HELLO = 'hi+|hello+|hey+|hiya|heya|howdy|greetings|good (?:morning|afternoon|evening|day)|namaste|namaskar|nomoshkar|adab|হাই|হ্যালো|হেলো|হেই|নমস্কার|আদাব|শুভ (?:সকাল|দুপুর|বিকাল|বিকেল|সন্ধ্যা)|shuvo (?:sokal|shokal|dupur|bikal|bikel|shondha|sondha)';
+const HOW = 'how are (?:you|u)(?: doing)?(?: today)?|how r u|how do you do|how is it going|hows it going|how are things|whats up|what is up|wassup|sup|কেমন (?:আছেন|আছো|আছ|আছিস)|কী খবর|কি খবর|কী অবস্থা|কি অবস্থা|ভালো আছেন|ভাল আছেন|ভালো আছো|kemon (?:acho|achen|aso|asen|achho)|ki khobor|ki obostha|ki obosta|(?:valo|bhalo) (?:acho|achen|aso|asen)';
+const THANKS = '(?:(?:ok|okay|oh|great|nice|cool|good|perfect|awesome) )?(?:thanks|thank you|thank u|thx|ty|tysm|thanks a lot|thank you so much|thank you very much|many thanks|thanks so much|cheers|ধন্যবাদ|অনেক ধন্যবাদ|অসংখ্য ধন্যবাদ|থ্যাংকস|থ্যাঙ্কস|থ্যাংক ইউ|শুকরিয়া|dhonnobad|dhonnobaad|onek dhonnobad|shukriya)(?: for (?:the|your) (?:help|info|information|answer|answers|time))?';
+const BYE = 'bye|bye bye|goodbye|good bye|see you|see ya|see you later|take care|good night|tata|বিদায়|আল্লাহ হাফেজ|খোদা হাফেজ|শুভ রাত্রি|ভালো থাকবেন|ভালো থেকো|allah hafez|allah hafiz|khoda hafez|khuda hafez|(?:valo|bhalo) thakben|shuvo ratri';
+const ABOUT = 'who are (?:you|u)|what are you|what is this|what can you do|what do you do|how can you help(?: me)?|can you help(?: me)?|help|are you (?:an? )?(?:ai|bot|robot|chatbot|human|real|person|real person|machine)|তুমি কে|আপনি কে|আপনি কী করতে পারেন|আপনি কি করতে পারেন|তুমি কী করতে পারো|তুমি কি করতে পারো|কী করতে পারো|কি করতে পারো|(?:তুমি|আপনি) কি (?:এআই|রোবট|মানুষ|বট)|tumi ke|apni ke|tumi ki korte paro|apni ki korte paren|ki korte paro';
+const GREETING_RE = new RegExp(`^(?:(?:(${SALAM})|(${HELLO}))${TALK_TO}(?: (${HOW}))?|(${HOW}))${TALK_TO}$`);
+const THANKS_RE = new RegExp(`^(?:${THANKS})${TALK_TO}$`);
+const BYE_RE = new RegExp(`^(?:(?:ok|okay) )?(?:${BYE})${TALK_TO}$`);
+const ABOUT_RE = new RegExp(`^(?:(?:${SALAM}|${HELLO})${TALK_TO} )?(?:${ABOUT})$`);
+const BANGLISH_TALK = /\b(?:kemon|khobor|obosth?a|valo|bhalo|dhonnoba+d|shuvo|thakben|tumi|apni|paro|paren)\b/;
+
+const LEADING_GREETING = new RegExp(`^\\s*(?:${SALAM}|${HELLO})${TALK_TO}[\\s,.!:;-]+(?=\\S)`, 'i');
+
+/** The question without a greeting in front ("hi, where did he work?" -> "where did he work?"), so the greeting does not count as a second part. */
+export function withoutGreeting(question: string): string {
+  return question.replace(LEADING_GREETING, '');
+}
+
+/** The kind of small talk a message is, and whether to reply in Bengali; null when it is anything more than small talk. */
+export function smallTalk(question: string): { kind: SmallTalk; bn: boolean } | null {
+  const s = normalize(question).replace(/['’]/g, '').replace(/[^a-z0-9\u0980-\u09ff]+/g, ' ').trim();
+  if (!s || s.length > 60) return null;
+  const bn = /[\u0980-\u09ff]/.test(s) || BANGLISH_TALK.test(s);
+  if (THANKS_RE.test(s)) return { kind: 'thanks', bn };
+  if (BYE_RE.test(s)) return { kind: 'bye', bn };
+  if (ABOUT_RE.test(s)) return { kind: 'about', bn };
+  const m = GREETING_RE.exec(s);
+  if (!m) return null;
+  return { kind: m[1] ? 'salam' : m[3] || m[4] ? 'howAreYou' : 'hello', bn };
+}
