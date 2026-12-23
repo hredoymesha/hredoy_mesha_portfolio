@@ -34,7 +34,18 @@
       "@context": "https://schema.org",
       "@graph": [
         {
+          "@type": "WebSite",
+          "@id": "https://hredoymesha.com/#website",
+          "url": "https://hredoymesha.com/",
+          "name": "MD Hredoy Mesha",
+          "inLanguage": "en",
+          "publisher": {
+            "@id": "https://hredoymesha.com/#person"
+          }
+        },
+        {
           "@type": "Person",
+          "@id": "https://hredoymesha.com/#person",
           "name": "MD Hredoy Mesha",
           "alternateName": "Hredoy Mesha",
           "url": "https://hredoymesha.com/",
@@ -42,15 +53,42 @@
           "description": "Data and IT professional and independent researcher based between Helsinki and Dhaka. Analytics, KPI reporting and research on public security and the governance of AI.",
           "email": "mailto:md.hredoy.mesha@gmail.com",
           "address": [
-            { "@type": "PostalAddress", "addressLocality": "Helsinki", "addressCountry": "FI" },
-            { "@type": "PostalAddress", "addressLocality": "Dhaka", "addressCountry": "BD" }
+            {
+              "@type": "PostalAddress",
+              "addressLocality": "Helsinki",
+              "addressCountry": "FI"
+            },
+            {
+              "@type": "PostalAddress",
+              "addressLocality": "Dhaka",
+              "addressCountry": "BD"
+            }
           ],
           "alumniOf": [
-            { "@type": "CollegeOrUniversity", "name": "Åbo Akademi University" },
-            { "@type": "CollegeOrUniversity", "name": "Vytautas Magnus University" }
+            {
+              "@type": "CollegeOrUniversity",
+              "name": "Åbo Akademi University"
+            },
+            {
+              "@type": "CollegeOrUniversity",
+              "name": "Vytautas Magnus University"
+            }
           ],
-          "knowsAbout": ["Data analysis", "KPI reporting", "Power BI", "Python", "IT support", "AI governance", "Public security research", "Scoping reviews"],
-          "knowsLanguage": ["bn", "en", "fi"],
+          "knowsAbout": [
+            "Data analysis",
+            "KPI reporting",
+            "Power BI",
+            "Python",
+            "IT support",
+            "AI governance",
+            "Public security research",
+            "Scoping reviews"
+          ],
+          "knowsLanguage": [
+            "bn",
+            "en",
+            "fi"
+          ],
           "sameAs": [
             "https://www.linkedin.com/in/meshahredoy/",
             "https://github.com/hredoymesha",
@@ -59,19 +97,72 @@
         },
         {
           "@type": "ScholarlyArticle",
-          "headline": "Crime and Public Security in Bangladesh, September 2024 – June 2026",
-          "author": { "@type": "Person", "name": "MD Hredoy Mesha" },
+          "@id": "https://doi.org/10.69814/wp/2026121",
+          "headline": "Crime and Public Security in Bangladesh: September 2024–June 2026",
+          "description": "GDN Working Paper No. 121.",
+          "author": {
+            "@id": "https://hredoymesha.com/#person"
+          },
           "datePublished": "2026",
-          "identifier": "https://doi.org/10.69814/wp/2026121",
+          "inLanguage": "en",
+          "identifier": {
+            "@type": "PropertyValue",
+            "propertyID": "doi",
+            "value": "10.69814/wp/2026121"
+          },
+          "sameAs": "https://doi.org/10.69814/wp/2026121",
           "url": "https://www.gdn.int/knowledge-hub/working-papers/crime-and-public-security-in-bangladesh-september-2024-june-2026"
         },
         {
-          "@type": "ScholarlyArticle",
+          "@type": "Report",
+          "@id": "https://doi.org/10.5281/zenodo.21420949",
           "headline": "Deteriorating Public Security and Law and Order in Bangladesh",
-          "author": { "@type": "Person", "name": "MD Hredoy Mesha" },
+          "author": {
+            "@id": "https://hredoymesha.com/#person"
+          },
           "datePublished": "2026",
-          "identifier": "https://doi.org/10.5281/zenodo.21420949",
+          "inLanguage": "en",
+          "identifier": {
+            "@type": "PropertyValue",
+            "propertyID": "doi",
+            "value": "10.5281/zenodo.21420949"
+          },
+          "sameAs": "https://doi.org/10.5281/zenodo.21420949",
           "url": "https://zenodo.org/records/22839812"
+        },
+        {
+          "@type": "ScholarlyArticle",
+          "@id": "https://doi.org/10.5281/zenodo.21746471",
+          "headline": "মৃত্যুর মুহূর্তের উপলব্ধি — বাংলাদেশের ধর্মীয় ও সামাজিক প্রেক্ষাপটে একটি গুণগত বিশ্লেষণ",
+          "alternativeHeadline": "Perceptions at the Moment of Death: A Qualitative Analysis",
+          "author": {
+            "@id": "https://hredoymesha.com/#person"
+          },
+          "datePublished": "2026",
+          "inLanguage": "bn",
+          "creativeWorkStatus": "Preprint",
+          "identifier": {
+            "@type": "PropertyValue",
+            "propertyID": "doi",
+            "value": "10.5281/zenodo.21746471"
+          },
+          "sameAs": "https://doi.org/10.5281/zenodo.21746471",
+          "url": "https://zenodo.org/records/21746471"
+        },
+        {
+          "@type": "Article",
+          "headline": "Dhaka knows exactly who is extorting it",
+          "genre": "Opinion",
+          "author": {
+            "@id": "https://hredoymesha.com/#person"
+          },
+          "datePublished": "2026",
+          "inLanguage": "en",
+          "isPartOf": {
+            "@type": "Periodical",
+            "name": "Dhaka Opinion Magazine"
+          },
+          "url": "https://dhakaopinionmagazine.com/2026/09/02/dhaka-knows-exactly-who-is-extorting-it/"
         }
       ]
     }

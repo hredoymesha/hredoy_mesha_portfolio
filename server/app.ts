@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import fs from 'fs';
 import path from 'path';
 import { caseStudyHead, notFoundHead } from './pageMeta';
+import type { ChatEvent } from './chat/service';
 
 /** Addresses of the case-study pages (one per Selected Work item). Keep in step with src/data/caseStudies.ts; tests/server.test.ts checks that. */
 export const CASE_STUDY_PATHS = ['/work/devforge', '/work/retail-operations-dashboard', '/work/fundraising-kpi-analysis', '/work/erp-bd'];
@@ -55,6 +56,10 @@ export interface AppOptions {
   citecraftPort: number | null;
   /** Clock, replaceable in tests. */
   now?: () => number;
+  /** The Portfolio Assistant (POST /api/chat), or null when it is switched off. */
+  chat?: {
+    handle(visitor: string, question: unknown, history: unknown, emit: (e: ChatEvent) => void, signal?: AbortSignal, previous?: unknown): Promise<void>;
+  } | null;
 }
 
 export const CONTENT_SECURITY_POLICY = [
@@ -395,6 +400,33 @@ export function createApp(opts: AppOptions) {
       console.error('CiteCraft local API is unavailable:', (error as { cause?: { code?: string } }).cause?.code ?? String(error));
       res.status(503).json({ detail: 'CiteCraft backend is unavailable right now. Please try again later.' });
     }
+  });
+
+  // Portfolio Assistant chat. Answers stream back as server-sent events (one JSON event per "data:" line).
+  app.use('/api/chat', express.json({ limit: '16kb' })); // two earlier Bengali answers plus the question fit
+  app.post('/api/chat', async (req: Request, res: Response) => {
+    if (!opts.chat) return res.status(503).json({ error: 'The assistant is not available.' });
+    if (!sameOriginAllowed(req)) return res.status(403).json({ error: 'This request was not accepted.' });
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const question = typeof body.question === 'string' ? body.question.trim() : '';
+    if (!question) return res.status(400).json({ error: 'Please write a question.' });
+    if (question.length > 400) return res.status(400).json({ error: 'Please keep the question under 400 characters.' });
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders();
+    const stop = new AbortController();
+    res.on('close', () => stop.abort());
+    try {
+      await opts.chat.handle(req.ip || req.socket.remoteAddress || 'unknown', question, body.history, (e) => {
+        if (!res.writableEnded) res.write(`data: ${JSON.stringify(e)}\n\n`);
+      }, stop.signal, body.previous);
+    } catch (err) {
+      console.error('[chat] failed:', (err as Error).message);
+      if (!res.writableEnded) res.write(`data: ${JSON.stringify({ type: 'notice', kind: 'resting', text: 'Something went wrong. Please try again later.' })}\n\ndata: {"type":"done"}\n\n`);
+    }
+    res.end();
   });
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));

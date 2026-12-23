@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ChatWidget } from './ChatWidget';
 
 /** Shown for any address other than the home page. The server also answers these addresses with status 404. */
 export function NotFound() {
@@ -19,6 +20,7 @@ export function NotFound() {
       <h1>This page does not exist</h1>
       <p className="not-found-text">The address may be mistyped, or the page may have moved. The portfolio, research and contact form are all on the home page.</p>
       <a className="not-found-link" href="/">Go to the home page</a>
+      <ChatWidget />
     </main>
   );
 }

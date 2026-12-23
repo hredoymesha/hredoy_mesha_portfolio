@@ -167,7 +167,6 @@ export interface SiteData {
     activities: Activity[];
     project: ProjectData;
   };
-  certifications: CertificationItem[];
   certificationGroups?: CertificationGroup[];
   contact: {
     quickTopics?: Array<{
@@ -442,7 +441,7 @@ export const siteData: SiteData = {
       tag: "Business platform · In development",
       title: "ERP BD",
       caseStudy: "erp-bd",
-      desc: "Business-management software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Security, catalog, purchasing, per-piece stock with barcodes, branch transfers and a website builder are built and tested. An app builder is in development; sales, accounting and the rest are planned.",
+      desc: "Business-management software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Security, catalog, purchasing, per-piece stock with barcodes, branch transfers and a website builder are built and tested. An app builder is in development. Next is an AI assistant that does the work in any part of the dashboard from a simple written request.",
       img: "/assets/work-erp-v2.svg",
       imgAlt: "Module map of ERP BD: security and roles, catalog, inventory, purchasing and the website builder are built and tested; an app builder is in development; orders, point of sale, accounting, production, payroll, customers, automation, an API and mobile app, and multi-tenant hosting are planned.",
       link: "",
@@ -546,6 +545,14 @@ export const siteData: SiteData = {
     {
       title: "Web development",
       items: [{ name: "HTML" }, { name: "CSS" }, { name: "JavaScript" }, { name: "Git & GitHub" }, { name: "Chrome extensions (Manifest V3)" }]
+    },
+    {
+      title: "Languages",
+      items: [
+        { name: "Bengali", level: "Native" },
+        { name: "English", level: "Fluent" },
+        { name: "Finnish", level: "Basic" }
+      ]
     }
   ],
 
@@ -650,18 +657,6 @@ export const siteData: SiteData = {
         }
       ]
     }
-  ],
-
-  certifications: [
-    { name: "Python for Data Science", year: "2023" },
-    { name: "Python Data Analysis", year: "2023" },
-    { name: "Data Science with Python", year: "2024" },
-    { name: "Python Essential", year: "2022" },
-    { name: "Microsoft Excel", year: "2022" },
-    { name: "Outlook Essential", year: "2021" },
-    { name: "Project Management", year: "2023" },
-    { name: "Web Development", year: "2017" },
-    { name: "FRC Emergency First Aid", year: "2023" }
   ],
 
   contact: {

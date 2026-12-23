@@ -24,6 +24,7 @@ import { CiteCraftPanel } from './components/CiteCraftPanel';
 import { SkipLink, SkipTarget } from './components/SkipLink';
 import { WorkStatus, hoursAhead } from './components/WorkStatus';
 import { CvRequestForm } from './components/CvRequestForm';
+import { ChatWidget } from './components/ChatWidget';
 import { rememberScroll } from './components/scrollMemory';
 import { buildVCard } from './components/vcard';
 /** "UTC+3" style label for a time zone, correct in summer and winter. */
@@ -550,7 +551,7 @@ export default function App() {
               </div>
 
               {/* Live Info Card */}
-              <aside className="print-hide border border-[var(--line)] rounded-2xl bg-[var(--panel)] px-5 py-4 shadow-sm">
+              <aside role="none" className="print-hide border border-[var(--line)] rounded-2xl bg-[var(--panel)] px-5 py-4 shadow-sm">
                 {/* Clocks */}
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-4 pb-3 border-b border-[var(--line)]">
                   <div className="min-w-0 text-center [container-type:inline-size]">
@@ -625,6 +626,7 @@ export default function App() {
         {/* PILLARS BAND */}
         <section className="border-y border-[var(--line)] bg-[var(--panel)] py-8">
           <div className="wrap">
+            <h2 className="sr-only">Focus areas</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-5">
               {siteData.pillars.map((pillar) => (
                 <div key={pillar.title} className="pillar-card flex flex-col">
@@ -715,7 +717,7 @@ export default function App() {
                             </span>
                           ) : (
                             <span className="text-xs font-[var(--ui)] text-[var(--faint)] not-italic">
-                              Manuscript / Article
+                              {pub.link ? 'Published online' : 'Manuscript'}
                             </span>
                           )}
                         </div>
@@ -960,7 +962,7 @@ export default function App() {
               <h2 className="text-3xl md:text-4xl font-bold">Capabilities</h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-5 gap-y-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-5 gap-y-6 lg:gap-y-8">
               {siteData.skills.map((cat) => (
                 <div key={cat.title} className="skill-col flex flex-col min-w-0">
                   <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--accent)] mb-4 font-[var(--ui)]">
@@ -1162,19 +1164,7 @@ export default function App() {
                     </div>
                   ))}
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1">
-                  {siteData.certifications.map((cert) => (
-                    <div
-                      key={cert.name}
-                      className="flex items-center justify-between py-2.5 border-b border-[var(--line)] text-sm font-[var(--ui)]"
-                    >
-                      <span className="text-[var(--ink)] font-medium">{cert.name}</span>
-                      <span className="text-xs text-[var(--faint)]">{cert.year}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              ) : null}
             </div>
           </div>
         </section>
@@ -1216,7 +1206,7 @@ export default function App() {
               {/* Right Column (5 cols): LinkedIn Card, Dual Clocks & Direct Delivery, Quick Topics */}
               <div className="lg:col-span-5 flex flex-col gap-5 mt-8 lg:mt-32">
                 {/* LinkedIn card */}
-                <aside className="print-hide border border-[var(--line-strong)] rounded-2xl bg-[var(--panel)] p-5 sm:p-6 shadow-sm">
+                <aside role="none" className="print-hide border border-[var(--line-strong)] rounded-2xl bg-[var(--panel)] p-5 sm:p-6 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-[var(--line)]">
                     <div className="flex items-center gap-2">
                       <span className="li-icon w-8 h-8 rounded-lg flex items-center justify-center font-bold text-base">
@@ -1249,7 +1239,7 @@ export default function App() {
                 </aside>
 
                 {/* Working time zones and direct delivery */}
-                <aside className="print-hide border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-5 shadow-sm">
+                <aside role="none" className="print-hide border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-5 shadow-sm">
                   <span className="block text-xs uppercase tracking-widest font-semibold text-[var(--faint)] mb-4 font-[var(--ui)]">
                     Dual Working Timezones
                   </span>
@@ -1305,7 +1295,7 @@ export default function App() {
                 </aside>
 
                 {/* Conversation Topics & Location Bases Card */}
-                <aside className="print-hide border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-5 shadow-sm font-[var(--ui)]">
+                <aside role="none" className="print-hide border border-[var(--line)] rounded-2xl bg-[var(--panel)] p-5 shadow-sm font-[var(--ui)]">
                   <span className="block break-words text-xs uppercase tracking-widest font-semibold text-[var(--faint)] mb-3">
                     Start a conversation about
                   </span>
@@ -1347,8 +1337,8 @@ export default function App() {
       </main>
 
       {/* FOOTER */}
-      {/* Extra space at the bottom so the round "Back to top" button never covers a footer link */}
-      <footer className="border-t border-[var(--line)] pt-8 pb-24 font-[var(--ui)] text-xs text-[var(--faint)]">
+      {/* Extra space at the bottom so the "Back to top" button and the chat button never cover a footer link */}
+      <footer className="border-t border-[var(--line)] pt-8 pb-36 font-[var(--ui)] text-xs text-[var(--faint)]">
         {/* One row on wide screens: copyright | CV buttons | profile links. On narrower screens they stack, centred,
             in the same order. CV buttons open a private Google Drive file (visitors request access); no CV file is
             stored in this project. */}
@@ -1444,6 +1434,9 @@ export default function App() {
           <ArrowUp className="w-[min(1.25rem,20px)] h-[min(1.25rem,20px)]" />
         </button>
       )}
+
+      {/* Portfolio Assistant chat box: sits above the "Back to top" button when that is shown */}
+      <ChatWidget raised={showToTop} />
 
       {/* Toast popup */}
       {toastMessage && (
