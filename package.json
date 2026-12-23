@@ -15,6 +15,9 @@
     "lint": "tsc --noEmit",
     "test:unit": "tsx --test src/components/LivingGlobe/astronomy/sunPosition.test.ts",
     "test:server": "tsx --test tests/server.test.ts",
+    "test:chat": "tsx --test tests/chat.test.ts tests/chat-service.test.ts",
+    "kb:build": "tsx scripts/build-knowledge.ts",
+    "faq:stamp": "tsx scripts/faq-stamp.ts",
     "doctor": "tsx scripts/doctor.ts",
     "test:scan": "node tests/scan.mjs",
     "test:e2e": "node tests/e2e/site.mjs",
@@ -22,7 +25,7 @@
     "matrix:write": "node tests/e2e/matrix.mjs --write",
     "test:citecraft": "node tests/citecraft.mjs",
     "test:citecraft-ui": "node tests/e2e/citecraft.mjs",
-    "test": "npm run lint && npm run test:unit && npm run test:server && npm run build && npm run test:scan && npm run test:e2e && npm run test:matrix && npm run test:citecraft && npm run test:citecraft-ui",
+    "test": "npm run lint && npm run test:unit && npm run test:server && npm run test:chat && npm run build && npm run test:scan && npm run test:e2e && npm run test:matrix && npm run test:citecraft && npm run test:citecraft-ui",
     "verify": "npm test"
   },
   "dependencies": {

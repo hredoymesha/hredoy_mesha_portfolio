@@ -9,7 +9,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build && npm prune --omit=dev
+# The chat assistant's knowledge is rebuilt from the site's data on every deploy, so a change to the site reaches it too.
+RUN npm run kb:build && npm run build && npm prune --omit=dev
 
 # ---- 2. runtime: Python 3.12 (CiteCraft) plus the Node binary (Express server) ----
 FROM python:3.12-slim-bookworm AS runtime
@@ -29,6 +30,7 @@ COPY --from=web /app/node_modules ./node_modules
 COPY --from=web /app/dist ./dist
 COPY package.json server.ts ./
 COPY server ./server
+COPY --from=web /app/server/chat/knowledge.json ./server/chat/knowledge.json
 
 RUN useradd --uid 1000 --create-home app && mkdir -p /app/logs && chown -R app:app /app/logs
 USER app

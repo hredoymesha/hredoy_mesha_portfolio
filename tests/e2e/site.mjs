@@ -279,7 +279,9 @@ try {
     R.ok(ratio(fg, eff) >= 4.5, `[${theme}] LinkedIn button text readable (${ratio(fg, eff).toFixed(1)}:1)`);
     if (theme === "light") R.ok(lum(...bg.slice(0, 3)) > 0.5, "[light] LinkedIn button is a light colour");
     const [pop] = await Promise.all([page.waitForEvent("popup", { timeout: 8000 }).catch(() => null), link.click()]);
-    R.ok(!!pop && /linkedin\.com\/in\/meshahredoy/.test(pop.url()), `[${theme}] clicking the button opens the LinkedIn profile in a new tab`);
+    // The new tab can still be empty when it first appears, so wait for it to reach the profile address.
+    const opened = pop ? await pop.waitForURL(/linkedin\.com\/in\/meshahredoy/, { timeout: 10000 }).then(() => true, () => false) : false;
+    R.ok(opened, `[${theme}] clicking the button opens the LinkedIn profile in a new tab`);
     await ctx.close();
   }
 
@@ -697,6 +699,77 @@ try {
     R.ok(dl.suggestedFilename() === "MD-Hredoy-Mesha.vcf" && vcf.startsWith("BEGIN:VCARD\r\nVERSION:3.0\r\n") && vcf.endsWith("END:VCARD\r\n"), "the contact card downloads as MD-Hredoy-Mesha.vcf and is wrapped in BEGIN:VCARD / END:VCARD");
     R.ok(!/(^|[^\r])\n/.test(vcf), "every line of the contact card ends with CRLF");
     R.ok(lines.includes(`TITLE:${siteData.profile.role}`) && lines.includes(`FN:${siteData.profile.name}`) && lines.includes(`EMAIL;TYPE=INTERNET:${siteData.profile.links.email}`), "the contact card title, name and e-mail are the ones on the site");
+    await ctx.close();
+  }
+
+  // Portfolio Assistant chat box (no AI keys here, so it answers the approved FAQ questions only)
+  {
+    const { ctx, page, problems } = await open(b, base, { noWebGL: true });
+    const launch = page.getByRole("button", { name: "Ask AI about my work" });
+    R.ok(await launch.isVisible(), "the chat button is visible with the name \"Ask AI about my work\"");
+    await launch.click();
+    const win = page.getByRole("dialog", { name: "Portfolio Assistant" });
+    R.ok(await win.isVisible(), "the chat button opens the Portfolio Assistant window");
+    // The box gets the focus one animation frame after the window opens, so wait up to 1 second for it.
+    const focused = await page.waitForFunction(() => document.activeElement?.id === "chat-input", null, { timeout: 1000 }).then(() => true, () => false);
+    R.ok(focused, "the question box gets the keyboard focus when the chat opens");
+    await page.getByRole("button", { name: "Experience", exact: true }).click();
+    await page.waitForSelector(".chat-a .chat-src", { timeout: 8000 });
+    const ans = await page.evaluate(() => ({ text: document.querySelector(".chat-a-text")?.textContent ?? "", src: document.querySelector(".chat-src")?.getAttribute("href"), label: document.querySelector(".chat-src")?.textContent }));
+    R.ok(/F2F Team Leader at UNICEF Finland/.test(ans.text) && ans.src === "/#experience" && /Source: Experience/.test(ans.label), `the "Experience" chip gets the approved FAQ answer with its source (${ans.label})`);
+    await page.keyboard.press("Escape");
+    R.ok(!(await win.isVisible().catch(() => false)) && (await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))) === "Ask AI about my work", "Escape hides the chat and puts the focus back on the chat button");
+    await launch.click();
+    R.ok((await page.locator(".chat-q").count()) === 1, "hiding the chat keeps the conversation");
+    await page.getByRole("button", { name: "New chat" }).click();
+    R.ok((await page.locator(".chat-q").count()) === 0, "\"New chat\" clears the conversation");
+    R.ok((await page.evaluate(() => window.__csp.length)) === 0 && problems.length === 0, `the chat works without CSP violations or console errors ${problems.join(" | ")}`);
+    await ctx.close();
+  }
+  // The chat is on every page, and the conversation goes along to the next page of the site (same browser tab only)
+  {
+    const { ctx, page } = await open(b, base, { noWebGL: true });
+    await page.locator(".chat-launch").click();
+    await page.getByRole("button", { name: "Experience", exact: true }).click();
+    await page.waitForSelector(".chat-src", { timeout: 8000 });
+    for (const path of ["/work/devforge", "/no-such-page"]) {
+      await page.goto(base + path);
+      await page.waitForSelector(".chat-launch");
+      await page.locator(".chat-launch").click();
+      R.ok((await page.locator(".chat-q").count()) === 1, `${path}: the chat button is there and the conversation from the home page continues`);
+      await page.keyboard.press("Escape");
+    }
+    const other = await ctx.newPage();
+    await other.goto(base + "/");
+    await other.locator(".chat-launch").click();
+    R.ok((await other.locator(".chat-q").count()) === 0, "a new browser tab starts with an empty chat (the conversation stays in its own tab)");
+    await ctx.close();
+  }
+  for (const [w, h] of [[1280, 900], [390, 844], [320, 568]]) {
+    const { ctx, page } = await open(b, base, { width: w, height: h, noWebGL: true });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(400);
+    const covered = await page.evaluate(() => {
+      const L = document.querySelector(".chat-launch").getBoundingClientRect();
+      return [...document.querySelectorAll("footer a, footer button")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && L.left < r.right && r.left < L.right && L.top < r.bottom && r.top < L.bottom; }).map((e) => e.textContent.trim());
+    });
+    R.ok(covered.length === 0, `${w}px: at the bottom of the page the chat button covers no footer link ${covered.join(", ")}`);
+    if (w < 640) {
+      await page.locator(".chat-launch").click();
+      const full = await page.evaluate(() => { const r = document.querySelector(".chat-win").getBoundingClientRect(); return r.left === 0 && r.top === 0 && Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight; });
+      R.ok(full, `${w}px: on phones the chat window covers the whole screen`);
+      await page.goBack();
+      await page.waitForTimeout(300);
+      R.ok((await page.locator(".chat-win").count()) === 0 && new URL(page.url()).pathname === "/", `${w}px: the phone's Back button hides the chat and stays on the page`);
+      await page.locator(".chat-launch").click();
+      await page.getByRole("button", { name: "Experience", exact: true }).click();
+      await page.waitForSelector(".chat-src", { timeout: 8000 });
+      await page.locator(".chat-src").first().click();
+      // The site scrolls smoothly, so from the bottom of the page this can take a moment.
+      await page.waitForFunction(() => Math.abs(document.getElementById("experience").getBoundingClientRect().top) < 120, null, { timeout: 5000 }).catch(() => {});
+      const went = await page.evaluate(() => ({ hash: location.hash, top: Math.round(document.getElementById("experience").getBoundingClientRect().top), open: !!document.querySelector(".chat-win") }));
+      R.ok(went.hash === "#experience" && Math.abs(went.top) < 120 && !went.open, `${w}px: a Source button closes the chat and goes to that part of the page (${JSON.stringify(went)})`);
+    }
     await ctx.close();
   }
 

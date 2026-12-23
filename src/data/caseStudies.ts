@@ -252,9 +252,9 @@ export const caseStudies: CaseStudy[] = [
     title: 'ERP BD',
     tag: 'Business platform · In development',
     summary:
-      'Business-management software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. The catalog, purchasing, inventory and website builder are built and tested; an app builder is in development; sales, accounting and the rest are planned.',
+      'Business-management software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Security, catalog, purchasing, per-piece stock with barcodes, branch transfers and a website builder are built and tested. An app builder is in development. Next is an AI assistant that does the work in any part of the dashboard from a simple written request.',
     metaDescription:
-      'Case study: ERP BD, business software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Catalog, purchasing, per-piece stock and a website builder are built; an app builder is in development; sales and accounting are planned.',
+      'ERP BD case study: Bangla and English business software for Bangladesh. Website builder built, app builder in development, AI assistant planned.',
     image: '/assets/work-erp-v2.svg',
     imageAlt:
       'Module map of ERP BD: security and roles, catalog, inventory, purchasing and the website builder are built and tested; an app builder is in development; orders, point of sale, accounting, production, payroll, customers, automation, an API and mobile app, and multi-tenant hosting are planned.',
@@ -272,7 +272,7 @@ export const caseStudies: CaseStudy[] = [
           'Catalog: products with variants, categories, brands and options, and a review step for imported data.',
           'Purchasing: purchase orders, goods receipts where every piece gets its own barcode, vendor returns, vendor payments and a vendor ledger. Packs such as a strip or a box can have their own prices.',
           'Inventory: stock on hand by branch, transfers between branches with a challan, adjustments, stock counts by scanning, low-stock and reorder lists, and batch numbers with expiry dates.',
-          'Website builder: sites and pages made inside the system.',
+          'Website builder: create websites and pages inside the system. It works today and will get more features.',
           'People and access: users, roles and permissions, branches, and an audit trail that keeps the values from before and after each change.',
           'Security: two-step sign-in, a password check before sensitive pages, a list of open sessions, account lockout and strict security headers.',
           'Demo workspace: a separate database with realistic sample data for any business type, so new staff can practise without touching real records.'
@@ -298,6 +298,7 @@ export const caseStudies: CaseStudy[] = [
         heading: 'What is planned',
         paragraphs: [
           'An app builder is in development. It is meant to create the kinds of apps a business needs, for any of the business types the system supports.',
+          'An AI assistant is planned for the dashboard. The user writes what they need in plain words, and the assistant does that work in the right part of the system, such as the catalog, purchasing or inventory.',
           'Orders and couriers, point of sale, accounting, production, people and payroll, customers (CRM), automation, an API and mobile app, and a multi-tenant version are planned but not built yet.'
         ]
       },

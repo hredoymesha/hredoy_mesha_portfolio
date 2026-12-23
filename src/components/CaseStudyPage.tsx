@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { caseStudies, type CaseStudy } from '../data/caseStudies';
 import { SkipLink, SkipTarget } from './SkipLink';
+import { ChatWidget } from './ChatWidget';
 
 const SITE = 'https://hredoymesha.com';
 
@@ -109,6 +110,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
           <a href="/">Back to Home</a>
         </div>
       </footer>
+      <ChatWidget />
     </div>
   );
 }

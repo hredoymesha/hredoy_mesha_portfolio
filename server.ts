@@ -5,6 +5,9 @@ import dotenv from 'dotenv';
 import { spawn, spawnSync, type ChildProcess } from 'child_process';
 import { fileURLToPath } from 'url';
 import { cleanMailEnv, createApp, createMailer, explainMailError } from './server/app';
+import { createChatService, readKnowledge } from './server/chat/service';
+import { createCloudflare, createGroqAnswer } from './server/chat/providers';
+import { QuestionDigest, startDigest } from './server/chat/digest';
 
 dotenv.config({ quiet: true });
 Object.assign(process.env, cleanMailEnv(process.env)); // tolerate quotes kept by Docker env files
@@ -30,6 +33,29 @@ if (mailer) {
 else if (recipient) console.warn('[contact] E-mail delivery is OFF: SMTP settings are incomplete. Messages are only saved to the log. Run "npm run doctor".');
 else console.warn('[contact] E-mail delivery is OFF: no .env file or CONTACT_RECIPIENT_EMAIL is empty. Messages are only saved to the log. See README, "Contact form".');
 
+// Portfolio Assistant (POST /api/chat). Without the Cloudflare keys it still answers the owner-approved FAQ questions.
+const chatEnabled = process.env.CHAT_DISABLED !== 'true';
+const cfAccount = process.env.CF_ACCOUNT_ID?.trim() || '';
+const cfToken = process.env.CF_API_TOKEN?.trim() || '';
+const groqKey = process.env.GROQ_API_KEY?.trim() || '';
+// Daily e-mail with the chat questions the site could not answer and the refused ones (memory only, 06:00 UTC).
+const digest = chatEnabled && mailer ? new QuestionDigest() : null;
+const digestSender = digest && mailer
+  ? startDigest({ digest, mailer, recipient, from: process.env.SMTP_FROM, log: (line) => console.warn(line) })
+  : null;
+const knowledge = chatEnabled ? readKnowledge(path.join(__dirname, 'server', 'chat', 'knowledge.json'), (line) => console.error(line)) : null;
+const chat = knowledge
+  ? createChatService({
+      knowledge,
+      cloudflare: cfAccount && cfToken ? createCloudflare({ accountId: cfAccount, token: cfToken }) : null,
+      groq: groqKey ? createGroqAnswer(groqKey) : null,
+      onNote: digest ? (kind, q, lang, before) => digest.add(kind, q, lang, before, Date.now()) : undefined,
+      log: (line) => console.warn(line)
+    })
+  : null;
+if (!chatEnabled) console.warn('[chat] The assistant is switched off (CHAT_DISABLED=true).');
+else if (chat) console.log(`[chat] Assistant ON. Cloudflare: ${cfAccount && cfToken ? 'set' : 'NOT set (FAQ answers only)'}; Groq backup: ${groqKey ? 'set' : 'not set'}.`);
+
 const app = createApp({
   logsDir: path.resolve(process.env.LOGS_DIR || path.join(__dirname, 'logs')),
   recipient,
@@ -43,7 +69,8 @@ const app = createApp({
   globalRateLimit: (Number(process.env.CONTACT_RATE_LIMIT) || 5) * 12,
   isProduction,
   distDir: isProduction ? path.resolve(__dirname, 'dist') : undefined,
-  citecraftPort: citecraftEnabled ? CITECRAFT_PORT : null
+  citecraftPort: citecraftEnabled ? CITECRAFT_PORT : null,
+  chat
 });
 
 /** Stops the CiteCraft helper. On Windows the venv python.exe is a launcher, so the whole process tree is stopped. */
@@ -125,10 +152,12 @@ async function startServer() {
   const server = httpServer;
 
   // Stop cleanly when the host or Ctrl+C asks (the CiteCraft helper is stopped too).
+  // The day's chat questions are e-mailed first (at most 5 seconds), so a deploy or restart does not lose them.
   const shutdown = () => {
     stopCiteCraftBackend();
-    server.close(() => process.exit(0));
     setTimeout(() => process.exit(0), 8000).unref();
+    const sent = digestSender ? Promise.race([digestSender.flush(), new Promise((r) => setTimeout(r, 5000).unref())]) : Promise.resolve();
+    void sent.finally(() => server.close(() => process.exit(0)));
   };
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
