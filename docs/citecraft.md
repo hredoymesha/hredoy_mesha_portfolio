@@ -39,7 +39,7 @@ The style files are CC BY-SA and keep their original metadata. Credit is in `cit
 
 ## Import and export
 
-Import: CiteCraft JSON, CSL JSON, RIS, BibTeX and CSV. CSV needs `source_type` and `title` columns, and names separated by semicolons (`Family, Given`). Imported records are added to the existing ones. Possible duplicates are only suggested, never merged. If an imported ID already exists in the browser, the new record gets a new ID.
+Import: CiteCraft JSON, CSL JSON, RIS, BibTeX and CSV. CSV needs `source_type` and `title` columns, and names separated by semicolons (`Family, Given`). Imported records are added to the existing ones. An entry with a wrong value (an ISSN, a date) is still imported and marked in the list so it can be corrected; an entry without a title is left out and named. Possible duplicates are only suggested, never merged. If an imported ID already exists in the browser, the new record gets a new ID.
 
 Export: CiteCraft JSON, CSL JSON, BibTeX, RIS, CSV, plain text, Markdown, HTML (escaped) and DOCX. The DOCX is built in memory and sent to the browser; nothing is written on the server.
 
@@ -47,6 +47,6 @@ CSV is a plain interchange format. Look at untrusted values before you open a fi
 
 ## Limits
 
-- Up to 100 references per request. Import and export requests can be 2 MB, other requests 64 KB.
+- Up to 100 references in a list and per request. Import and export requests can be 2 MB, other requests 64 KB.
 - The service is meant to sit behind the portfolio server. It has no login and should not be put on the internet by itself.
 - The Docker image uses Python 3.12. The CiteCraft tests have also been run on Python 3.13.

@@ -32,6 +32,14 @@ const BENGALI = { type: "book", fields: { "Title *": "বাংলা সাহ�
 
 try {
   const { ctx, page, problems } = await open(b, srv.base, { noWebGL: true });
+  // The server answers 120 CiteCraft requests a minute. This run sends about as many, so it waits where it gets close.
+  const sent = [];
+  page.on("request", (q) => { if (q.url().includes("/api/citecraft/")) sent.push(Date.now()); });
+  const stayUnderLimit = async (next) => {
+    const recent = sent.filter((t) => Date.now() - t < 60000);
+    const over = recent.length + next - 100;
+    if (over > 0) await page.waitForTimeout(recent[Math.min(over, recent.length) - 1] + 60000 - Date.now());
+  };
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: srv.base });
   await page.evaluate(() => localStorage.removeItem("citecraft.references.v1"));
   await page.locator("#research").getByRole("link", { name: "Open CiteCraft" }).click();
@@ -162,9 +170,6 @@ try {
   await importOf("citecraft-json", "{not json", "bad.json");
   R.ok((await page.locator(".citecraft-error").count()) > 0 && (await page.locator(".citecraft-reference-list li").count()) === 4, "invalid JSON import shows an error and keeps the list");
 
-  await importOf("bibtex", "@article{a, title={Clean rivers}, year={2024}, issn={20247-1}}", "issn.bib");
-  R.ok(/^Could not import "Clean rivers" \(issn\): ISSN must contain/.test(await page.locator(".citecraft-error").first().innerText()), "an import with a wrong value names the entry and the field");
-
   // persistence
   await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForSelector(".citecraft-panel"); await page.waitForTimeout(1200);
   const nAfter = await page.locator(".citecraft-reference-list li").count(); const bAfter = (await bibTexts(page)).length;
@@ -175,6 +180,7 @@ try {
   R.ok((await page.locator(".citecraft-reference-list li").count()) === 0 && /Add your first source/.test(await page.locator(".citecraft-workspace").innerText()), "Clear all empties the list");
   R.ok(await page.getByRole("button", { name: /Export bibliography/ }).isDisabled(), "export is disabled when there are no references");
 
+  await stayUnderLimit(45);
   // wrong values: the form names the field, and one wrong reference never hides the others
   const listItems = page.locator(".citecraft-reference-list li"); const fieldError = page.locator(".citecraft-field-error");
   const add = page.getByRole("button", { name: /Add to bibliography|Save changes/ });
@@ -217,6 +223,43 @@ try {
   await store([saved("a", "Wrong one", { issn: "44-1" })]);
   R.ok(/No output yet/.test(await page.locator(".citecraft-results").innerText()), "with only wrong references the output says what to do");
   await page.getByRole("button", { name: "Clear all" }).click(); await page.waitForTimeout(500);
+
+  await stayUnderLimit(25);
+  // import: an entry with a wrong value comes in marked, one without a title is left out and named
+  const note = page.locator(".citecraft-import-note"); const formTitle = page.locator(".citecraft-form > summary");
+  await importOf("bibtex", "@article{a, title={Clean rivers}, year={2024}}\n@article{b, title={Water rules}, year={2024}, issn={20247-1}}\n@article{c, year={2024}}", "mixed.bib");
+  R.ok((await listItems.count()) === 2 && (await note.innerText()) === "Imported 2 references. One needs a correction and is marked in the list. Left out: entry 3 (no title).", `an import with one wrong value and one missing title says what happened (${await note.innerText()})`);
+  R.ok(/Check: ISSN/.test((await listItems.allInnerTexts())[1]) && (await bibTexts(page)).length === 1 && !(await page.locator(".citecraft-results .citecraft-error").count()), "the imported entry with a wrong ISSN is marked and the correct one is printed");
+  await page.reload(); await page.waitForSelector(".citecraft-item-problem");
+  R.ok((await listItems.count()) === 2 && !/Could not read saved references/.test(await page.locator(".citecraft-panel").innerText()), "the imported list is still readable after a reload");
+
+  // Clear all while a reference is being edited
+  await page.getByRole("button", { name: "Edit Water rules" }).click(); await fieldError.waitFor();
+  await page.getByRole("button", { name: "Clear all" }).click(); await page.waitForTimeout(400);
+  R.ok((await formTitle.innerText()) === "Add a reference" && (await page.getByLabel("Title *").inputValue()) === "" && (await fieldError.count()) === 0 && (await page.getByRole("button", { name: "Save changes" }).count()) === 0, "Clear all during an edit also empties the form");
+  await page.getByLabel("Title *").fill("Half typed"); await importOf("bibtex", "@book{a, title={A book}, year={2024}}", "one.bib");
+  const noteOne = await note.innerText();
+  await page.getByRole("button", { name: "Clear all" }).click(); await page.waitForTimeout(400);
+  R.ok((await page.getByLabel("Title *").inputValue()) === "Half typed" && noteOne === "Imported one reference." && (await note.count()) === 0, "Clear all leaves a new reference that is being typed, and removes the import note");
+  await page.getByLabel("Title *").fill("");
+
+  await stayUnderLimit(25);
+  // the list holds 100 references
+  const many = (n) => Array.from({ length: n }, (_, i) => saved("m" + i, "Reference " + (i + 1)));
+  const storeMany = async (n) => { await page.evaluate((x) => localStorage.setItem("citecraft.references.v1", JSON.stringify(x)), many(n)); await page.reload(); await page.waitForFunction((x) => document.querySelectorAll(".citecraft-output ol li").length === x, Math.min(n, 100), { timeout: 20000 }).catch(() => {}); };
+  const full = page.locator(".citecraft-form .citecraft-error");
+  await storeMany(100);
+  await page.getByLabel("Title *").fill("One more"); await add.click(); await page.waitForTimeout(400);
+  R.ok((await listItems.count()) === 100 && /^The list is full \(100 references\)/.test(await full.innerText()) && (await bibTexts(page)).length === 100, "the 101st reference is not added, the form says the list is full, and the output stays");
+  await page.getByRole("button", { name: "Delete Reference 100", exact: true }).click(); await page.waitForTimeout(300);
+  R.ok((await full.count()) === 0, "the message goes away when there is room again");
+  await importOf("bibtex", "@book{a, title={A book}, year={2024}}\n@book{b, title={B book}, year={2024}}", "two.bib");
+  R.ok((await listItems.count()) === 100 && /^Imported 1 of 2 references\. The list is full/.test(await note.innerText()), "an import fills the list up to 100 and says how many came in");
+  await page.getByRole("button", { name: "Edit Reference 1", exact: true }).click(); await page.getByLabel("Title *").fill("Reference one"); await add.click(); await page.waitForTimeout(700);
+  R.ok((await listItems.first().innerText()).includes("Reference one") && (await full.count()) === 0, "a reference in a full list can still be edited");
+  await storeMany(101);
+  R.ok(/Only the first 100 references are printed\. Delete one /.test(await page.locator(".citecraft-results").innerText()) && (await bibTexts(page)).length === 100 && (await page.getByRole("button", { name: /Export bibliography/ }).isDisabled()) && !/Supply between/.test(await page.locator(".citecraft-panel").innerText()), "a longer list saved earlier prints its first 100 and says what to do");
+  await page.getByRole("button", { name: "Clear all" }).click(); await page.waitForTimeout(400);
 
   const csp = await page.evaluate(() => window.__csp);
   const unexpected = problems.slice(0, problemsBefore).concat(problems.slice(problemsBefore).filter((m) => !/status of 422/.test(m)));

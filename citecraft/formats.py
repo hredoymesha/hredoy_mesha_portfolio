@@ -32,7 +32,16 @@ class ExportedFile:
     encoding: str = "utf-8"
 
 
-def import_references(format_name: str, content: str) -> list[Reference]:
+@dataclass
+class ImportedFile:
+    """References as the page stores them, the positions of those to correct, and the entries left out."""
+
+    references: list[dict[str, Any]]
+    to_correct: list[int]
+    skipped: list[str]
+
+
+def import_references(format_name: str, content: str) -> ImportedFile:
     try:
         if format_name in {"citecraft-json", "csl-json"}:
             return _import_json(format_name, content)
@@ -51,19 +60,66 @@ def import_references(format_name: str, content: str) -> list[Reference]:
         raise FormatError(f"Could not import {format_name}: {error}") from error
 
 
-def _read_rows(rows: list[Any]) -> list[Reference]:
-    records = []
+def _read_rows(rows: list[Any]) -> ImportedFile:
+    """One wrong value does not refuse the file: the entry comes in as written and the page marks it."""
+    imported = ImportedFile([], [], [])
+    first_error: FormatError | None = None
     for number, row in enumerate(rows, start=1):
         try:
-            records.append(Reference.model_validate(row))
+            imported.references.append(Reference.model_validate(row).model_dump(mode="json"))
+            continue
         except ValidationError as error:
             problem = error.errors()[0]
-            title = str(row.get("title") or "").strip() if isinstance(row, dict) else ""
-            name = f'"{title[:80]}"' if title else f"entry {number}"
-            field = str(problem["loc"][0]).replace("_", " ") if problem["loc"] else "date"
-            message = problem["msg"].removeprefix("Value error, ")
-            raise FormatError(f"Could not import {name} ({field}): {message}") from error
-    return records
+            wrong = {str(item["loc"][0]) for item in error.errors() if item["loc"]}
+        record = _without_wrong_values(row, wrong)
+        if record is not None:
+            record.update({field: row[field] for field in wrong})
+            imported.to_correct.append(len(imported.references))
+            imported.references.append(record)
+            continue
+        title = str(row.get("title") or "").strip() if isinstance(row, dict) else ""
+        name = f'"{title[:80]}"' if title else f"entry {number}"
+        field = str(problem["loc"][0]).replace("_", " ") if problem["loc"] else "date"
+        message = problem["msg"].removeprefix("Value error, ")
+        first_error = first_error or FormatError(f"Could not import {name} ({field}): {message}")
+        if title:
+            imported.skipped.append(f"{name} (check {field})")
+        elif isinstance(row, dict):
+            imported.skipped.append(f"{name} (no title)")
+        else:
+            imported.skipped.append(f"{name} (not a reference)")
+    if first_error and not imported.references:
+        raise first_error
+    return imported
+
+
+def _without_wrong_values(row: Any, wrong: set[str]) -> dict[str, Any] | None:
+    """The entry without its wrong values, if the page can show every one of them for correction."""
+    if not isinstance(row, dict) or not wrong:
+        return None
+    if not all(_can_be_corrected(field, row.get(field)) for field in wrong):
+        return None
+    try:
+        kept = {field: value for field, value in row.items() if field not in wrong}
+        return Reference.model_validate(kept).model_dump(mode="json")
+    except ValidationError:
+        return None
+
+
+def _can_be_corrected(field: str, value: Any) -> bool:
+    if field in {"authors", "editors"}:
+        return (
+            isinstance(value, list)
+            and len(value) <= 200
+            and all(
+                isinstance(person, dict)
+                and all(isinstance(part, str | None) for part in person.values())
+                for person in value
+            )
+        )
+    # The page has no way to correct an ID, a type or a missing title, and keeps the year with the date.
+    text_fields = Reference.model_fields.keys() - {"id", "source_type", "title", "year"}
+    return field in text_fields and isinstance(value, str) and len(value) <= 20_000
 
 
 def export_references(request: ExportRequest) -> ExportedFile:
@@ -119,7 +175,7 @@ def reference_to_csl_json(reference: Reference) -> dict[str, Any]:
     return reference_to_csl(reference)
 
 
-def _import_json(format_name: str, content: str) -> list[Reference]:
+def _import_json(format_name: str, content: str) -> ImportedFile:
     payload = json.loads(content)
     if format_name == "citecraft-json":
         if not isinstance(payload, dict) or payload.get("schema_version") != 1:
@@ -388,8 +444,8 @@ def _parse_csv(content: str) -> list[dict[str, Any]]:
             if key in Reference.model_fields and key not in {"authors", "editors"}
         }
         year_value = row.get("year")
-        if isinstance(year_value, str):
-            row["year"] = int(year_value) if year_value else None
+        if isinstance(year_value, str) and year_value.strip().isdigit():
+            row["year"] = int(year_value)
         row["authors"] = authors
         row["editors"] = [
             _parse_name(name) for name in (values.get("editors") or "").split(";") if name.strip()

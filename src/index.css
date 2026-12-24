@@ -516,6 +516,15 @@ main section[id] {
   color: #f0a79f;
 }
 
+.citecraft-import-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--accent-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .citecraft-status {
   margin-top: 10px !important;
   color: var(--accent-ink);
