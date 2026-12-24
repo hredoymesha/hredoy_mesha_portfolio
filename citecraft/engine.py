@@ -13,8 +13,8 @@ from citeproc import (
     CitationStylesStyle,
     formatter,
 )
-from citeproc.model import Name
-from citeproc.source import Locator
+from citeproc.model import Label, Name, Names, Number, Substitute, Text
+from citeproc.source import Locator, VariableError
 from citeproc.source.json import CiteProcJSON
 
 from citecraft.models import CitationItemRequest, Reference, RenderRequest
@@ -77,11 +77,75 @@ def _initialize_name(self: Name, given: str, mark: str, context: Any) -> str:
     # ". name .". There is no initial to take, so the name is written in full.
     if not any(letter.isupper() for letter in given):
         return given
+    # citeproc-py ignores initialize="false", so MLA and Chicago lost the full first names.
+    # A name that is only initials still goes on, to get its full stops and spaces.
+    words = re.split(r"[\s.-]+", given)
+    if self.get("initialize") == "false" and any(len(word) > 1 for word in words):
+        return given
     # The same happens next to a single part without a capital: "Ludwig van" gives "L. van .".
     return re.sub(r"^\.\s+|\s+\.$", "", _initialize(self, given, mark, context))
 
 
 Name.initialize = _initialize_name
+
+
+# When a source has no author, a style prints the title, the editor or the publisher in that place
+# and must not print it a second time. citeproc-py only follows this rule for a single variable, so
+# every printed variable is noted on the layout, where "repressed" is emptied for each new source.
+def _render_substitute(self: Substitute, item: Any, context: Any = None, **kwargs: Any) -> Any:
+    repressed = context.get_layout().repressed
+    printed = repressed.setdefault("printed", [])
+    start = len(printed)
+    for child in self.getchildren():
+        try:
+            # Names without their own <name> take the form of the names they stand in for.
+            text = child.render(item, context=context, names_context=self.getparent(), **kwargs)
+        except VariableError:
+            continue
+        if text:
+            repressed.setdefault("substituted", set()).update(printed[start:])
+            return text
+    return None
+
+
+def _skip_substituted(process: Any) -> Any:
+    def wrapper(self: Any, item: Any, *args: Any, context: Any = None, **kwargs: Any) -> Any:
+        variable = self.get("variable")
+        if context is None or args or not variable:
+            return process(self, item, *args, context=context, **kwargs)
+        repressed = context.get_layout().repressed
+        substituted = repressed.get("substituted", set())
+        left = [name for name in variable.split() if name not in substituted]
+        if not left:
+            raise VariableError
+        # One element can ask for "editor translator" when only the editor is already printed.
+        self.set("variable", " ".join(left))
+        try:
+            result = process(self, item, context=context, **kwargs)
+        finally:
+            self.set("variable", variable)
+        if result:
+            repressed.setdefault("printed", []).extend(left)
+        return result
+
+    return wrapper
+
+
+_process_names = Names.process
+
+
+def _process_own_names(
+    self: Names, item: Any, names_context: Any = None, context: Any = None, **kwargs: Any
+) -> Any:
+    if self.name is not None:
+        names_context = self
+    return _process_names(self, item, names_context=names_context, context=context, **kwargs)
+
+
+Substitute.render = _render_substitute
+Names.process = _skip_substituted(_process_own_names)
+for _element in (Label, Number, Text):
+    _element.process = _skip_substituted(_element.process)
 
 
 def available_styles() -> list[dict[str, str]]:
@@ -172,6 +236,9 @@ def _reference_for_style(reference: Reference) -> dict[str, Any]:
     item = reference_to_csl(reference)
     if reference.source_type in {"report", "thesis"} and reference.institution:
         item.setdefault("publisher", reference.institution)
+    if reference.pages:
+        # BibTeX writes a page range as 10--20.
+        item["page"] = re.sub(r"-{2,}", "-", reference.pages)
     return item
 
 
@@ -274,11 +341,24 @@ def render(request: RenderRequest) -> dict[str, Any]:
         "style": request.style,
         "style_label": details["label"],
         "limitations": details["limitations"],
-        "citations": rendered_citations,
-        "bibliography": bibliography_entries,
+        "citations": [_fix_punctuation(text, request.style) for text in rendered_citations],
+        "bibliography": [_fix_punctuation(entry, request.style) for entry in bibliography_entries],
         "warnings": _render_warnings(request),
         "references": [reference.model_dump(mode="json") for reference in request.references],
     }
+
+
+def _fix_punctuation(text: str, style_id: str) -> str:
+    """Punctuation rules that citeproc-py leaves out."""
+    # A title that ends with ? or ! takes no full stop after it.
+    text = re.sub(r"([?!]”*)\.(?=\s|$)", r"\1", text)
+    if style_id != "vancouver":
+        # The American styles put a full stop or comma inside the closing quotation mark.
+        return re.sub(r"(”+)([.,])", r"\2\1", text)
+    # An article without a volume leaves "2020;." or "2020;:10", and a visit date "2021Feb3".
+    text = re.sub(r"(\s\d{4});(?=\.(?:\s|$)|:\w)", r"\1", text)
+    text = re.sub(r"\[cited (\d{4})([A-Z][a-z]+)", r"[cited \1 \2", text)
+    return re.sub(r"(\[cited \d{4} [A-Z][a-z]+)(\d)", r"\1 \2", text)
 
 
 def _render_warnings(request: RenderRequest) -> dict[str, list[str]]:
