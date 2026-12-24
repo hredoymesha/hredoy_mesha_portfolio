@@ -30,6 +30,18 @@ export const CASE_STUDY_META: Record<string, { title: string; description: strin
   }
 };
 
+/** The pages that list everything. The site's own picture is used when their links are shared. */
+export const LIST_PAGE_META: Record<string, { title: string; description: string }> = {
+  '/work': {
+    title: 'All Work',
+    description: 'All projects by MD Hredoy Mesha, with case studies: business software, a browser extension, an Android and web app, and data and KPI tools.'
+  },
+  '/publications': {
+    title: 'All Publications & Research',
+    description: 'All publications and research by MD Hredoy Mesha: working papers, reports, preprints and articles, and the studies still in progress.'
+  }
+};
+
 const escapeAttr = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -40,17 +52,10 @@ function replaceTag(html: string, pattern: RegExp, tag: string): string {
 
 const metaContent = (attr: 'name' | 'property', key: string) => new RegExp(`<meta ${attr}="${key}" content="[^"]*"\\s*/?>`);
 
-/** The same title and description wording the case-study page sets in the browser (src/components/CaseStudyPage.tsx). */
-export function caseStudyHead(html: string, pagePath: string): string {
-  const meta = CASE_STUDY_META[pagePath];
-  if (!meta) return html;
+/** Writes a page's own title, description and address into the head. Link previews show `shortTitle`, without the "Case study" part. */
+function pageHead(html: string, pagePath: string, title: string, shortTitle: string, text: string): string {
   const url = `${SITE}${pagePath}`;
-  const title = `${meta.title} · Case study · MD Hredoy Mesha`;
-  // Link previews show only the project name; the browser tab keeps "Case study".
-  const shortTitle = meta.title;
-  const description = escapeAttr(meta.description);
-  const image = `${SITE}/share/${meta.picture}`;
-  const imageAlt = escapeAttr(`${meta.title}, a case study by MD Hredoy Mesha`);
+  const description = escapeAttr(text);
   let out = html;
   out = replaceTag(out, /<title>[\s\S]*?<\/title>/, `<title>${escapeAttr(title)}</title>`);
   out = replaceTag(out, metaContent('name', 'description'), `<meta name="description" content="${description}" />`);
@@ -60,6 +65,21 @@ export function caseStudyHead(html: string, pagePath: string): string {
   out = replaceTag(out, metaContent('property', 'og:description'), `<meta property="og:description" content="${description}" />`);
   out = replaceTag(out, metaContent('name', 'twitter:title'), `<meta name="twitter:title" content="${escapeAttr(shortTitle)}" />`);
   out = replaceTag(out, metaContent('name', 'twitter:description'), `<meta name="twitter:description" content="${description}" />`);
+  return out;
+}
+
+export function listPageHead(html: string, pagePath: string): string {
+  const meta = LIST_PAGE_META[pagePath];
+  return meta ? pageHead(html, pagePath, `${meta.title} · MD Hredoy Mesha`, meta.title, meta.description) : html;
+}
+
+/** The same title and description wording the case-study page sets in the browser (src/components/CaseStudyPage.tsx). */
+export function caseStudyHead(html: string, pagePath: string): string {
+  const meta = CASE_STUDY_META[pagePath];
+  if (!meta) return html;
+  const image = `${SITE}/share/${meta.picture}`;
+  const imageAlt = escapeAttr(`${meta.title}, a case study by MD Hredoy Mesha`);
+  let out = pageHead(html, pagePath, `${meta.title} · Case study · MD Hredoy Mesha`, meta.title, meta.description);
   out = replaceTag(out, metaContent('property', 'og:image'), `<meta property="og:image" content="${image}" />`);
   out = replaceTag(out, metaContent('property', 'og:image:alt'), `<meta property="og:image:alt" content="${imageAlt}" />`);
   out = replaceTag(out, metaContent('name', 'twitter:image'), `<meta name="twitter:image" content="${image}" />`);

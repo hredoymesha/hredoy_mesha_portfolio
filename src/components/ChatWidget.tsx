@@ -170,11 +170,15 @@ export function ChatWidget({ raised = false }: { raised?: boolean }) {
     }
   };
 
-  /** A source button for a part of this page. On phones the full-screen window closes first, then the page scrolls there. */
+  /** A source button for a page of this site. On phones the full-screen window closes first, then the page scrolls there. */
   const goToSection = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
     if (!isPhone()) return; // the small window does not hide the page: let the link work as usual
     e.preventDefault();
     pushedState.current = false; // the history entry made for the window becomes the section's address
+    if (href.split('#')[0] !== window.location.pathname) {
+      window.location.replace(href); // the source is on another page of the site
+      return;
+    }
     history.replaceState(null, '', href);
     setOpen(false);
     const id = href.split('#')[1];

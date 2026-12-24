@@ -216,6 +216,14 @@
     "url": "https://hredoymesha.com/work/retail-operations-dashboard"
   },
   {
+    "id": "work-fundraising-kpi-analysis",
+    "title": "Fundraising KPI Analysis",
+    "section": "Selected work",
+    "lang": "en",
+    "text": "Project by MD Hredoy Mesha: Fundraising KPI Analysis (Python · KPI). A Python toolkit that turns fundraising activity logs into KPI reports. Built and tested on sample data.",
+    "url": "https://hredoymesha.com/work/fundraising-kpi-analysis"
+  },
+  {
     "id": "case-devforge",
     "title": "DevForge: Web Dev Workbench: case study",
     "section": "Case study",

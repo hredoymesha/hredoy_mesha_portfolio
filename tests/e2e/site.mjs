@@ -10,6 +10,8 @@ import { chromium, hasCitecraftPython, lum, open, ratio, results, rgbOf, root, s
 const R = results();
 const siteSrc = fs.readFileSync(path.join(root, "src/data/siteData.ts"), "utf8");
 const siteData = (() => { const t = siteSrc.slice(siteSrc.indexOf("export const siteData")).replace("export const siteData: SiteData =", "var N ="); const c = {}; vm.runInNewContext(t + ";globalThis.N=N", c); return c.N; })();
+const homeWork = siteData.work.filter((w) => w.home);
+const homePublications = siteData.publications.filter((p) => p.home);
 const axeSrc = fs.readFileSync(path.join(root, "node_modules/axe-core/axe.min.js"), "utf8");
 const withCiteCraft = hasCitecraftPython();
 const srv = await startServer({ citecraft: withCiteCraft });
@@ -39,7 +41,7 @@ try {
       for (const el of await page.locator("#work article img").all()) { await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(400); }
       await page.waitForTimeout(800);
       const imgs = await page.evaluate(() => [...document.querySelectorAll("#work article img")].map((i) => ({ src: i.getAttribute("src"), ok: i.complete && i.naturalWidth > 0 })));
-      R.ok(imgs.length === siteData.work.length && imgs.every((i) => i.ok), `[${theme}] all ${siteData.work.length} Selected Work pictures load (${imgs.filter((i) => !i.ok).map((i) => i.src).join(", ") || "ok"})`);
+      R.ok(imgs.length === homeWork.length && imgs.every((i) => i.ok), `[${theme}] all ${homeWork.length} Selected Work pictures load (${imgs.filter((i) => !i.ok).map((i) => i.src).join(", ") || "ok"})`);
       const tex = await page.evaluate(async () => (await Promise.all(["daymap", "nightmap", "clouds"].map((n) => fetch(`/textures/earth-${n}-2k.jpg`).then((r) => r.headers.get("content-type"))))).join());
       R.ok(/image\/jpeg.*image\/jpeg.*image\/jpeg/.test(tex), `[${theme}] the three Earth images are served as pictures (${tex})`);
       await page.locator("#globe").scrollIntoViewIfNeeded(); await page.waitForTimeout(2500);
@@ -238,7 +240,7 @@ try {
   }
 
   // Links that open a new tab say so to screen readers
-  for (const route of ["/", "/work/devforge", "/work/erp-bd", "/work/fundraising-kpi-analysis", "/work/retail-operations-dashboard"]) {
+  for (const route of ["/", "/work", "/publications", "/work/devforge", "/work/erp-bd", "/work/fundraising-kpi-analysis", "/work/retail-operations-dashboard"]) {
     const { ctx, page } = await open(b, base);
     await page.goto(base + route, { waitUntil: "load" });
     const missing = await page.evaluate(() => [...document.querySelectorAll('a[target="_blank"]')].filter((a) => !/new tab/i.test(a.textContent + " " + (a.getAttribute("aria-label") || ""))).map((a) => a.innerText.trim().slice(0, 30)));
@@ -386,11 +388,39 @@ try {
     await ctx.close();
   }
 
+  // The home page shows the items marked "home"; /work and /publications show all of them
+  for (const { path: route, section, button, items, home } of [
+    { path: "/work", section: "#work", button: "Show all work", items: siteData.work, home: homeWork },
+    { path: "/publications", section: "#research", button: "Show all publications", items: siteData.publications, home: homePublications }
+  ]) {
+    for (const [width, theme] of [[1280, "light"], [1280, "dark"], [820, "light"], [390, "light"], [390, "dark"], [280, "light"]]) {
+      const { ctx, page, problems } = await open(b, base, { width, theme, noWebGL: true });
+      const onHome = await page.locator(`${section} article`).count();
+      const link = page.locator(section).getByRole("link", { name: button, exact: true });
+      const shown = (await link.count()) === 1;
+      const offCentre = shown ? await link.evaluate((a) => { const c = a.getBoundingClientRect(), box = a.parentElement.getBoundingClientRect(); return Math.abs(c.left + c.right - box.left - box.right) / 2; }) : 0;
+      if (shown) { await link.click(); await page.waitForURL(base + route); } else await page.goto(base + route);
+      await page.waitForSelector("h1"); await page.evaluate(axeSrc); await page.waitForTimeout(400);
+      const r = await page.evaluate(async () => {
+        const cards = [...document.querySelectorAll("main article")].map((a) => a.getBoundingClientRect());
+        const rows = Object.values(Object.groupBy(cards, (c) => Math.round(c.top)));
+        const main = document.querySelector("main"); const cs = getComputedStyle(main);
+        const full = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        return { cards: cards.length, gaps: rows.filter((row) => Math.abs(Math.max(...row.map((c) => c.right)) - Math.min(...row.map((c) => c.left)) - full) > 2).length, over: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll("h1").length, csp: window.__csp.length, theme: document.documentElement.getAttribute("data-theme"), back: document.querySelector(".cs-back").getAttribute("href"),
+          axe: (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"] })).violations.map((v) => v.id) };
+      });
+      R.ok(onHome === home.length && shown === items.length > home.length && offCentre < 1, `[${theme}] @${width}: the home page shows ${home.length} cards and the centred "${button}" button`);
+      R.ok(r.cards === items.length && r.gaps === 0 && r.h1 === 1 && r.back === "/" + section, `[${theme}] @${width}: ${route} shows all ${items.length} cards and no row is half empty (${r.gaps})`);
+      R.ok(r.over <= 0 && r.csp === 0 && problems.length === 0 && r.theme === theme && r.axe.length === 0, `[${theme}] @${width}: ${route} has no sideways overflow, console errors, CSP or accessibility violations ${problems[0] || r.axe.join(", ")}`);
+      await ctx.close();
+    }
+  }
+
   // case-study pages, 404 screen, hero button, CV request form, phone details and menu
   {
     const caseSrc = fs.readFileSync(path.join(root, "src/data/caseStudies.ts"), "utf8");
     const slugs = [...caseSrc.matchAll(/^\s+slug: '([a-z0-9-]+)'/gm)].map((m) => m[1]);
-    // Cards with a caseStudy must point at a real page. Some cards have none (Personal Assistant), and a case-study page may exist for a card that is hidden for now.
+    // Cards with a caseStudy must point at a real page. Some cards have none (Personal Assistant).
     R.ok(siteData.work.filter((w) => w.caseStudy).every((w) => slugs.includes(w.caseStudy)), `every Selected Work item that has a case study points at a real page (${slugs.join(", ")})`);
     for (const theme of ["light", "dark"]) {
       for (const slug of slugs) {
@@ -402,7 +432,7 @@ try {
         await page.addInitScript(() => { window.__csp = []; document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(e.violatedDirective)); });
         const res = await page.goto(`${base}/work/${slug}`); await page.waitForSelector("h1"); await page.waitForTimeout(500);
         const r = await page.evaluate(() => ({ h1: document.querySelector("h1")?.textContent || "", title: document.title, sections: document.querySelectorAll(".cs-section").length, overflow: document.documentElement.scrollWidth - innerWidth, back: document.querySelector(".cs-back")?.getAttribute("href"), img: (() => { const i = document.querySelector(".cs-figure img"); return !!i && i.complete && i.naturalWidth > 0; })(), canonical: document.querySelector("link[rel=canonical]")?.getAttribute("href"), csp: window.__csp.length, theme: document.documentElement.getAttribute("data-theme") }));
-        R.ok(res.status() === 200 && r.h1.length > 3 && /Case study/.test(r.title) && r.sections >= 3 && r.img && r.back === "/#work" && r.canonical === `https://hredoymesha.com/work/${slug}`, `[${theme}] /work/${slug} loads with its heading, sections, picture, back link and canonical address`);
+        R.ok(res.status() === 200 && r.h1.length > 3 && /Case study/.test(r.title) && r.sections >= 3 && r.img && r.back === (homeWork.some((w) => w.caseStudy === slug) ? "/#work" : "/work") && r.canonical === `https://hredoymesha.com/work/${slug}`, `[${theme}] /work/${slug} loads with its heading, sections, picture, back link and canonical address`);
         R.ok(r.overflow <= 0 && r.csp === 0 && problems.length === 0 && r.theme === theme, `[${theme}] /work/${slug} has no sideways overflow at 360px, no console errors or CSP violations ${problems[0] || ""}`);
         await ctx.close();
       }
@@ -423,7 +453,7 @@ try {
     {
       const { ctx, page, problems, requests } = await open(b, base);
       const links = await page.evaluate(() => [...document.querySelectorAll("#work article a[href^='/work/']")].map((a) => a.getAttribute("href")));
-      R.ok(links.length === siteData.work.filter((w) => w.caseStudy).length && links.every((h) => slugs.includes(h.replace("/work/", ""))), `Selected Work shows ${links.length} case-study buttons that point at real pages`);
+      R.ok(links.length === homeWork.filter((w) => w.caseStudy).length && links.every((h) => slugs.includes(h.replace("/work/", ""))), `Selected Work shows ${links.length} case-study buttons that point at real pages`);
       const pa = await page.evaluate(() => { const a = [...document.querySelectorAll("#work article")].find((x) => x.querySelector("h3")?.textContent === "Personal Assistant"); return a ? { n: [...document.querySelectorAll("#work article")].indexOf(a) + 1, btns: [...a.querySelectorAll("a")].map((l) => ({ t: l.textContent.replace(/\s*\(opens in a new tab\)/, "").trim(), h: l.getAttribute("href"), tg: l.getAttribute("target"), rel: l.getAttribute("rel") })) } : null; });
       const df = await page.evaluate(() => { const a = [...document.querySelectorAll("#work article")].find((x) => x.querySelector("h3")?.textContent === "DevForge: Web Dev Workbench"); return a ? [...a.querySelectorAll("a")].map((l) => ({ t: l.textContent.replace(/\s*\(opens in a new tab\)/, "").trim(), h: l.getAttribute("href"), tg: l.getAttribute("target") })) : null; });
       const dfData = siteData.work.find((w) => w.caseStudy === "devforge");
@@ -492,7 +522,7 @@ try {
   {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
-    for (const route of ["/", "/work/devforge", "/work/erp-bd", "/work/fundraising-kpi-analysis", "/work/retail-operations-dashboard"]) {
+    for (const route of ["/", "/work", "/publications", "/work/devforge", "/work/erp-bd", "/work/fundraising-kpi-analysis", "/work/retail-operations-dashboard"]) {
       await page.goto(`${base}${route}`, { waitUntil: "load" });
       const hiddenFirst = await page.evaluate(() => document.querySelector(".skip-link").getBoundingClientRect().bottom <= 0);
       await page.keyboard.press("Tab");
@@ -777,6 +807,15 @@ try {
       await page.waitForFunction(() => Math.abs(document.getElementById("experience").getBoundingClientRect().top) < 120, null, { timeout: 5000 }).catch(() => {});
       const went = await page.evaluate(() => ({ hash: location.hash, top: Math.round(document.getElementById("experience").getBoundingClientRect().top), open: !!document.querySelector(".chat-win") }));
       R.ok(went.hash === "#experience" && Math.abs(went.top) < 120 && !went.open, `${w}px: a Source button closes the chat and goes to that part of the page (${JSON.stringify(went)})`);
+      for (const from of ["/work", "/work/devforge"]) {
+        await page.goto(base + from, { waitUntil: "load" });
+        await page.locator(".chat-launch").click();
+        await page.locator(".chat-src").first().click();
+        await page.waitForFunction(() => Math.abs(document.getElementById("experience")?.getBoundingClientRect().top ?? 9999) < 120, null, { timeout: 8000 }).catch(() => {});
+        const there = await page.evaluate(() => ({ at: location.pathname + location.hash, top: Math.round(document.getElementById("experience")?.getBoundingClientRect().top ?? 9999) }));
+        await page.goBack(); await page.waitForTimeout(400);
+        R.ok(there.at === "/#experience" && Math.abs(there.top) < 120 && new URL(page.url()).pathname === from, `${w}px: on ${from} a Source button opens the page it names, and Back returns (${JSON.stringify(there)})`);
+      }
     }
     await ctx.close();
   }

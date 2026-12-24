@@ -1,10 +1,10 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'fs';
 import path from 'path';
-import { caseStudyHead, notFoundHead } from './pageMeta';
+import { caseStudyHead, listPageHead, notFoundHead, LIST_PAGE_META } from './pageMeta';
 import type { ChatEvent } from './chat/service';
 
-/** Addresses of the case-study pages (one per Selected Work item). Keep in step with src/data/caseStudies.ts; tests/server.test.ts checks that. */
+/** Addresses of the case-study pages. Keep in step with src/data/caseStudies.ts; tests/server.test.ts checks that. */
 export const CASE_STUDY_PATHS = ['/work/devforge', '/work/retail-operations-dashboard', '/work/fundraising-kpi-analysis', '/work/erp-bd'];
 import nodemailer from 'nodemailer';
 
@@ -445,16 +445,16 @@ export function createApp(opts: AppOptions) {
     app.get('*', (req, res) => {
       if (path.extname(req.path)) return res.status(404).type('text/plain').send('Not found');
       res.setHeader('Cache-Control', 'no-cache');
-      // The home page and the case-study pages are the only pages; any other address gets the site's "page not found" screen with a real 404 status.
+      // The home page, the two list pages (/work, /publications) and the case-study pages are the only pages; any other address gets the site's "page not found" screen with a real 404 status.
       const page = req.path.replace(/\/+$/, '') || '/';
       const indexFile = path.resolve(dist, 'index.html');
       if (page === '/' || page === '/index.html') return res.sendFile(indexFile);
       // Every page is the same app, but the title and the link-preview tags are written for the page asked for,
       // so a shared link or a crawler that does not run JavaScript sees the right ones.
-      const isCaseStudy = CASE_STUDY_PATHS.includes(page);
-      if (!isCaseStudy) res.status(404);
+      const head = CASE_STUDY_PATHS.includes(page) ? caseStudyHead : LIST_PAGE_META[page] ? listPageHead : null;
+      if (!head) res.status(404);
       fs.promises.readFile(indexFile, 'utf8').then(
-        (html) => res.type('html').send(isCaseStudy ? caseStudyHead(html, page) : notFoundHead(html)),
+        (html) => res.type('html').send(head ? head(html, page) : notFoundHead(html)),
         () => res.sendFile(indexFile)
       );
     });

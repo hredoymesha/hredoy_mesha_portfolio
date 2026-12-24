@@ -6,7 +6,7 @@ import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { after, before, describe, it } from 'node:test';
 import { caseStudies } from '../src/data/caseStudies';
-import { CASE_STUDY_META } from '../server/pageMeta';
+import { CASE_STUDY_META, LIST_PAGE_META } from '../server/pageMeta';
 import { buildVCard } from '../src/components/vcard';
 import { CASE_STUDY_PATHS, createApp, explainMailError, stripEnvQuotes, escapeHtml, singleLine, SlidingWindowLimiter, CONTENT_SECURITY_POLICY, type AppOptions, type Mailer } from '../server/app';
 
@@ -290,17 +290,17 @@ describe('security headers and routing', () => {
     }
   });
 
-  it('answers the home page and the case-study pages with 200, and any other page with 404 plus the same app', async () => {
+  it('answers the home page, the list pages and the case-study pages with 200, and any other page with 404 plus the same app', async () => {
     const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-'));
     fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>ok</title><div id="root"></div>');
     const ctx = await start({ distDir: dist });
     try {
-      for (const p of ['/', '/index.html', ...CASE_STUDY_PATHS, CASE_STUDY_PATHS[0] + '/']) {
+      for (const p of ['/', '/index.html', '/work', '/work/', '/publications', ...CASE_STUDY_PATHS, CASE_STUDY_PATHS[0] + '/']) {
         const res = await fetch(ctx.base + p);
         assert.equal(res.status, 200, p);
         assert.ok((await res.text()).includes('<div id="root"></div>'), p + ' still serves the app');
       }
-      for (const p of ['/nope', '/work', '/work/unknown', '/some/route']) {
+      for (const p of ['/nope', '/works', '/work/unknown', '/publications/unknown', '/some/route']) {
         const res = await fetch(ctx.base + p);
         assert.equal(res.status, 404, p);
         assert.ok((await res.text()).includes('<div id="root"></div>'), 'the 404 still serves the app, which shows the page-not-found screen');
@@ -356,6 +356,22 @@ describe('security headers and routing', () => {
       }
     });
 
+    it('gives the list pages their own title, description, canonical address and sharing tags, and keeps the site picture', async () => {
+      assert.deepEqual(Object.keys(LIST_PAGE_META), ['/work', '/publications']);
+      for (const [page, meta] of Object.entries(LIST_PAGE_META)) {
+        const html = await (await fetch(ctx.base + page)).text();
+        const text = (v: string) => v.replace(/&/g, '&amp;');
+        assert.equal(tag(html, /<title>([^<]*)<\/title>/), text(`${meta.title} · MD Hredoy Mesha`));
+        for (const name of ['name="description"', 'property="og:description"', 'name="twitter:description"']) assert.ok(html.includes(`<meta ${name} content="${text(meta.description)}" />`), `${page} ${name}`);
+        for (const name of ['property="og:title"', 'name="twitter:title"']) assert.ok(html.includes(`<meta ${name} content="${text(meta.title)}" />`), `${page} ${name}`);
+        assert.equal(tag(html, /<link rel="canonical" href="([^"]*)"/), 'https://hredoymesha.com' + page);
+        assert.equal(tag(html, /<meta property="og:url" content="([^"]*)"/), 'https://hredoymesha.com' + page);
+        assert.equal(tag(html, /<meta property="og:image" content="([^"]*)"/), 'https://hredoymesha.com/og-image-2.png');
+        assert.ok(!html.includes('noindex'), page + ' stays indexable');
+        assert.ok(meta.description.length <= 160, `${page} description is ${meta.description.length} characters`);
+      }
+    });
+
     it('changes nothing else in a case-study page', async () => {
       const html = await (await fetch(ctx.base + '/work/devforge')).text();
       const strip = (h: string) =>
@@ -399,7 +415,7 @@ describe('security headers and routing', () => {
     });
 
     it('gives the not-found answer its own title and link-preview text, noindex, and no home-page canonical or og:url address', async () => {
-      for (const p of ['/nope', '/work/unknown', '/work']) {
+      for (const p of ['/nope', '/work/unknown', '/publications/unknown']) {
         const res = await fetch(ctx.base + p);
         const html = await res.text();
         assert.equal(res.status, 404, p);
@@ -434,12 +450,12 @@ describe('security headers and routing', () => {
     }
   });
 
-  it('lists the same case-study pages as the site data and the sitemap', () => {
+  it('lists the same case-study pages as the site data, and every page is in the sitemap', () => {
     const data = fs.readFileSync(path.join(process.cwd(), 'src/data/caseStudies.ts'), 'utf8');
     const slugs = [...data.matchAll(/^\s+slug: '([a-z0-9-]+)'/gm)].map((m) => '/work/' + m[1]).sort();
     assert.deepEqual([...CASE_STUDY_PATHS].sort(), slugs);
     const sitemap = fs.readFileSync(path.join(process.cwd(), 'public/sitemap.xml'), 'utf8');
-    for (const p of CASE_STUDY_PATHS) assert.ok(sitemap.includes('https://hredoymesha.com' + p + '<'), p + ' is in the sitemap');
+    for (const p of [...CASE_STUDY_PATHS, ...Object.keys(LIST_PAGE_META)]) assert.ok(sitemap.includes('https://hredoymesha.com' + p + '<'), p + ' is in the sitemap');
   });
 
   it('serves the built site with a single-page-app fallback and 404 for missing files', async () => {

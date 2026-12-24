@@ -136,7 +136,7 @@ export const FAQ: FaqItem[] = [
     "topic": "projects",
     "lang": "en",
     "q": "What projects has he built?",
-    "a": "ERP BD, business software for shops, pharmacies, restaurants and wholesalers in Bangladesh (in development: website builder built, app builder in progress, AI assistant planned); DevForge, a privacy-first Chrome extension for inspecting and editing web interfaces; Personal Assistant, a local-first Android and web app for tasks, money, bills and shared mess accounts (testing preview); and a Retail Operations Dashboard in Excel. ERP BD, DevForge and the dashboard have case studies on the site.",
+    "a": "ERP BD, business software for shops, pharmacies, restaurants and wholesalers in Bangladesh (in development: website builder built, app builder in progress, AI assistant planned); DevForge, a privacy-first Chrome extension for inspecting and editing web interfaces; Personal Assistant, a local-first Android and web app for tasks, money, bills and shared mess accounts (testing preview); a Retail Operations Dashboard in Excel; and Fundraising KPI Analysis, a Python toolkit that turns fundraising activity logs into KPI reports (built and tested on sample data). All of them except Personal Assistant have case studies on the site.",
     "url": "https://hredoymesha.com/#work"
   },
   {
@@ -144,7 +144,7 @@ export const FAQ: FaqItem[] = [
     "topic": "projects",
     "lang": "bn",
     "q": "উনি কী কী প্রজেক্ট বানিয়েছেন?",
-    "a": "ERP BD: বাংলাদেশের দোকান, ফার্মেসি, রেস্টুরেন্ট ও পাইকারি ব্যবসার জন্য সফটওয়্যার (তৈরি চলছে; website builder তৈরি, app builder তৈরি হচ্ছে, AI সহকারী পরিকল্পনায়); DevForge: ওয়েব পেজ পরীক্ষা ও এডিট করার privacy-first Chrome extension; Personal Assistant: কাজ, টাকা, মাসিক বিল আর মেসের হিসাব রাখার local-first Android ও ওয়েব অ্যাপ (testing preview); আর Excel-এ Retail Operations Dashboard। ERP BD, DevForge আর ড্যাশবোর্ডের case study সাইটে আছে।",
+    "a": "ERP BD: বাংলাদেশের দোকান, ফার্মেসি, রেস্টুরেন্ট ও পাইকারি ব্যবসার জন্য সফটওয়্যার (তৈরি চলছে; website builder তৈরি, app builder তৈরি হচ্ছে, AI সহকারী পরিকল্পনায়); DevForge: ওয়েব পেজ পরীক্ষা ও এডিট করার privacy-first Chrome extension; Personal Assistant: কাজ, টাকা, মাসিক বিল আর মেসের হিসাব রাখার local-first Android ও ওয়েব অ্যাপ (testing preview); Excel-এ Retail Operations Dashboard; আর Fundraising KPI Analysis: ফান্ডরেইজিং-এর কাজের তথ্য থেকে KPI রিপোর্ট বানানোর Python toolkit (নমুনা ডেটায় তৈরি ও পরীক্ষিত)। Personal Assistant ছাড়া বাকিগুলোর case study সাইটে আছে।",
     "url": "https://hredoymesha.com/#work"
   },
   {
