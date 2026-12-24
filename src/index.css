@@ -375,6 +375,15 @@ main section[id] {
   background: var(--bg);
 }
 
+/* On a narrow phone the two buttons go under the title instead of squeezing it */
+.citecraft-reference-list li {
+  flex-wrap: wrap;
+}
+
+.citecraft-reference-list li > div:first-child {
+  flex: 1 1 13rem;
+}
+
 .citecraft-example,
 .citecraft-reference-list li > div:first-child {
   display: grid;
@@ -404,14 +413,19 @@ main section[id] {
 .citecraft-item-actions button,
 .citecraft-output button {
   justify-self: start;
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent-ink);
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
   font: 700 0.8rem/1.3 var(--body);
   cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  transition: border-color 0.16s ease;
+}
+
+.citecraft-item-actions button:hover,
+.citecraft-output button:hover {
+  border-color: var(--accent);
 }
 
 .citecraft-transfer {
@@ -893,7 +907,7 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 .cs-brand { font-family: var(--display); font-size: 1.15rem; font-weight: 700; color: var(--ink); text-decoration: none; }
 .cs-brand span { color: var(--accent); }
 .cs-back { font-family: var(--ui); font-size: 0.9rem; font-weight: 600; color: var(--accent); text-decoration: none; }
-.cs-back:hover, .cs-footer a:hover { text-decoration: underline; }
+.cs-back:hover, .cs-footer a:hover { color: var(--ink); }
 .cs-main { flex: 1; width: 100%; padding-top: 40px; padding-bottom: 56px; }
 .cs-article { max-width: 46rem; margin: 0 auto; }
 .cs-tag { margin: 0 0 8px; font-family: var(--ui); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); text-align: left; }
@@ -965,7 +979,7 @@ aside.print-hide div.flex.items-center.gap-2 > div { min-width: 0; overflow-wrap
     :where(header button[aria-label="Toggle dark/light theme"], header button[aria-label="Toggle navigation menu"], .lang-btn,
       .lnk-target, #experience button, [aria-label="Globe view"] button, button[aria-label="Zoom in"], button[aria-label="Zoom out"],
       button[aria-label="Tilt the globe up"], button[aria-label="Tilt the globe down"], button[aria-label="Reset view"],
-      #contact button:not([aria-pressed]), #contact a[href^="mailto:"], #work a, .list-page a, .show-all a, .tool-card a, #education a, .footer-links a, .footer-cv a) {
+      #contact button:not([aria-pressed]), #contact a[href^="mailto:"], #work a, .list-page a, .show-all a, .tool-card a, .citecraft-item-actions button, .citecraft-output button, #education a, .footer-links a, .footer-cv a) {
       position: relative;
     }
   }
@@ -974,7 +988,7 @@ aside.print-hide div.flex.items-center.gap-2 > div { min-width: 0; overflow-wrap
   :where(header button[aria-label="Toggle dark/light theme"], header button[aria-label="Toggle navigation menu"], .lang-btn,
     .lnk-target, #experience button, [aria-label="Globe view"] button, button[aria-label="Zoom in"], button[aria-label="Zoom out"],
     button[aria-label="Tilt the globe up"], button[aria-label="Tilt the globe down"], button[aria-label="Reset view"],
-    #contact button:not([aria-pressed]), #contact a[href^="mailto:"], #work a, .list-page a, .show-all a, .tool-card a, #education a, .footer-links a, .footer-cv a)::after {
+    #contact button:not([aria-pressed]), #contact a[href^="mailto:"], #work a, .list-page a, .show-all a, .tool-card a, .citecraft-item-actions button, .citecraft-output button, #education a, .footer-links a, .footer-cv a)::after {
     content: "";
     position: absolute;
     left: 50%;

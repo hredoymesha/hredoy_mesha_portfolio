@@ -427,6 +427,14 @@ try {
       if (r.text !== (width < 390 ? short : text) || r.apart > 4 || r.over > 0) wrong.push(`${width}px ${JSON.stringify(r)}`);
     }
     R.ok(wrong.length === 0, `${route}: "${text}" fits on one line with the name from 280px up ${wrong.join(", ")}`);
+    const hover = [];
+    for (const link of [page.locator(".cs-back"), page.locator(".cs-footer a")]) {
+      const look = () => link.evaluate((a) => { const c = getComputedStyle(a); return [c.textDecorationLine, c.color]; });
+      await page.mouse.move(0, 0); const before = await look();
+      await link.hover(); const after = await look();
+      if (after[0] !== "none" || after[1] === before[1]) hover.push(after.join(" "));
+    }
+    R.ok(hover.length === 0, `${route}: under the mouse the two links change colour and get no underline ${hover.join(", ")}`);
     await page.locator(".cs-back").click(); await page.waitForTimeout(2500);
     const top = await page.evaluate((id) => Math.round(document.getElementById(id).getBoundingClientRect().top), section);
     await page.goto(base + route); await page.locator(".cs-footer").getByRole("link", { name: "Back to Home" }).click(); await page.waitForTimeout(1200);
