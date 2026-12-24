@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { caseStudies, type CaseStudy } from '../data/caseStudies';
+import { siteData } from '../data/siteData';
 import { SkipLink, SkipTarget } from './SkipLink';
 import { ChatWidget } from './ChatWidget';
 
@@ -19,6 +20,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
   const index = caseStudies.findIndex((c) => c.slug === study.slug);
   const prev = caseStudies[(index - 1 + caseStudies.length) % caseStudies.length];
   const next = caseStudies[(index + 1) % caseStudies.length];
+  const onHome = siteData.work.some((w) => w.home && w.caseStudy === study.slug);
 
   useEffect(() => {
     const url = `${SITE}/work/${study.slug}`;
@@ -40,7 +42,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
       <header className="cs-header">
         <div className="wrap cs-header-inner">
           <a className="cs-brand" href="/">Hredoy <span>Mesha</span></a>
-          <a className="cs-back" href="/#work">Back to Selected Work</a>
+          <a className="cs-back" href={onHome ? '/#work' : '/work'}>{onHome ? 'Back to Selected Work' : 'Back to All Work'}</a>
         </div>
       </header>
 

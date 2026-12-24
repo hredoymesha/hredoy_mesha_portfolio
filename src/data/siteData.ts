@@ -52,6 +52,8 @@ export interface PublicationItem {
   abstractLang?: 'bn';
   link: string;
   doi?: string;
+  /** Also shown on the home page. Every publication is listed at /publications. */
+  home?: boolean;
 }
 
 export type WorkKind = 'data' | 'research' | 'field' | 'study';
@@ -87,6 +89,8 @@ export interface WorkItem {
   actions?: { label: string; url: string }[];
   /** Optional short looping video, shown in the picture box instead of the image. The poster is shown when the visitor prefers reduced motion. Not used yet. */
   video?: { mp4: string; webm?: string; poster: string };
+  /** Also shown under Selected Work on the home page. Every project is listed at /work. */
+  home?: boolean;
 }
 
 export interface SkillCategory {
@@ -255,6 +259,7 @@ export const siteData: SiteData = {
       year: "2026",
       type: "GDN Working Paper No. 121",
       title: "Crime and Public Security in Bangladesh: September 2024–June 2026",
+      home: true,
       desc: "Traces a measurable decline in public security after Bangladesh's 2024 transition — built from 112 primary and institutional sources.",
       abstract: "This brief assesses crime and public-security conditions in Bangladesh between September 2024 and June 2026, drawing on 112 sources: press and institutional reporting; primary statistical tables from Ain o Salish Kendra (ASK), the Manabadhikar Shongskriti Foundation (MSF), the Human Rights Support Society (HRSS), and Odhikar; the original Global Center for Democratic Governance (GCDG) mob-violence report; and official Police Headquarters and Dhaka Metropolitan Police crime data. Six findings are reported with confidence. First, police-recorded crime rose across most major categories, with murder cases increasing from 3,023 in 2023 to 3,786 in 2025. Second, mob-violence deaths reached their highest documented level in at least a decade. Third, reported sexual violence rose sharply, with a majority of victims under 18 across every source recording age. Fourth, violence affecting religious minorities is documented throughout the period, though the reported scale depends heavily on source and definition. Fifth, the offices of Bangladesh's two leading newspapers were looted and burned in December 2025, the first missed editions in each paper's history. Sixth, organised extortion re-established itself in Dhaka, with 1,280 active extortionists recorded by police in May 2026. Across all six areas, prosecutions and follow-through stall except where a case draws sustained public attention.",
       abstractLabel: "Abstract",
@@ -266,6 +271,7 @@ export const siteData: SiteData = {
       year: "2026",
       type: "Report · Zenodo · CC-BY",
       title: "Deteriorating Public Security and Law and Order in Bangladesh",
+      home: true,
       desc: "An evidence-based situation brief covering six corroborated areas, each source named, with findings reported as ranges.",
       abstract: "This brief examines crime and public security in Bangladesh from September 2024, shortly after the political transition of August 2024, to June 2026. It draws only on a documented collection of press reports, institutional publications and primary-source material. Compared with 2023, most major indicators rose: recorded murder cases climbed to 3,786 in 2025, and deaths from mob violence reached their highest documented level in at least a decade. The brief covers six well-corroborated areas: overall recorded crime, mob violence and lynching, sexual violence against women and children, violence affecting religious minorities, attacks on the media, and organised extortion. It also assesses the institutional and judicial response. One pattern runs through all of them: weak follow-through. The state moved quickly in cases that drew national attention, while routine cases stalled. Two cautions apply to the figures throughout: Police data count cases filed rather than incidents, and the independent monitoring series do not always agree, so counts are reported as ranges with their sources named.",
       abstractLabel: "Abstract",
@@ -277,6 +283,7 @@ export const siteData: SiteData = {
       year: "2026",
       type: "Preprint · Zenodo · Bengali",
       title: "Perceptions at the Moment of Death — a Qualitative Analysis",
+      home: true,
       bilingualTitle: {
         bn: "মৃত্যুর মুহূর্তের উপলব্ধি — বাংলাদেশের ধর্মীয় ও সামাজিক প্রেক্ষাপটে একটি গুণগত বিশ্লেষণ",
         en: "Perceptions at the Moment of Death: A Qualitative Analysis"
@@ -293,6 +300,7 @@ export const siteData: SiteData = {
       year: "2026",
       type: "Opinion · Dhaka Opinion Magazine",
       title: "Dhaka knows exactly who is extorting it",
+      home: true,
       desc: "A public-interest argument naming the structure behind organised extortion in Dhaka.",
       abstract: "Dhaka Metropolitan Police's own records, reported in May 2026, list 1,280 people actively running extortion rackets across the capital, 148 of them armed. They operate in named groups, each controlling a defined territory, with rates that range from BDT 200 a day from a pavement vendor to BDT 20,000 a month from a business in areas like Gulshan and Banani. This is not an outside estimate or a reconstruction after the fact — it is the police's own accounting of an economy that runs in daylight, street by street, inside a system whose stated job is to shut it down.\n\nThe question this raises is not whether extortion exists in Dhaka; the police's own numbers already answer that. It is why an enforcement apparatus that can name 1,280 individuals and knows exactly which streets they control has not managed to dismantle the extortion network those individuals run.\n\nBut police have not been idle. Operation Devil Hunt, launched in February 2025, produced more than 9,000 arrests within a matter of weeks. A nationwide drive launched in May 2026 added more than 18,000 arrests on top of that. In June 2026 alone, Dhaka police reported 2,314 arrests, of which 1,446 were for drug offences. In May 2025, the army arrested Subrata Bain, one of the police's own listed \"top criminals,\" along with an arms cache. Read on their own, these are the kind of numbers that read as proof of resolve, and by the standard of activity, they are real. Read against the extortion figures, they look different.",
       abstractLabel: "Article excerpt",
@@ -440,6 +448,7 @@ export const siteData: SiteData = {
     {
       tag: "Business platform · In development",
       title: "ERP BD",
+      home: true,
       caseStudy: "erp-bd",
       desc: "Business-management software for shops, pharmacies, restaurants and wholesalers in Bangladesh, in Bangla and English. Security, catalog, purchasing, per-piece stock with barcodes, branch transfers and a website builder are built and tested. An app builder is in development. Next is an AI assistant that does the work in any part of the dashboard from a simple written request.",
       img: "/assets/work-erp-v2.svg",
@@ -450,6 +459,7 @@ export const siteData: SiteData = {
     {
       tag: "Browser extension",
       title: "DevForge: Web Dev Workbench",
+      home: true,
       caseStudy: "devforge",
       caseStudyLabel: "Case study",
       desc: "A privacy-first Chrome extension that inspects, edits, audits, recreates, and exports any web interface — every operation runs locally, nothing leaves the browser.",
@@ -462,6 +472,7 @@ export const siteData: SiteData = {
     {
       tag: "Android & web app · Testing preview",
       title: "Personal Assistant",
+      home: true,
       desc: "A local-first app for tasks, money, monthly bills and shared mess accounts, in English and Bangla. It needs no account or server of its own and tracks nothing. Backups are encrypted, and can optionally be saved to the user's own Google Drive. Data can also be exported to CSV, Excel and PDF. Testing preview; coming soon to Google Play.",
       img: "/assets/work-personal-assistant-v2.webp",
       imgAlt: "Three screens of the Personal Assistant web app with sample data loaded. Tasks lists sample tasks such as Submit project update and Pay electricity bill, with a search box and a New button. Home shows an At a glance summary of 5 open tasks, 2 due today, 0 overdue, 4 open debts, 3 savings goals and 4 wallets. Money shows this month's 7 expenses, 1,260 taka in total, split into food, shopping, transport and bills, with an Add expense button.",
@@ -473,6 +484,7 @@ export const siteData: SiteData = {
     {
       tag: "Business analytics · Excel",
       title: "Retail Operations Dashboard",
+      home: true,
       caseStudy: "retail-operations-dashboard",
       desc: "An Excel workbook on three years of synthetic retail data: drop-downs by year, region, channel and category, contribution margin after shipping, fees and returns, a margin bridge, ABC-XYZ, reorder planning and customer cohorts, checked against Python.",
       img: "/assets/work-retail.webp",
@@ -480,8 +492,6 @@ export const siteData: SiteData = {
       link: "https://github.com/hredoymesha/excel-retail-operations-dashboard",
       linkText: "Source"
     },
-    // Hidden from Selected Work for now. Its case-study page and picture stay.
-    /*
     {
       tag: "Python · KPI",
       title: "Fundraising KPI Analysis",
@@ -492,7 +502,6 @@ export const siteData: SiteData = {
       link: "https://github.com/hredoymesha/fundraising-kpi-analysis",
       linkText: "Source"
     }
-    */
   ],
 
   skills: [
