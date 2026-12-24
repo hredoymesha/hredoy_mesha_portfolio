@@ -913,7 +913,7 @@ export default function App() {
                         href={siteData.education.project.link}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-center text-sm font-semibold text-[var(--accent)] hover:underline"
+                        className="text-center text-sm font-semibold text-[var(--accent)] hover:text-[var(--ink)] transition-colors"
                       >
                         {siteData.education.project.linkText}
                         <span className="sr-only"> (opens in a new tab)</span>
