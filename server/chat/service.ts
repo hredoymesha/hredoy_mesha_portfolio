@@ -223,7 +223,7 @@ export function createChatService(opts: ChatServiceOptions) {
   const titleFor = (url: string) => opts.knowledge.find((c) => c.url === url)?.title ?? 'hredoymesha.com';
 
   // Only the fixed FAQ answers are in the similar-question cache (their vectors are made on first use).
-  // An AI-written answer is never reused for another visitor: a visitor can steer what the AI writes for them.
+  // The model's answer is never reused for another visitor: a visitor can steer what the model writes for them.
   const cache: CacheEntry[] = [];
   let faqReady: Promise<void> | null = null;
   function loadFaq(): Promise<void> {

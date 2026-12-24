@@ -13,7 +13,7 @@ from citeproc import (
     CitationStylesStyle,
     formatter,
 )
-from citeproc.model import Label, Name, Names, Number, Substitute, Text
+from citeproc.model import Label, Name, Names, Number, Substitute, Text, TextCased
 from citeproc.source import Locator, VariableError
 from citeproc.source.json import CiteProcJSON
 
@@ -146,6 +146,14 @@ Substitute.render = _render_substitute
 Names.process = _skip_substituted(_process_own_names)
 for _element in (Label, Number, Text):
     _element.process = _skip_substituted(_element.process)
+
+
+def _label_case(self: Label, text: Any, language: str | None = None) -> Any:
+    # Labels are English words, but citeproc-py asks for a language before it writes (Ed.) for (ed.).
+    return TextCased.case(self, text, "en")
+
+
+Label.case = _label_case
 
 
 def available_styles() -> list[dict[str, str]]:

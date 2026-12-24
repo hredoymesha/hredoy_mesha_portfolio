@@ -162,6 +162,9 @@ try {
   await importOf("citecraft-json", "{not json", "bad.json");
   R.ok((await page.locator(".citecraft-error").count()) > 0 && (await page.locator(".citecraft-reference-list li").count()) === 4, "invalid JSON import shows an error and keeps the list");
 
+  await importOf("bibtex", "@article{a, title={Clean rivers}, year={2024}, issn={20247-1}}", "issn.bib");
+  R.ok(/^Could not import "Clean rivers" \(issn\): ISSN must contain/.test(await page.locator(".citecraft-error").first().innerText()), "an import with a wrong value names the entry and the field");
+
   // persistence
   await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForSelector(".citecraft-panel"); await page.waitForTimeout(1200);
   const nAfter = await page.locator(".citecraft-reference-list li").count(); const bAfter = (await bibTexts(page)).length;
@@ -172,9 +175,52 @@ try {
   R.ok((await page.locator(".citecraft-reference-list li").count()) === 0 && /Add your first source/.test(await page.locator(".citecraft-workspace").innerText()), "Clear all empties the list");
   R.ok(await page.getByRole("button", { name: /Export bibliography/ }).isDisabled(), "export is disabled when there are no references");
 
+  // wrong values: the form names the field, and one wrong reference never hides the others
+  const listItems = page.locator(".citecraft-reference-list li"); const fieldError = page.locator(".citecraft-field-error");
+  const add = page.getByRole("button", { name: /Add to bibliography|Save changes/ });
+  await fillReference(page, { type: "article-journal", fields: { "Title *": "Clean rivers", ISSN: "20247-1", DOI: "abc" } });
+  await page.locator("details.citecraft-extra-fields > summary").click();
+  await add.click(); await fieldError.first().waitFor();
+  R.ok((await listItems.count()) === 0 && /^An ISSN looks like/.test(await fieldError.first().innerText()) && (await fieldError.count()) === 2, "a wrong ISSN and DOI are explained under their fields and nothing is added yet");
+  R.ok(await page.getByLabel(/^ISSN/).evaluate((e) => e === document.activeElement && e.getAttribute("aria-invalid") === "true"), "the first wrong field gets the focus");
+  await page.getByLabel(/^ISSN/).fill("2049-3630");
+  R.ok((await fieldError.count()) === 1, "the message goes away when its field is changed");
+  await add.click(); await page.waitForFunction(() => document.activeElement?.closest("details.citecraft-extra-fields")?.open);
+  R.ok(/^A DOI looks like/.test(await fieldError.innerText()), "a wrong DOI opens the closed Additional metadata");
+  await page.getByLabel(/^DOI/).fill(""); await add.dblclick(); await page.waitForTimeout(700);
+  R.ok((await listItems.count()) === 1 && (await fieldError.count()) === 0, "a corrected reference is added, once, also with a double click");
+  for (const [type, label, value, message] of [["book", "ISBN", "12", /^An ISBN looks like/], ["book", "Publication date", "May 2024", /^Write the date as/], ["webpage", "Accessed date", "2024-13", /^Write the date as/], ["book", "Authors", ",", /^Write each name as/], ["book", "Editors", ",", /^Write each name as/], ["webpage", "URL", "ftp://example.org", /^A web address starts/]]) {
+    await fillReference(page, { type, fields: { "Title *": "Wrong value", [label]: value } }); await add.click();
+    await fieldError.waitFor({ timeout: 4000 }).catch(() => {});
+    R.ok((await fieldError.count()) === 1 && message.test(await fieldError.innerText()) && (await listItems.count()) === 1, `a wrong ${label} is explained`);
+    await page.getByLabel(new RegExp("^" + label)).first().fill("");
+  }
+  await fillReference(page, { type: "book", fields: { "Title *": "Long edition", Edition: "x".repeat(120) } }); await add.click(); await page.waitForTimeout(500);
+  R.ok(/^Edition: This is too long/.test(await page.locator(".citecraft-form .citecraft-error").innerText()), "a value that is too long is explained above the button");
+  await page.getByLabel(/^Edition/).fill("");
+  await fillReference(page, { type: "article-journal", fields: { "Title *": "Now a book", ISSN: "123" } });
+  await fillReference(page, { type: "book", fields: {} }); await add.click(); await page.waitForTimeout(700);
+  R.ok((await listItems.count()) === 2 && (await listItems.last().innerText()).includes("Now a book") && !(await page.locator(".citecraft-item-problem").count()), "a wrong value left over from another source type does not stop the reference");
+
+  const saved = (id, title, more = {}) => ({ id, source_type: "article-journal", title, authors: [{ family: "Khan", given: "Samira" }], editors: [], publication_date: "2024", year: 2024, ...more });
+  const store = async (list) => { await page.evaluate((x) => localStorage.setItem("citecraft.references.v1", JSON.stringify(x)), list); await page.reload(); await page.waitForSelector(".citecraft-item-problem"); await page.waitForTimeout(500); };
+  await store([saved("a", "Wrong one", { issn: "44-1" }), saved("b", "Good one"), saved("c", "Another wrong one", { issn: "20247-1" })]);
+  const marked = await listItems.allInnerTexts(); const goodBib = await bibTexts(page);
+  R.ok(/Check: ISSN/.test(marked[0]) && !/Check:/.test(marked[1]) && /Check: ISSN/.test(marked[2]) && goodBib.length === 1 && /Good one/.test(goodBib[0]), "saved references with a wrong value are marked, and the correct one is still printed");
+  R.ok(!/object Object|generation failed/.test(await page.locator(".citecraft-panel").innerText()), "no unreadable message is shown");
+  await page.getByRole("button", { name: /Export bibliography/ }).click();
+  R.ok(/marked references/.test(await page.locator(".citecraft-results .citecraft-error").innerText()), "export says that the marked references need a correction");
+  await page.getByRole("button", { name: "Edit Wrong one" }).click();
+  R.ok(/^An ISSN looks like/.test(await fieldError.innerText()), "Edit shows what is wrong");
+  await page.getByLabel(/^ISSN/).fill(""); await add.click(); await page.waitForTimeout(700);
+  R.ok((await bibTexts(page)).length === 2 && (await page.locator(".citecraft-item-problem").count()) === 1, "a corrected reference joins the output");
+  await store([saved("a", "Wrong one", { issn: "44-1" })]);
+  R.ok(/No output yet/.test(await page.locator(".citecraft-results").innerText()), "with only wrong references the output says what to do");
+  await page.getByRole("button", { name: "Clear all" }).click(); await page.waitForTimeout(500);
+
   const csp = await page.evaluate(() => window.__csp);
   const unexpected = problems.slice(0, problemsBefore).concat(problems.slice(problemsBefore).filter((m) => !/status of 422/.test(m)));
-  R.ok(unexpected.length === 0 && csp.length === 0, `no console errors or CSP violations during the CiteCraft session (the two expected 422 answers to broken imports are ignored) ${unexpected[0] || csp[0] || ""}`);
+  R.ok(unexpected.length === 0 && csp.length === 0, `no console errors or CSP violations during the CiteCraft session (the expected 422 answers to broken imports and wrong values are ignored) ${unexpected[0] || csp[0] || ""}`);
   await ctx.close();
 } finally {
   await b.close();
