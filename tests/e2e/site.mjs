@@ -81,6 +81,7 @@ try {
         await cv.focus(); await page.keyboard.press("ArrowLeft"); await page.waitForTimeout(1500);
         R.ok(!afterWheel.equals(await cv.screenshot()), `[${theme}] the keyboard (arrow keys) turns the globe`);
         R.ok((await page.evaluate(() => getComputedStyle(document.querySelector("#globe canvas")).touchAction)) === "pan-y", `[${theme}] the globe lets vertical swipes scroll the page (touch-action: pan-y)`);
+        R.ok((await page.locator('#globe button[aria-label$="show on the globe"]').allInnerTexts()).every((t) => t.endsWith("Show on the globe")), `[${theme}] the city cards end with "Show on the globe", without an arrow`);
         R.ok(/Local time \d\d:\d\d · (Day|Night|Twilight)/.test(await page.locator("#globe").innerText()), `[${theme}] city cards show the real local time and Day, Twilight or Night`);
       }
     }
@@ -709,10 +710,15 @@ try {
     R.ok((await page.locator("nav.mobile-menu").count()) === 0, "Escape with the phone menu closed does nothing");
     await toggle.click(); await page.waitForTimeout(300);
     R.ok((await page.locator("nav.mobile-menu").count()) === 1, "the phone menu opens");
+    const entries = await page.locator("nav.mobile-menu > *").allInnerTexts();
+    R.ok(entries.length === 8 && entries[7] === "Anonymous Note" && !/\p{Extended_Pictographic}/u.test(entries.join("")), `the phone menu has eight entries, the last is Anonymous Note, and none has an emoji (${entries.join(", ")})`);
+    R.ok((await page.getByRole("link", { name: "See the work" }).locator("svg").count()) === 0, "the See the work button has no arrow");
     await page.keyboard.press("Escape"); await page.waitForTimeout(300);
     R.ok((await page.locator("nav.mobile-menu").count()) === 0, "Escape closes the phone menu");
     R.ok(await page.evaluate(() => document.activeElement?.getAttribute("aria-label") === "Toggle navigation menu"), "after Escape the keyboard focus is back on the menu button");
     R.ok((await toggle.getAttribute("aria-expanded")) === "false", "aria-expanded is false after Escape");
+    await toggle.click(); await page.locator("nav.mobile-menu").getByRole("button", { name: "Anonymous Note" }).click(); await page.waitForTimeout(1800);
+    R.ok((await page.locator("nav.mobile-menu").count()) === 0 && (await page.evaluate(() => [...document.querySelectorAll("#contact button[aria-pressed=true]")].some((x) => /Anonymous/.test(x.textContent)))), "Anonymous Note in the phone menu closes the menu and opens the anonymous form");
     const at = () => page.evaluate(() => Math.round(window.scrollY));
     await page.evaluate(() => window.scrollTo({ top: 6000, behavior: "instant" })); await page.waitForTimeout(700);
     await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2500);
