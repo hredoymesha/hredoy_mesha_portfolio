@@ -4,7 +4,6 @@ import {
   Moon,
   Menu,
   X,
-  ArrowRight,
   ArrowUp,
   Download,
   Copy,
@@ -418,16 +417,6 @@ export default function App() {
 
         {mobileMenuOpen && (
           <nav aria-label="Menu" className="mobile-menu lg:hidden border-b border-[var(--line)] bg-[var(--bg)] px-5 py-3 grid grid-cols-2 min-[480px]:grid-cols-4 gap-x-4 gap-y-0">
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                handleOpenAnonymous();
-              }}
-              type="button"
-              className="col-span-full text-left py-2 text-sm font-semibold text-[var(--accent)] border-b border-[var(--line)] mb-1"
-            >
-              🔒 Send Anonymous Note
-            </button>
             {[
               ['About', '#about'],
               ['Research', '#research'],
@@ -446,6 +435,16 @@ export default function App() {
                 {label}
               </a>
             ))}
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                handleOpenAnonymous();
+              }}
+              type="button"
+              className="py-2 text-left text-base font-medium text-[var(--accent)] border-b border-[var(--line)]"
+            >
+              Anonymous Note
+            </button>
           </nav>
         )}
       </header>
@@ -495,7 +494,6 @@ export default function App() {
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-ink)] text-[var(--on-accent)] text-sm font-semibold transition-colors shadow-sm"
                 >
                   See the work
-                  <ArrowRight className="w-4 h-4" />
                 </a>
                 <a
                   href="#contact"

@@ -675,7 +675,7 @@ export function LivingGlobe() {
                     Local time {formatShortTime(currentTime, city.timeZone)} · {statusLabel(dayNightStatus(city.lat, city.lon, currentTime))}
                   </span>
                   <span className="block text-[11px] text-[var(--accent)] mt-2 font-semibold">
-                    Show on the globe <span aria-hidden="true">→</span>
+                    Show on the globe
                   </span>
                 </button>
               ))}
