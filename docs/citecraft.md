@@ -1,6 +1,6 @@
 # CiteCraft
 
-CiteCraft is the citation and bibliography tool inside the Publications section. The page is React. A small Python service (FastAPI) formats the citations. The Express server starts that service on `127.0.0.1:8765` and passes requests from `/api/citecraft/*` to it, so there is only one public address and no CORS setup.
+CiteCraft is the citation and bibliography tool at `/citecraft`, with a link in the Publications section of the home page. The page is React. A small Python service (FastAPI) formats the citations. The Express server starts that service on `127.0.0.1:8765` and passes requests from `/api/citecraft/*` to it, so there is only one public address and no CORS setup.
 
 The service keeps nothing. Your references live in the browser's local storage, and you can save them as a JSON file. Clearing the browser data deletes the local copy. No account, no database, and no outside lookups: the DOI field is checked for its format and never opened.
 

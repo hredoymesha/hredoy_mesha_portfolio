@@ -138,6 +138,21 @@ const EMPTY_DRAFT: Draft = {
   language: '',
 };
 
+/** Shown while the visitor has no references of their own. It is never saved, exported or added to the list. */
+const EXAMPLE: Reference = createReference(
+  {
+    ...EMPTY_DRAFT,
+    source_type: 'report',
+    title: 'Crime and Public Security in Bangladesh: September 2024–June 2026',
+    authors: 'Mesha, MD Hredoy',
+    publication_date: '2026',
+    institution: 'Global Development Network',
+    number: 'GDN Working Paper No. 121',
+    doi: '10.69814/wp/2026121',
+  },
+  'example',
+);
+
 function isReference(value: unknown): value is Reference {
   if (!value || typeof value !== 'object') return false;
   const reference = value as Partial<Reference>;
@@ -256,12 +271,6 @@ export function CiteCraftPanel() {
   const [importFormat, setImportFormat] = useState<ImportFormat>('citecraft-json');
   const [duplicates, setDuplicates] = useState<DuplicateSuggestion[]>([]);
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
-  // The references / output section opens by itself as soon as there is something to show (it used to stay closed after adding a source).
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const hasReferences = references.length > 0;
-  useEffect(() => {
-    if (hasReferences) setToolsOpen(true);
-  }, [hasReferences]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const initialLoadCompleteRef = useRef(false);
   const supportsNarrative = style === 'apa' || style === 'chicago-author-date';
@@ -306,11 +315,8 @@ export function CiteCraftPanel() {
   }, [references]);
 
   useEffect(() => {
-    if (!references.length) {
-      setResult(null);
-      setBusy(false);
-      return;
-    }
+    const isExample = !references.length;
+    const shown = isExample ? [EXAMPLE] : references;
     const controller = new AbortController();
     let current = true;
     setBusy(true);
@@ -321,9 +327,9 @@ export function CiteCraftPanel() {
       headers: { 'content-type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
-        references,
+        references: shown,
         style,
-        citation_sequence: references.map((reference) => [
+        citation_sequence: shown.map((reference) => [
           { reference_id: reference.id, mode },
         ]),
       }),
@@ -341,6 +347,8 @@ export function CiteCraftPanel() {
         if (requestError instanceof DOMException && requestError.name === 'AbortError') return;
         if (current) {
           setResult(null);
+          // The visitor has not asked for anything yet, so a failed example just leaves the output empty.
+          if (isExample) return;
           setError(
             requestError instanceof Error
               ? requestError.message
@@ -532,15 +540,13 @@ export function CiteCraftPanel() {
   };
 
   return (
-    <aside className="citecraft-panel" aria-labelledby="citecraft-title">
-      <details className="citecraft-disclosure" open>
-        <summary className="citecraft-heading citecraft-toggle">
-          <h3 id="citecraft-title">CiteCraft</h3>
-        </summary>
-        <p className="citecraft-intro">
-          Build citations from your own source details. No lookup service or example output is used; references stay in this browser unless exported.
-        </p>
-
+    <div className="citecraft-panel">
+      <p className="citecraft-intro">
+        Build citations from your own source details. No lookup service is used; references stay in this browser unless exported.
+      </p>
+      <div className="citecraft-columns">
+      <div className="citecraft-column">
+        <div className="citecraft-styles">
         <label className="citecraft-field">
           <span>Citation style</span>
           <select value={style} onChange={(event) => setStyle(event.target.value as StyleId)}>
@@ -561,11 +567,12 @@ export function CiteCraftPanel() {
             </select>
           </label>
         )}
+        </div>
         {style === 'chicago-notes' && (
           <p className="citecraft-note">Chicago notes use full first notes and shortened repeat notes.</p>
         )}
 
-        <details className="citecraft-form">
+        <details className="citecraft-form" open>
           <summary>{editingId ? 'Edit reference' : 'Add a reference'}</summary>
           <form onSubmit={saveReference}>
           <label className="citecraft-field">
@@ -588,7 +595,7 @@ export function CiteCraftPanel() {
               onChange={(event) => updateDraft('title', event.target.value)}
             />
           </label>
-          <label className="citecraft-field">
+          <label className="citecraft-field is-wide">
             <span>Subtitle</span>
             <input
               maxLength={500}
@@ -596,7 +603,7 @@ export function CiteCraftPanel() {
               onChange={(event) => updateDraft('subtitle', event.target.value)}
             />
           </label>
-          <label className="citecraft-field">
+          <label className="citecraft-field is-wide">
             <span>Authors</span>
             <input
               placeholder="Rahman, Amina; World Research Group"
@@ -625,7 +632,7 @@ export function CiteCraftPanel() {
 
           {draft.source_type === 'article-journal' && (
             <>
-              <label className="citecraft-field"><span>Journal</span><input value={draft.journal_title} onChange={(event) => updateDraft('journal_title', event.target.value)} /></label>
+              <label className="citecraft-field is-wide"><span>Journal</span><input value={draft.journal_title} onChange={(event) => updateDraft('journal_title', event.target.value)} /></label>
               <div className="citecraft-inline-fields">
                 <label className="citecraft-field"><span>Volume</span><input value={draft.volume} onChange={(event) => updateDraft('volume', event.target.value)} /></label>
                 <label className="citecraft-field"><span>Issue</span><input value={draft.issue} onChange={(event) => updateDraft('issue', event.target.value)} /></label>
@@ -699,11 +706,11 @@ export function CiteCraftPanel() {
         </form>
       </details>
 
-      <details className="citecraft-tools" open={toolsOpen} onToggle={(event) => setToolsOpen(event.currentTarget.open)}>
-        <summary>Your references, import &amp; export ({references.length})</summary>
+      </div>
+      <div className="citecraft-column">
       <section className="citecraft-workspace" aria-label="Bibliography workspace">
         <div className="citecraft-workspace-heading">
-          <h4>My references <span>{references.length}</span></h4>
+          <h2>My references <span>{references.length}</span></h2>
           {references.length > 0 && (
             <button type="button" className="citecraft-quiet" onClick={() => setReferences([])}>
               Clear all
@@ -739,10 +746,16 @@ export function CiteCraftPanel() {
               </li>
             ))}
           </ul>
+        ) : references.length ? (
+          <p className="citecraft-empty">No references match this search.</p>
         ) : (
-          <p className="citecraft-empty">
-            {references.length ? 'No references match this search.' : 'Add your first source to generate citations from your own metadata.'}
-          </p>
+          <>
+            <div className="citecraft-example">
+              <strong>{EXAMPLE.title}</strong>
+              <span>Example · {EXAMPLE.year} · Report</span>
+            </div>
+            <p className="citecraft-empty">Add your first source and the example goes away.</p>
+          </>
         )}
       </section>
 
@@ -792,7 +805,7 @@ export function CiteCraftPanel() {
 
       <section className="citecraft-results" aria-label="Generated citation output" aria-live="polite">
         <div className="citecraft-workspace-heading">
-          <h4>Generated output</h4>
+          <h2>Generated output{result && !references.length && <span>Example</span>}</h2>
           {busy && <span className="citecraft-loading">Updating…</span>}
         </div>
         {error && <p className="citecraft-error" role="alert">{error}</p>}
@@ -821,14 +834,14 @@ export function CiteCraftPanel() {
             </div>
           </>
         )}
-        {!references.length && !error && (
+        {!references.length && !result && !busy && !error && (
           <p className="citecraft-empty">No citation output yet. Results appear after you add a reference.</p>
         )}
       </section>
 
       {duplicates.length > 0 && (
         <section className="citecraft-duplicate-box" aria-label="Possible duplicate references">
-          <h4>Possible duplicates</h4>
+          <h2>Possible duplicates</h2>
           <p>Suggestions only; no records were merged.</p>
           <ul>
             {duplicates.map((suggestion) => {
@@ -845,8 +858,8 @@ export function CiteCraftPanel() {
       )}
       {copyMessage && <p className="citecraft-status" role="status">{copyMessage}</p>}
       <p className="citecraft-footer">References stay in this browser unless you export them. Always check the output against the source and the current style guide.</p>
-      </details>
-      </details>
-    </aside>
+      </div>
+      </div>
+    </div>
   );
 }

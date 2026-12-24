@@ -156,26 +156,39 @@ main section[id] {
 
 .citecraft-panel {
   min-width: 0;
-  padding: clamp(12px, 1.5vw, 20px);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--panel);
   color: var(--ink);
-  box-shadow: 0 12px 34px rgb(15 23 42 / 5%);
   font-family: var(--body);
-  font-size: 0.875rem;
+  font-size: 0.95rem;
   line-height: 1.5;
 }
 
-.citecraft-panel h3,
-.citecraft-panel h4,
+.citecraft-columns {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+  margin-top: 20px;
+}
+
+.citecraft-column {
+  min-width: 0;
+  padding: clamp(14px, 1.8vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.citecraft-styles {
+  display: grid;
+  gap: 14px;
+}
+
+.citecraft-panel h2,
 .citecraft-panel p {
   margin: 0;
   text-align: left;
   text-align-last: left;
 }
 
-.citecraft-heading,
 .citecraft-workspace-heading,
 .citecraft-form-actions {
   display: flex;
@@ -184,60 +197,16 @@ main section[id] {
   gap: 10px;
 }
 
-.citecraft-heading h3 {
-  margin-top: 2px;
-  font-family: var(--display);
-  font-size: 1.1rem;
-  line-height: 1.15;
-}
-
-.citecraft-disclosure > .citecraft-toggle {
-  cursor: pointer;
-  list-style: none;
-}
-
-.citecraft-tools {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-.citecraft-tools > summary {
-  color: var(--accent);
-  cursor: pointer;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.citecraft-toggle::-webkit-details-marker {
-  display: none;
-}
-
-.citecraft-toggle::after {
-  width: 8px;
-  height: 8px;
-  flex: 0 0 auto;
-  border-right: 2px solid var(--accent);
-  border-bottom: 2px solid var(--accent);
-  content: "";
-  transform: rotate(45deg) translateY(-2px);
-  transition: transform 0.16s ease;
-}
-
-.citecraft-disclosure[open] > .citecraft-toggle::after {
-  transform: rotate(225deg) translate(-2px, -1px);
-}
-
 .citecraft-loading {
   color: var(--faint);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   text-align: right;
 }
 
 .citecraft-intro {
-  margin-top: 10px !important;
+  max-width: 70ch;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 1rem;
 }
 
 .citecraft-field {
@@ -245,7 +214,7 @@ main section[id] {
   min-width: 0;
   gap: 4px;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: 0.8rem;
   font-weight: 650;
 }
 
@@ -254,13 +223,13 @@ main section[id] {
 .citecraft-field textarea {
   width: 100%;
   min-width: 0;
-  min-height: 38px;
+  min-height: 44px;
   padding: 8px 9px;
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: var(--bg);
   color: var(--ink);
-  font: 500 0.75rem/1.35 var(--body);
+  font: 500 0.9rem/1.35 var(--body);
 }
 
 .citecraft-field input:focus,
@@ -282,17 +251,13 @@ main section[id] {
 .citecraft-extra-fields > summary {
   color: var(--accent);
   cursor: pointer;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
 }
 
 .citecraft-extra-grid {
   display: grid;
   gap: 10px;
   margin-top: 10px;
-}
-
-.citecraft-disclosure > .citecraft-field {
-  margin-top: 12px;
 }
 
 .citecraft-form {
@@ -306,7 +271,7 @@ main section[id] {
 .citecraft-form > summary {
   color: var(--ink);
   cursor: pointer;
-  font-size: 0.8125rem;
+  font-size: 0.95rem;
   font-weight: 750;
 }
 
@@ -324,12 +289,12 @@ main section[id] {
 
 .citecraft-primary,
 .citecraft-quiet {
-  min-height: 34px;
-  padding: 7px 10px;
+  min-height: 40px;
+  padding: 8px 14px;
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   color: var(--ink);
-  font: 700 0.6875rem/1.2 var(--body);
+  font: 700 0.8125rem/1.2 var(--body);
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
 }
@@ -370,17 +335,23 @@ main section[id] {
   border-top: 1px solid var(--line);
 }
 
-.citecraft-workspace-heading h4,
-.citecraft-duplicate-box h4 {
+.citecraft-column > .citecraft-workspace {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.citecraft-workspace-heading h2,
+.citecraft-duplicate-box h2 {
   color: var(--ink);
-  font-size: 0.8125rem;
+  font-size: 0.95rem;
   font-weight: 750;
 }
 
-.citecraft-workspace-heading h4 span {
+.citecraft-workspace-heading h2 span {
   margin-left: 4px;
   color: var(--faint);
-  font-size: 0.6875rem;
+  font-size: 0.8rem;
 }
 
 .citecraft-reference-list,
@@ -392,7 +363,8 @@ main section[id] {
   list-style: none;
 }
 
-.citecraft-reference-list li {
+.citecraft-reference-list li,
+.citecraft-example {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -403,21 +375,24 @@ main section[id] {
   background: var(--bg);
 }
 
+.citecraft-example,
 .citecraft-reference-list li > div:first-child {
   display: grid;
   min-width: 0;
   gap: 3px;
 }
 
-.citecraft-reference-list strong {
+.citecraft-reference-list strong,
+.citecraft-example strong {
   overflow-wrap: anywhere;
   color: var(--ink);
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
 }
 
-.citecraft-reference-list span {
+.citecraft-reference-list span,
+.citecraft-example span {
   color: var(--faint);
-  font-size: 0.625rem;
+  font-size: 0.8rem;
 }
 
 .citecraft-item-actions {
@@ -428,11 +403,12 @@ main section[id] {
 
 .citecraft-item-actions button,
 .citecraft-output button {
-  padding: 2px 0;
+  justify-self: start;
+  padding: 4px 0;
   border: 0;
   background: transparent;
   color: var(--accent-ink);
-  font: 700 0.625rem/1.3 var(--body);
+  font: 700 0.8rem/1.3 var(--body);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -463,7 +439,7 @@ main section[id] {
 
 .citecraft-output > span {
   color: var(--faint);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 750;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -472,7 +448,7 @@ main section[id] {
 .citecraft-output p,
 .citecraft-output li {
   color: var(--ink);
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
   line-height: 1.55;
   text-align: left;
 }
@@ -490,7 +466,7 @@ main section[id] {
 .citecraft-empty,
 .citecraft-duplicate-box > p {
   color: var(--faint);
-  font-size: 0.625rem;
+  font-size: 0.8rem;
 }
 
 .citecraft-note {
@@ -501,7 +477,7 @@ main section[id] {
   margin: 4px 0 0;
   padding-left: 15px;
   color: #9a5a13;
-  font-size: 0.625rem;
+  font-size: 0.8rem;
 }
 :root[data-theme="dark"] .citecraft-warnings { color: #e6b36a; }
 
@@ -511,19 +487,19 @@ main section[id] {
   border-radius: 8px;
   background: color-mix(in srgb, #b42318 9%, var(--panel));
   color: var(--ink);
-  font-size: 0.6875rem;
+  font-size: 0.85rem;
   overflow-wrap: anywhere;
 }
 
 .citecraft-status {
   margin-top: 10px !important;
   color: var(--accent-ink);
-  font-size: 0.6875rem;
+  font-size: 0.85rem;
 }
 
 .citecraft-duplicate-box li {
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: 0.8rem;
   overflow-wrap: anywhere;
 }
 
@@ -531,18 +507,44 @@ main section[id] {
   margin-top: 14px !important;
 }
 
-@media (max-width: 640px) {
-  .citecraft-panel {
-    padding: 15px;
-    border-radius: 16px;
+@media (min-width: 900px) {
+  .citecraft-columns {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
 
+  .citecraft-styles,
+  .citecraft-form form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  .citecraft-form form > .citecraft-inline-fields {
+    gap: 14px;
+  }
+
+  .citecraft-form form > .is-wide,
+  .citecraft-form form > :not(.citecraft-field) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
   .citecraft-transfer {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .citecraft-export {
     grid-column: auto;
+  }
+}
+
+/* 16px text in the fields keeps iPhones from zooming in when one is tapped */
+@media (pointer: coarse) {
+  .citecraft-field input,
+  .citecraft-field select,
+  .citecraft-field textarea {
+    font-size: 16px;
   }
 }
 
@@ -591,8 +593,8 @@ p[lang="bn"] { line-height: 1.9; letter-spacing: 0; }
 @page { size: A4; margin: 16mm 15mm; }
 @media print {
   header, nav, .to-top, .hero-cta, .contact-actions, .artwork, .theme-btn, .lang-switch,
-  #work, #globe, #sketchbook, .citecraft-panel, .cv-inactive, #cv-note, canvas, form { display: none !important; }
-  .print-hide, .show-all { display: none !important; }
+  #work, #globe, #sketchbook, .tool-card, .cv-inactive, #cv-note, canvas, form { display: none !important; }
+  .print-hide, .show-all, .citecraft-column:first-child, .citecraft-workspace, .citecraft-transfer, .citecraft-panel button { display: none !important; }
   html, body { background: #ffffff !important; color: #000000 !important; }
   body { font-size: 11pt; }
   section { padding-top: 10px !important; padding-bottom: 10px !important; border-color: #cccccc !important; }
@@ -607,8 +609,8 @@ p[lang="bn"] { line-height: 1.9; letter-spacing: 0; }
 /* Small text links keep their look but get a 24px-high hit area (WCAG 2.2 target size) */
 .lnk-target, footer a { display: inline-flex; align-items: center; min-height: 24px; }
 
-/* CiteCraft form hints: the browser default for <small> gave ~9px text; keep them at 11px like the other small labels */
-.citecraft-panel small { font-size: 0.6875rem; }
+/* CiteCraft form hints: the browser default for <small> is too small next to the field labels */
+.citecraft-panel small { font-size: 0.75rem; }
 
 /* Very large browser text sizes: long words break instead of running off the screen (no effect at normal sizes) */
 h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
@@ -920,9 +922,25 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 
 /* All projects (/work) and all publications (/publications): the case-study frame with the home page's cards */
 .list-page h1 { margin: 0 0 2rem; }
-.list-page section + section { margin-top: 3rem; }
-.list-page section > h2 { margin: 0 0 1.25rem; }
+.list-page h1 + .citecraft-panel { margin-top: -1rem; }
+.list-page > section + section { margin-top: 3rem; }
+.list-page > section > h2 { margin: 0 0 1.25rem; }
 .show-all { margin-top: 2rem; display: flex; justify-content: center; }
+.cs-back-rest { white-space: pre; }
+/* Narrow phones: the name and the way back stay on one line */
+@media (max-width: 389px) { .cs-back-rest { display: none; } }
+@media (max-width: 339px) { .cs-brand { font-size: 1rem; } .cs-back { font-size: 0.8rem; } .cs-header-inner { column-gap: 10px; } }
+
+/* Home page: publications in pairs (with an odd number the first one takes a whole row) and the card that opens CiteCraft */
+.pub-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+@media (min-width: 64rem) {
+  .pub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pub-grid > :first-child:nth-last-child(2n + 3) { grid-column: 1 / -1; }
+  .pub-grid:has(details[open]) { align-items: start; } /* an opened abstract does not stretch its neighbour */
+}
+.tool-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 2.5rem; padding: 20px 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.tool-card h3 { margin: 0 0 4px; font-size: 1.25rem; font-weight: 700; }
+.tool-card p { margin: 0; color: var(--muted); text-align: left; text-align-last: left; }
 
 /* Short screens (a phone held sideways): tighter menu rows so more of the page stays visible */
 @media (max-height: 420px) {
@@ -947,7 +965,7 @@ aside.print-hide div.flex.items-center.gap-2 > div { min-width: 0; overflow-wrap
     :where(header button[aria-label="Toggle dark/light theme"], header button[aria-label="Toggle navigation menu"], .lang-btn,
       .lnk-target, #experience button, [aria-label="Globe view"] button, button[aria-label="Zoom in"], button[aria-label="Zoom out"],
       button[aria-label="Tilt the globe up"], button[aria-label="Tilt the globe down"], button[aria-label="Reset view"],
-      #contact button:not([aria-pressed]), #contact a[href^="mailto:"], #work a, .list-page a, .show-all a, #education a, .footer-links a, .footer-cv a) {
+      #contact button:not([aria-pressed]), #contact a[href^="mailto:"], #work a, .list-page a, .show-all a, .tool-card a, #education a, .footer-links a, .footer-cv a) {
       position: relative;
     }
   }
@@ -956,7 +974,7 @@ aside.print-hide div.flex.items-center.gap-2 > div { min-width: 0; overflow-wrap
   :where(header button[aria-label="Toggle dark/light theme"], header button[aria-label="Toggle navigation menu"], .lang-btn,
     .lnk-target, #experience button, [aria-label="Globe view"] button, button[aria-label="Zoom in"], button[aria-label="Zoom out"],
     button[aria-label="Tilt the globe up"], button[aria-label="Tilt the globe down"], button[aria-label="Reset view"],
-    #contact button:not([aria-pressed]), #contact a[href^="mailto:"], #work a, .list-page a, .show-all a, #education a, .footer-links a, .footer-cv a)::after {
+    #contact button:not([aria-pressed]), #contact a[href^="mailto:"], #work a, .list-page a, .show-all a, .tool-card a, #education a, .footer-links a, .footer-cv a)::after {
     content: "";
     position: absolute;
     left: 50%;

@@ -295,7 +295,7 @@ describe('security headers and routing', () => {
     fs.writeFileSync(path.join(dist, 'index.html'), '<!doctype html><title>ok</title><div id="root"></div>');
     const ctx = await start({ distDir: dist });
     try {
-      for (const p of ['/', '/index.html', '/work', '/work/', '/publications', ...CASE_STUDY_PATHS, CASE_STUDY_PATHS[0] + '/']) {
+      for (const p of ['/', '/index.html', '/work', '/work/', '/publications', '/citecraft', ...CASE_STUDY_PATHS, CASE_STUDY_PATHS[0] + '/']) {
         const res = await fetch(ctx.base + p);
         assert.equal(res.status, 200, p);
         assert.ok((await res.text()).includes('<div id="root"></div>'), p + ' still serves the app');
@@ -357,7 +357,7 @@ describe('security headers and routing', () => {
     });
 
     it('gives the list pages their own title, description, canonical address and sharing tags, and keeps the site picture', async () => {
-      assert.deepEqual(Object.keys(LIST_PAGE_META), ['/work', '/publications']);
+      assert.deepEqual(Object.keys(LIST_PAGE_META), ['/work', '/publications', '/citecraft']);
       for (const [page, meta] of Object.entries(LIST_PAGE_META)) {
         const html = await (await fetch(ctx.base + page)).text();
         const text = (v: string) => v.replace(/&/g, '&amp;');

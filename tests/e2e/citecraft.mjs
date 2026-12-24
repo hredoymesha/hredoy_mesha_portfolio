@@ -21,8 +21,6 @@ const fillReference = async (page, f) => {
   for (const [label, value] of Object.entries(f.fields)) await page.getByLabel(new RegExp("^" + label.replace(/[*]/g, "\\*"))).first().fill(value);
 };
 const addReference = async (page, f) => { await fillReference(page, f); await page.getByRole("button", { name: /Add to bibliography|Save changes/ }).click(); await page.waitForTimeout(500); };
-const toolsOpen = async (page) => { const t = page.locator("details.citecraft-tools"); if (!(await t.evaluate((d) => d.open))) await t.locator("summary").click(); };
-const toolsAutoOpened = async (page) => page.locator("details.citecraft-tools").evaluate((d) => d.open);
 const outputs = (page) => page.locator(".citecraft-results .citecraft-output");
 const citationTexts = (page) => page.locator(".citecraft-results .citecraft-output p").allInnerTexts();
 const bibTexts = (page) => page.locator(".citecraft-results .citecraft-output ol li").allInnerTexts();
@@ -36,18 +34,21 @@ try {
   const { ctx, page, problems } = await open(b, srv.base, { noWebGL: true });
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: srv.base });
   await page.evaluate(() => localStorage.removeItem("citecraft.references.v1"));
-  await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForSelector(".citecraft-panel"); await page.waitForTimeout(800);
-  await page.locator("#research").scrollIntoViewIfNeeded();
+  await page.locator("#research").getByRole("link", { name: "Open CiteCraft" }).click();
+  await page.waitForURL(srv.base + "/citecraft"); await page.waitForSelector(".citecraft-output");
 
-  R.ok(await page.locator(".citecraft-panel").isVisible() && (await page.locator("#citecraft-title").innerText()) === "CiteCraft", "the CiteCraft panel is visible in the Research section");
-  await toolsOpen(page);
-  R.ok(/No citation output yet/.test(await page.locator(".citecraft-results").innerText()), "empty state is shown before any reference is added");
-  await page.locator("details.citecraft-tools summary").click();
+  R.ok(await page.locator(".citecraft-panel").isVisible() && (await page.locator("h1").innerText()) === "CiteCraft", "the button in the Research section opens the CiteCraft page");
+  const example = await bibTexts(page);
+  R.ok(example.length === 1 && /^Mesha, M\. H\. \(2026\)\. Crime and Public Security in Bangladesh/.test(example[0]) && /10\.69814\/wp\/2026121/.test(example[0]) && /Example/.test(await page.locator(".citecraft-example").innerText()), `an empty list shows a marked example with its output (${example[0]})`);
+  await page.getByLabel("Citation style").selectOption("ieee"); await page.waitForFunction(() => /^\[1\]/.test(document.querySelector(".citecraft-output ol li")?.textContent ?? ""));
+  R.ok(/^\[1\] M\. H\. Mesha/.test((await bibTexts(page))[0]), "the example follows the chosen style, and an IEEE entry has a space after its number");
+  await page.getByLabel("Citation style").selectOption("apa");
+  R.ok((await page.evaluate(() => localStorage.getItem("citecraft.references.v1") ?? "[]")) === "[]" && (await page.locator(".citecraft-reference-list li").count()) === 0 && (await page.getByRole("button", { name: /Export bibliography/ }).isDisabled()), "the example is not saved, not in the list and cannot be exported");
 
   // add
-  R.ok((await toolsAutoOpened(page)) === false, "the references/output section can be collapsed again");
   await addReference(page, ARTICLE);
-  R.ok(await toolsAutoOpened(page), "after adding the first reference the output section opens by itself (the citation is visible without extra clicks)");
+  await page.waitForFunction(() => /Rahman/.test(document.querySelector(".citecraft-output")?.textContent ?? ""), null, { timeout: 8000 }).catch(() => {});
+  R.ok((await page.locator(".citecraft-example").count()) === 0, "the example goes away with the first reference");
   R.ok((await page.locator(".citecraft-reference-list li").count()) === 1 && /Evidence-Based Policing/.test(await page.locator(".citecraft-reference-list").innerText()), "adding a journal article puts it in the reference list");
   let cites = await citationTexts(page);
   R.ok(cites.length === 1 && /Rahman/.test(cites[0]) && /2024/.test(cites[0]), `APA in-text citation is generated (${cites[0]})`);
@@ -123,7 +124,6 @@ try {
   // export: every format is a real download
   const dl = {};
   const formats = ["citecraft-json", "csl-json", "bibtex", "ris", "csv", "plain-text", "markdown", "html", "docx"];
-  await toolsOpen(page);
   for (const f of formats) {
     await page.getByLabel("Export format").selectOption(f);
     const [d] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), page.getByRole("button", { name: /Export bibliography/ }).click()]);
@@ -164,7 +164,6 @@ try {
 
   // persistence
   await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForSelector(".citecraft-panel"); await page.waitForTimeout(1200);
-  await toolsOpen(page);
   const nAfter = await page.locator(".citecraft-reference-list li").count(); const bAfter = (await bibTexts(page)).length;
   R.ok(nAfter === 4 && bAfter === 4, `references and output survive a page reload (browser storage): list ${nAfter}, output ${bAfter}, stored ${await page.evaluate(() => { try { return JSON.parse(localStorage.getItem("citecraft.references.v1") || "[]").length; } catch { return "unreadable"; } })}`);
 

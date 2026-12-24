@@ -30,7 +30,7 @@ export const CASE_STUDY_META: Record<string, { title: string; description: strin
   }
 };
 
-/** The pages that list everything. The site's own picture is used when their links are shared. */
+/** The pages that list everything, and the citation tool. The site's own picture is used when their links are shared. */
 export const LIST_PAGE_META: Record<string, { title: string; description: string }> = {
   '/work': {
     title: 'All Work',
@@ -39,6 +39,10 @@ export const LIST_PAGE_META: Record<string, { title: string; description: string
   '/publications': {
     title: 'All Publications & Research',
     description: 'All publications and research by MD Hredoy Mesha: working papers, reports, preprints and articles, and the studies still in progress.'
+  },
+  '/citecraft': {
+    title: 'CiteCraft',
+    description: 'CiteCraft builds citations and a bibliography from your own source details, in APA, MLA, Chicago, IEEE and Vancouver style.'
   }
 };
 

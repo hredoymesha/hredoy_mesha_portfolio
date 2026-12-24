@@ -240,7 +240,7 @@ try {
   }
 
   // Links that open a new tab say so to screen readers
-  for (const route of ["/", "/work", "/publications", "/work/devforge", "/work/erp-bd", "/work/fundraising-kpi-analysis", "/work/retail-operations-dashboard"]) {
+  for (const route of ["/", "/work", "/publications", "/citecraft", "/work/devforge", "/work/erp-bd", "/work/fundraising-kpi-analysis", "/work/retail-operations-dashboard"]) {
     const { ctx, page } = await open(b, base);
     await page.goto(base + route, { waitUntil: "load" });
     const missing = await page.evaluate(() => [...document.querySelectorAll('a[target="_blank"]')].filter((a) => !/new tab/i.test(a.textContent + " " + (a.getAttribute("aria-label") || ""))).map((a) => a.innerText.trim().slice(0, 30)));
@@ -416,6 +416,24 @@ try {
     }
   }
 
+  // The way back at the top of these pages goes to its section and stays on one line next to the name; the one at the bottom goes to the start
+  for (const [route, text, short, section] of [["/work", "Back to Selected Work", "Back to Selected Work", "work"], ["/publications", "Back to Publications & Research", "Back to Publications", "research"], ["/citecraft", "Back to Publications & Research", "Back to Publications", "research"]]) {
+    const { ctx, page } = await open(b, base, { width: 1280, noWebGL: true });
+    await page.goto(base + route); await page.waitForSelector(".cs-back");
+    const wrong = [];
+    for (const width of [280, 320, 344, 360, 375, 389, 390, 412, 480, 768, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const r = await page.evaluate(() => { const mid = (e) => { const c = e.getBoundingClientRect(); return (c.top + c.bottom) / 2; }; const back = document.querySelector(".cs-back"); return { text: back.innerText.trim(), apart: Math.abs(mid(back) - mid(document.querySelector(".cs-brand"))), over: document.documentElement.scrollWidth - innerWidth }; });
+      if (r.text !== (width < 390 ? short : text) || r.apart > 4 || r.over > 0) wrong.push(`${width}px ${JSON.stringify(r)}`);
+    }
+    R.ok(wrong.length === 0, `${route}: "${text}" fits on one line with the name from 280px up ${wrong.join(", ")}`);
+    await page.locator(".cs-back").click(); await page.waitForTimeout(2500);
+    const top = await page.evaluate((id) => Math.round(document.getElementById(id).getBoundingClientRect().top), section);
+    await page.goto(base + route); await page.locator(".cs-footer").getByRole("link", { name: "Back to Home" }).click(); await page.waitForTimeout(1200);
+    R.ok(Math.abs(top) < 120 && page.url() === base + "/" && (await page.evaluate(() => scrollY)) === 0, `${route}: the top link opens the ${section} section (${top}px from the top), the bottom one the start of the home page`);
+    await ctx.close();
+  }
+
   // case-study pages, 404 screen, hero button, CV request form, phone details and menu
   {
     const caseSrc = fs.readFileSync(path.join(root, "src/data/caseStudies.ts"), "utf8");
@@ -522,7 +540,7 @@ try {
   {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
-    for (const route of ["/", "/work", "/publications", "/work/devforge", "/work/erp-bd", "/work/fundraising-kpi-analysis", "/work/retail-operations-dashboard"]) {
+    for (const route of ["/", "/work", "/publications", "/citecraft", "/work/devforge", "/work/erp-bd", "/work/fundraising-kpi-analysis", "/work/retail-operations-dashboard"]) {
       await page.goto(`${base}${route}`, { waitUntil: "load" });
       const hiddenFirst = await page.evaluate(() => document.querySelector(".skip-link").getBoundingClientRect().bottom <= 0);
       await page.keyboard.press("Tab");
@@ -839,9 +857,12 @@ try {
     const foreign = await fetch(base + "/api/citecraft/render", { method: "POST", headers: { "content-type": "application/json", origin: "https://evil.example" }, body: "{}" });
     R.ok(foreign.status === 403, "CiteCraft POST requests from other origins are refused");
     const { ctx, page, problems } = await open(b, base);
-    await page.locator("#research").scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
-    R.ok(await page.locator(".citecraft-panel").first().isVisible(), "the CiteCraft panel is visible in the Research section");
-    R.ok((await page.evaluate(() => window.__csp.length)) === 0 && problems.length === 0, `CiteCraft panel loads without CSP violations or console errors ${problems[0] || ""}`);
+    await page.goto(base + "/citecraft"); await page.waitForSelector(".citecraft-output");
+    R.ok(await page.locator(".citecraft-panel").isVisible(), "the CiteCraft page shows the tool and its example");
+    R.ok((await page.evaluate(() => window.__csp.length)) === 0 && problems.length === 0, `the CiteCraft page loads without CSP violations or console errors ${problems[0] || ""}`);
+    await page.evaluate(axeSrc);
+    const ax = await page.evaluate(async () => (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"] })).violations.map((v) => v.id));
+    R.ok(ax.length === 0, `axe: the CiteCraft page has no violations ${ax.join(", ")}`);
     await ctx.close();
   }
 } finally {

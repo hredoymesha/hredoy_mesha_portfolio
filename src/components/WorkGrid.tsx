@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
 import type { WorkItem } from '../data/siteData';
 
 /** The picture box of a Selected Work card: the image, or a muted looping video when the card has one (the poster only if the visitor prefers reduced motion). */
@@ -63,21 +62,15 @@ function WorkCard({ item, number, wide, heading: Heading }: { item: WorkItem; nu
             ))}
           </div>
         ) : (
-        <div className="mt-4 pt-4 border-t border-[var(--line)] flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="mt-4 pt-4 border-t border-[var(--line)] flex flex-wrap items-center gap-3">
           {item.caseStudy && (
             <a href={`/work/${item.caseStudy}`} className="pub-open-btn">
               Read the case study
             </a>
           )}
           {item.link && (
-            <a
-              href={item.link}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ink)] hover:text-[var(--accent)] font-[var(--ui)] transition-colors"
-            >
+            <a href={item.link} target="_blank" rel="noreferrer" className="pub-open-btn">
               {item.linkText || 'Open'}
-              <ArrowRight className="w-4 h-4 text-[var(--accent)]" />
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           )}

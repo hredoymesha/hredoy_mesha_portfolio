@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from citecraft.engine import citation_warnings, reference_to_csl, render
+import pytest
+from citecraft.engine import STYLE_REGISTRY, citation_warnings, reference_to_csl, render
 from citecraft.models import (
     CitationItemRequest,
     Contributor,
@@ -85,7 +86,7 @@ def test_numeric_style_numbers_by_first_citation(
     result = render(request)
 
     assert result["citations"] == ["[1]", "[2]"]
-    assert result["bibliography"][0].startswith("[1]")
+    assert result["bibliography"][0].startswith("[1] ")
     assert "Research Methods" in result["bibliography"][0]
 
 
@@ -118,6 +119,72 @@ def test_unicode_literal_name_is_not_lost(journal_reference: Reference) -> None:
     assert result["citations"] == ["(মীরা দাস, 2024)"]
     assert result["bibliography"][0].startswith("মীরা দাস. (2024).")
     assert "বাংলা ভাষা ও প্রযুক্তি" in result["bibliography"][0]
+
+
+@pytest.mark.parametrize(
+    ("style", "start"),
+    [
+        ("apa", "সেন, সুকুমার. (1999)."),
+        ("mla", "সেন, সুকুমার. বাংলা"),
+        ("chicago-author-date", "সেন, সুকুমার. 1999."),
+        ("chicago-notes", "সেন, সুকুমার. বাংলা"),
+        ("ieee", "[1] সুকুমার সেন, বাংলা"),
+        ("vancouver", "1. সেন সুকুমার. বাংলা"),
+    ],
+)
+def test_given_name_without_capitals_is_written_in_full(
+    book_reference: Reference, style: str, start: str
+) -> None:
+    bengali = book_reference.model_copy(
+        update={
+            "authors": [Contributor(family="সেন", given="সুকুমার")],
+            "title": "বাংলা সাহিত্যের ইতিহাস",
+            "publication_date": "1999",
+            "year": 1999,
+        }
+    )
+
+    result = render(RenderRequest(references=[bengali], style=style))
+
+    assert result["bibliography"][0].startswith(start)
+
+
+@pytest.mark.parametrize(
+    ("given", "expected"),
+    [("Jean-Luc", "J.-L."), ("J. R. R.", "J. R. R."), ("Ludwig van", "L. van."), ("bell", "bell.")],
+)
+def test_initials_leave_no_stray_full_stops(
+    book_reference: Reference, given: str, expected: str
+) -> None:
+    person = book_reference.model_copy(
+        update={"authors": [Contributor(family="Hooks", given=given)]}
+    )
+
+    entry = render(RenderRequest(references=[person], style="apa"))["bibliography"][0]
+
+    assert entry.startswith(f"Hooks, {expected} (")
+
+
+@pytest.mark.parametrize("source_type", ["report", "thesis"])
+@pytest.mark.parametrize("style", list(STYLE_REGISTRY))
+def test_institution_is_printed(source_type: str, style: str) -> None:
+    reference = Reference(
+        id="r1",
+        source_type=source_type,
+        title="Employee Retention in Finland",
+        authors=[Contributor(family="Khan", given="Samira")],
+        publication_date="2023",
+        institution="Åbo Akademi University",
+        number="12" if source_type == "report" else None,
+    )
+
+    entry = render(RenderRequest(references=[reference], style=style))["bibliography"][0]
+
+    assert entry.count("Åbo Akademi University") == 1
+    assert ". ." not in entry
+    with_publisher = reference.model_copy(update={"publisher": "Local Press"})
+    entry = render(RenderRequest(references=[with_publisher], style=style))["bibliography"][0]
+    assert "Local Press" in entry and "Åbo Akademi University" not in entry
 
 
 def test_same_author_year_collision_is_warned_not_disambiguated(

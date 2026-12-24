@@ -13,6 +13,7 @@ from citeproc import (
     CitationStylesStyle,
     formatter,
 )
+from citeproc.model import Name
 from citeproc.source import Locator
 from citeproc.source.json import CiteProcJSON
 
@@ -66,6 +67,21 @@ ResolvedCitationItem = tuple[Reference, CitationItemRequest]
 
 class CitationRenderError(ValueError):
     """A supported style cannot render the requested citation context."""
+
+
+_initialize = Name.initialize
+
+
+def _initialize_name(self: Name, given: str, mark: str, context: Any) -> str:
+    # citeproc-py turns a given name without capital letters (all Bengali names, for example) into
+    # ". name .". There is no initial to take, so the name is written in full.
+    if not any(letter.isupper() for letter in given):
+        return given
+    # The same happens next to a single part without a capital: "Ludwig van" gives "L. van .".
+    return re.sub(r"^\.\s+|\s+\.$", "", _initialize(self, given, mark, context))
+
+
+Name.initialize = _initialize_name
 
 
 def available_styles() -> list[dict[str, str]]:
@@ -151,6 +167,14 @@ def _adapt_corporate_names(item: dict[str, Any]) -> dict[str, Any]:
     return item
 
 
+def _reference_for_style(reference: Reference) -> dict[str, Any]:
+    """CSL has no institution variable: styles print the institution of a report or thesis as its publisher."""
+    item = reference_to_csl(reference)
+    if reference.source_type in {"report", "thesis"} and reference.institution:
+        item.setdefault("publisher", reference.institution)
+    return item
+
+
 def citation_warnings(reference: Reference) -> list[str]:
     warnings: list[str] = []
     if not reference.authors and not reference.editors:
@@ -210,7 +234,7 @@ def render(request: RenderRequest) -> dict[str, Any]:
         citations.append(Citation(cite_items))
         sequence_items.append(resolved_items)
 
-    source = CiteProcJSON([reference_to_csl(reference) for reference in request.references])
+    source = CiteProcJSON([_reference_for_style(reference) for reference in request.references])
     style = CitationStylesStyle(str(style_path), validate=False)
     bibliography = CitationStylesBibliography(style, source, formatter.plain)
     for citation in citations:
@@ -240,6 +264,12 @@ def render(request: RenderRequest) -> dict[str, Any]:
     # <sort> rules (author, date, title) then decide the order of the bibliography.
     bibliography.sort()
     bibliography_entries = [str(entry).strip() for entry in bibliography.bibliography()]
+    # citeproc-py leaves out the space after a number such as [1], which the style aligns as its own column.
+    bibliography_entries = [
+        re.sub(r"^(\[\d+\])(?=\S)", r"\1 ", entry) for entry in bibliography_entries
+    ]
+    # The Vancouver style ends a report without a web address with two full stops (". .").
+    bibliography_entries = [re.sub(r"\.\s+\.$", ".", entry) for entry in bibliography_entries]
     return {
         "style": request.style,
         "style_label": details["label"],
