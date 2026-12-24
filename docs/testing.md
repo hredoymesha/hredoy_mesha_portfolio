@@ -12,7 +12,7 @@
 | `npm run test:e2e` | in a browser: no console errors, only same-origin requests, CV buttons, contact form, English/Bengali switch, print profile, day and night globe, accessibility (axe), CiteCraft through the proxy, the case-study pages, the two list pages and the page-not-found screen, the CV request form, the chat box, the phone menu and the phone experience details |
 | `npm run test:matrix` | 34 screen sizes in light mode (eight also in dark) and browser text size 150%, 200% and 300%. `npm run matrix:write` rewrites `docs/RESPONSIVE-TEST-MATRIX.md` |
 | `npm run test:citecraft` | CiteCraft Python tests (pytest) |
-| `npm run test:citecraft-ui` | CiteCraft panel in a browser: add, edit, delete, import, export, reload |
+| `npm run test:citecraft-ui` | CiteCraft page in a browser: the example, add, edit, delete, import, export, reload |
 
 The browser tests need Chromium. Install it with `npx playwright install chromium`, or set `CHROMIUM_PATH` to an existing one.
 

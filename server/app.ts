@@ -445,7 +445,7 @@ export function createApp(opts: AppOptions) {
     app.get('*', (req, res) => {
       if (path.extname(req.path)) return res.status(404).type('text/plain').send('Not found');
       res.setHeader('Cache-Control', 'no-cache');
-      // The home page, the two list pages (/work, /publications) and the case-study pages are the only pages; any other address gets the site's "page not found" screen with a real 404 status.
+      // The home page, the two list pages (/work, /publications), the citation tool (/citecraft) and the case-study pages are the only pages; any other address gets the site's "page not found" screen with a real 404 status.
       const page = req.path.replace(/\/+$/, '') || '/';
       const indexFile = path.resolve(dist, 'index.html');
       if (page === '/' || page === '/index.html') return res.sendFile(indexFile);

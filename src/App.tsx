@@ -20,7 +20,6 @@ import { siteData } from './data/siteData';
 import { HelsinkiDhakaNetworkCanvas } from './components/HelsinkiDhakaNetwork';
 import { ContactSection } from './components/ContactSection';
 import { CareerTimeline } from './components/CareerTimeline';
-import { CiteCraftPanel } from './components/CiteCraftPanel';
 import { SkipLink, SkipTarget } from './components/SkipLink';
 import { WorkStatus, hoursAhead } from './components/WorkStatus';
 import { CvRequestForm } from './components/CvRequestForm';
@@ -647,24 +646,25 @@ export default function App() {
         {/* Research and publications */}
         <section id="research" className="py-16 md:py-24 border-b border-[var(--line)]">
           <div className="wrap">
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(290px,3fr)] gap-8 items-start">
-              <div className="min-w-0">
-                <div className="mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                  <div>
-                    <h2 className="text-3xl md:text-4xl font-bold">Publications &amp; Research</h2>
-                  </div>
-                </div>
+            <div className="mb-10">
+              <h2 className="text-3xl md:text-4xl font-bold">Publications &amp; Research</h2>
+            </div>
 
-                <div className="grid grid-cols-1 gap-6">
-                  {homePublications.map((pub) => (
-                    <PublicationCard key={pub.title} pub={pub} />
-                  ))}
-                </div>
-                {siteData.publications.length > homePublications.length && (
-                  <div className="show-all"><a href="/publications" className="pub-open-btn">Show all publications</a></div>
-                )}
+            <div className="pub-grid">
+              {homePublications.map((pub) => (
+                <PublicationCard key={pub.title} pub={pub} />
+              ))}
+            </div>
+            {siteData.publications.length > homePublications.length && (
+              <div className="show-all"><a href="/publications" className="pub-open-btn">Show all publications</a></div>
+            )}
+
+            <div className="tool-card">
+              <div>
+                <h3>CiteCraft</h3>
+                <p>Build citations and a bibliography from your own source details.</p>
               </div>
-              <div className="lg:mt-20"><CiteCraftPanel /></div>
+              <a href="/citecraft" className="pub-open-btn">Open CiteCraft</a>
             </div>
           </div>
         </section>
