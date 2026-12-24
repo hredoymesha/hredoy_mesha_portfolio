@@ -14,6 +14,7 @@ from typing import Any
 from bibtexparser import loads as load_bibtex
 from bibtexparser.bparser import BibTexParser
 from docx import Document
+from pydantic import ValidationError
 
 from citecraft.engine import render
 from citecraft.models import Contributor, ExportRequest, Reference, RenderRequest
@@ -43,11 +44,26 @@ def import_references(format_name: str, content: str) -> list[Reference]:
             rows = _parse_csv(content)
         else:
             raise FormatError(f"Unsupported import format: {format_name}")
-        return [Reference.model_validate(row) for row in rows]
+        return _read_rows(rows)
     except (ValueError, KeyError, TypeError) as error:
         if isinstance(error, FormatError):
             raise
         raise FormatError(f"Could not import {format_name}: {error}") from error
+
+
+def _read_rows(rows: list[Any]) -> list[Reference]:
+    records = []
+    for number, row in enumerate(rows, start=1):
+        try:
+            records.append(Reference.model_validate(row))
+        except ValidationError as error:
+            problem = error.errors()[0]
+            title = str(row.get("title") or "").strip() if isinstance(row, dict) else ""
+            name = f'"{title[:80]}"' if title else f"entry {number}"
+            field = str(problem["loc"][0]).replace("_", " ") if problem["loc"] else "date"
+            message = problem["msg"].removeprefix("Value error, ")
+            raise FormatError(f"Could not import {name} ({field}): {message}") from error
+    return records
 
 
 def export_references(request: ExportRequest) -> ExportedFile:
@@ -114,7 +130,7 @@ def _import_json(format_name: str, content: str) -> list[Reference]:
         rows = [_from_csl_json(item) for item in rows]
     if not isinstance(rows, list) or not rows:
         raise FormatError("The import file contains no references.")
-    return [Reference.model_validate(row) for row in rows]
+    return _read_rows(rows)
 
 
 def _from_csl_json(item: Any) -> dict[str, Any]:

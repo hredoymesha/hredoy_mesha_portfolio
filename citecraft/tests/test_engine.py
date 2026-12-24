@@ -324,7 +324,7 @@ def test_article_without_an_author_prints_its_title_once(style: StyleId, expecte
 @pytest.mark.parametrize(
     ("style", "expected"),
     [
-        ("apa", "Roy, N. (ed.). (2020). Clean rivers. Test Press."),
+        ("apa", "Roy, N. (Ed.). (2020). Clean rivers. Test Press."),
         ("mla", "Roy, Nila, editor. Clean Rivers. Test Press, 2020."),
         ("chicago-author-date", "Roy, Nila, ed. 2020. Clean Rivers. Test Press."),
         ("chicago-notes", "Roy, Nila, ed. Clean Rivers. Test Press, 2020."),
@@ -360,7 +360,7 @@ def test_a_missing_author_does_not_change_the_next_source(
     )
 
 
-def test_apa_chapter_keeps_the_short_editor_label(book_reference: Reference) -> None:
+def test_apa_chapter_has_the_short_editor_label(book_reference: Reference) -> None:
     chapter = book_reference.model_copy(
         update={
             "source_type": "chapter",
@@ -371,7 +371,7 @@ def test_apa_chapter_keeps_the_short_editor_label(book_reference: Reference) -> 
 
     entry = render(RenderRequest(references=[chapter], style="apa"))["bibliography"][0]
 
-    assert "In N. Roy (ed.), Safe water" in entry
+    assert "In N. Roy (Ed.), Safe water" in entry
 
 
 def test_same_author_year_collision_is_warned_not_disambiguated(

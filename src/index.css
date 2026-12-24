@@ -505,6 +505,17 @@ main section[id] {
   overflow-wrap: anywhere;
 }
 
+.citecraft-field .citecraft-field-error,
+.citecraft-reference-list .citecraft-item-problem {
+  color: #b42318;
+  font-weight: 600;
+}
+
+:root[data-theme="dark"] .citecraft-field .citecraft-field-error,
+:root[data-theme="dark"] .citecraft-reference-list .citecraft-item-problem {
+  color: #f0a79f;
+}
+
 .citecraft-status {
   margin-top: 10px !important;
   color: var(--accent-ink);

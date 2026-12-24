@@ -165,6 +165,60 @@ function isReference(value: unknown): value is Reference {
   );
 }
 
+interface FieldProblem {
+  field: string;
+  message: string;
+}
+
+const FIELD_HELP: Record<string, { label: string; message: string }> = {
+  issn: { label: 'ISSN', message: 'An ISSN looks like 2049-3630. Correct it or leave it empty.' },
+  isbn: { label: 'ISBN', message: 'An ISBN looks like 9783161484100. Correct it or leave it empty.' },
+  doi: { label: 'DOI', message: 'A DOI looks like 10.1234/example. Correct it or leave it empty.' },
+  url: { label: 'URL', message: 'A web address starts with https:// or http://. Correct it or leave it empty.' },
+  publication_date: { label: 'Publication date', message: 'Write the date as 2024, 2024-05 or 2024-05-17.' },
+  accessed_date: { label: 'Accessed date', message: 'Write the date as 2024, 2024-05 or 2024-05-17.' },
+  authors: { label: 'Authors', message: 'Write each name as Family, Given and put a semicolon between two names.' },
+  editors: { label: 'Editors', message: 'Write each name as Family, Given and put a semicolon between two names.' },
+};
+
+const TOO_LONG = 'This is too long. Please shorten it.';
+
+function fieldLabel(field: string): string {
+  return FIELD_HELP[field]?.label ?? (field.charAt(0).toUpperCase() + field.slice(1)).replace(/_/g, ' ');
+}
+
+/** The service explains a failure in words, or lists wrong values; a list cannot be shown as text. */
+function failureText(payload: { detail?: unknown; error?: unknown }, fallback: string): string {
+  return [payload.detail, payload.error].find((text): text is string => typeof text === 'string' && text !== '') ?? fallback;
+}
+
+/** The service names every wrong value as ["body", "references", position, field]. */
+function findProblems(payload: { detail?: unknown }, sent: Reference[]): Record<string, FieldProblem[]> {
+  const found: Record<string, FieldProblem[]> = {};
+  if (!Array.isArray(payload.detail)) return found;
+  for (const item of payload.detail as Array<{ type: string; loc: Array<string | number>; msg: string }>) {
+    const [, list, position, name] = item.loc;
+    const reference = list === 'references' ? sent[Number(position)] : undefined;
+    if (!reference) continue;
+    const field = name === 'year' ? 'publication_date' : String(name ?? 'reference');
+    const problems = (found[reference.id] ??= []);
+    if (problems.some((problem) => problem.field === field)) continue;
+    const isLongText = item.type.endsWith('too_long') && !['issn', 'isbn', 'publication_date', 'accessed_date'].includes(field);
+    problems.push({
+      field,
+      message: isLongText ? TOO_LONG : FIELD_HELP[field]?.message ?? item.msg.replace(/^Value error, /, ''),
+    });
+  }
+  return found;
+}
+
+/** A value typed for another source type stays in the form without a field to correct it in. */
+function hasNoField(field: string, sourceType: SourceType): boolean {
+  if (field === 'issn') return sourceType !== 'article-journal';
+  if (field === 'isbn') return sourceType !== 'book' && sourceType !== 'chapter';
+  return false;
+}
+
 function contributorLabel(contributor: Contributor): string {
   if (contributor.literal) return contributor.literal;
   return [contributor.family, contributor.given].filter(Boolean).join(', ');
@@ -271,7 +325,13 @@ export function CiteCraftPanel() {
   const [importFormat, setImportFormat] = useState<ImportFormat>('citecraft-json');
   const [duplicates, setDuplicates] = useState<DuplicateSuggestion[]>([]);
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
+  const [draftProblems, setDraftProblems] = useState<FieldProblem[]>([]);
+  const [problems, setProblems] = useState<Record<string, FieldProblem[]>>({});
+  const [rendered, setRendered] = useState<Reference[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const savingRef = useRef(false);
+  const showProblemRef = useRef(false);
   const initialLoadCompleteRef = useRef(false);
   const supportsNarrative = style === 'apa' || style === 'chicago-author-date';
 
@@ -322,27 +382,41 @@ export function CiteCraftPanel() {
     setBusy(true);
     setError(null);
     const mode = style === 'chicago-notes' ? 'note' : citationMode;
-    fetch('/api/citecraft/render', {
+    const request = (list: Reference[]) => fetch('/api/citecraft/render', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
-        references: shown,
+        references: list,
         style,
-        citation_sequence: shown.map((reference) => [
+        citation_sequence: list.map((reference) => [
           { reference_id: reference.id, mode },
         ]),
       }),
-    })
-      .then(async (response) => {
-        const payload = await response.json();
-        if (!response.ok) {
-          throw new Error(
-            typeof payload.detail === 'string' ? payload.detail : typeof payload.error === 'string' ? payload.error : 'Citation generation failed.',
-          );
+    });
+    (async () => {
+      let list = shown;
+      let response = await request(list);
+      let payload = await response.json();
+      const wrong = response.ok ? {} : findProblems(payload, list);
+      if (Object.keys(wrong).length) {
+        // One wrong value must not hide the output of the other references.
+        list = list.filter((reference) => !wrong[reference.id]);
+        if (list.length) {
+          response = await request(list);
+          payload = await response.json();
         }
-        if (current) setResult(payload as RenderResult);
-      })
+      }
+      if (!current) return;
+      setProblems((previous) => (Object.keys(previous).length || Object.keys(wrong).length ? wrong : previous));
+      setRendered(list);
+      if (!list.length) {
+        setResult(null);
+        return;
+      }
+      if (!response.ok) throw new Error(failureText(payload, 'Citation generation failed.'));
+      setResult(payload as RenderResult);
+    })()
       .catch((requestError: unknown) => {
         if (requestError instanceof DOMException && requestError.name === 'AbortError') return;
         if (current) {
@@ -366,7 +440,8 @@ export function CiteCraftPanel() {
   }, [references, style, citationMode]);
 
   useEffect(() => {
-    if (references.length < 2) {
+    const correct = references.filter((reference) => !problems[reference.id]);
+    if (correct.length < 2) {
       setDuplicates([]);
       return;
     }
@@ -375,11 +450,14 @@ export function CiteCraftPanel() {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       signal: controller.signal,
-      body: JSON.stringify(references),
+      body: JSON.stringify(correct),
     })
       .then(async (response) => {
         const payload = await response.json();
-        if (!response.ok) throw new Error(payload.detail || payload.error || 'Duplicate check failed.');
+        if (!response.ok) {
+          if (Array.isArray(payload.detail)) return; // the list already marks the wrong reference
+          throw new Error(failureText(payload, 'Duplicate check failed.'));
+        }
         setDuplicates(payload.suggestions as DuplicateSuggestion[]);
       })
       .catch((duplicateError: unknown) => {
@@ -391,7 +469,17 @@ export function CiteCraftPanel() {
         );
       });
     return () => controller.abort();
-  }, [references]);
+  }, [references, problems]);
+
+  // Take the visitor to the first wrong field, also when it sits in the closed "Additional metadata".
+  useEffect(() => {
+    if (!showProblemRef.current || !draftProblems.length) return;
+    showProblemRef.current = false;
+    const field = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    const closed = field?.closest('details');
+    if (closed) closed.open = true;
+    field?.focus();
+  }, [draftProblems]);
 
   const visibleReferences = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase();
@@ -417,15 +505,39 @@ export function CiteCraftPanel() {
 
   const updateDraft = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
+    setDraftProblems((current) => current.filter((problem) => problem.field !== key));
   };
 
-  const saveReference = (event: FormEvent<HTMLFormElement>) => {
+  const saveReference = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const id = editingId || window.crypto.randomUUID();
     const reference = createReference(draft, id);
     if (!reference.title) {
       setError('A title is required before adding this reference.');
       return;
+    }
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try {
+      const response = await fetch('/api/citecraft/render', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        signal: AbortSignal.timeout(5000),
+        body: JSON.stringify({ references: [reference], style }),
+      });
+      const wrong = response.ok ? [] : findProblems(await response.json(), [reference])[id] ?? [];
+      const correctable = wrong.filter((problem) => !hasNoField(problem.field, reference.source_type));
+      if (correctable.length) {
+        showProblemRef.current = true;
+        setDraftProblems(correctable);
+        return;
+      }
+      if (wrong.some((problem) => problem.field === 'issn')) reference.issn = null;
+      if (wrong.some((problem) => problem.field === 'isbn')) reference.isbn = null;
+    } catch {
+      // Without an answer the reference is saved as before; the output then shows what is wrong.
+    } finally {
+      savingRef.current = false;
     }
     initialLoadCompleteRef.current = true;
     setReferences((current) =>
@@ -434,12 +546,15 @@ export function CiteCraftPanel() {
         : [...current, reference],
     );
     setDraft(EMPTY_DRAFT);
+    setDraftProblems([]);
     setEditingId(null);
     setError(null);
   };
 
   const editReference = (reference: Reference) => {
     setDraft(toDraft(reference));
+    showProblemRef.current = true;
+    setDraftProblems((problems[reference.id] ?? []).filter((problem) => !hasNoField(problem.field, reference.source_type)));
     setEditingId(reference.id);
     setError(null);
   };
@@ -449,6 +564,7 @@ export function CiteCraftPanel() {
     if (editingId === id) {
       setEditingId(null);
       setDraft(EMPTY_DRAFT);
+      setDraftProblems([]);
     }
   };
 
@@ -486,6 +602,10 @@ export function CiteCraftPanel() {
       setError('Add at least one reference before exporting.');
       return;
     }
+    if (references.some((reference) => problems[reference.id])) {
+      setError('Correct or delete the marked references first, then export again.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -495,7 +615,7 @@ export function CiteCraftPanel() {
         body: JSON.stringify({ references, style, format: exportFormat }),
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail || payload.error || 'Export failed.');
+      if (!response.ok) throw new Error(failureText(payload, 'Export failed.'));
       download(
         filenameFromHeader(null, payload.filename),
         payload.content,
@@ -519,7 +639,7 @@ export function CiteCraftPanel() {
         body: JSON.stringify({ format: importFormat, content: await file.text() }),
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail || payload.error || 'Import failed.');
+      if (!response.ok) throw new Error(failureText(payload, 'Import failed.'));
       const existingIds = new Set(references.map((reference) => reference.id));
       const incoming = (payload.references as Reference[]).map((reference) => {
         if (!existingIds.has(reference.id)) {
@@ -538,6 +658,13 @@ export function CiteCraftPanel() {
       setBusy(false);
     }
   };
+
+  const isWrong = (field: keyof Draft) => draftProblems.some((problem) => problem.field === field) || undefined;
+  const problemOf = (field: keyof Draft) => {
+    const problem = draftProblems.find((item) => item.field === field);
+    return problem && <small className="citecraft-field-error" role="alert">{problem.message}</small>;
+  };
+  const otherProblems = draftProblems.filter((problem) => !(problem.field in FIELD_HELP));
 
   return (
     <div className="citecraft-panel">
@@ -574,7 +701,7 @@ export function CiteCraftPanel() {
 
         <details className="citecraft-form" open>
           <summary>{editingId ? 'Edit reference' : 'Add a reference'}</summary>
-          <form onSubmit={saveReference}>
+          <form ref={formRef} onSubmit={(event) => void saveReference(event)}>
           <label className="citecraft-field">
             <span>Source type</span>
             <select
@@ -607,27 +734,33 @@ export function CiteCraftPanel() {
             <span>Authors</span>
             <input
               placeholder="Rahman, Amina; World Research Group"
+              aria-invalid={isWrong('authors')}
               value={draft.authors}
               onChange={(event) => updateDraft('authors', event.target.value)}
             />
+            {problemOf('authors')}
             <small>Use Family, Given for personal names; enter non-Latin names as written.</small>
           </label>
           <label className="citecraft-field">
             <span>Editors</span>
             <input
               placeholder="Khan, Samira"
+              aria-invalid={isWrong('editors')}
               value={draft.editors}
               onChange={(event) => updateDraft('editors', event.target.value)}
             />
+            {problemOf('editors')}
           </label>
           <label className="citecraft-field">
             <span>Publication date</span>
             <input
               type="text"
               placeholder="YYYY, YYYY-MM, or YYYY-MM-DD"
+              aria-invalid={isWrong('publication_date')}
               value={draft.publication_date}
               onChange={(event) => updateDraft('publication_date', event.target.value)}
             />
+            {problemOf('publication_date')}
           </label>
 
           {draft.source_type === 'article-journal' && (
@@ -641,14 +774,14 @@ export function CiteCraftPanel() {
                 <label className="citecraft-field"><span>Pages</span><input value={draft.pages} onChange={(event) => updateDraft('pages', event.target.value)} /></label>
                 <label className="citecraft-field"><span>Article number</span><input value={draft.article_number} onChange={(event) => updateDraft('article_number', event.target.value)} /></label>
               </div>
-              <label className="citecraft-field"><span>ISSN</span><input value={draft.issn} onChange={(event) => updateDraft('issn', event.target.value)} /></label>
+              <label className="citecraft-field"><span>ISSN</span><input aria-invalid={isWrong('issn')} value={draft.issn} onChange={(event) => updateDraft('issn', event.target.value)} />{problemOf('issn')}</label>
             </>
           )}
           {draft.source_type === 'book' && (
             <>
               <label className="citecraft-field"><span>Publisher</span><input value={draft.publisher} onChange={(event) => updateDraft('publisher', event.target.value)} /></label>
               <label className="citecraft-field"><span>Edition</span><input value={draft.edition} onChange={(event) => updateDraft('edition', event.target.value)} /></label>
-              <label className="citecraft-field"><span>ISBN</span><input value={draft.isbn} onChange={(event) => updateDraft('isbn', event.target.value)} /></label>
+              <label className="citecraft-field"><span>ISBN</span><input aria-invalid={isWrong('isbn')} value={draft.isbn} onChange={(event) => updateDraft('isbn', event.target.value)} />{problemOf('isbn')}</label>
             </>
           )}
           {draft.source_type === 'chapter' && (
@@ -656,13 +789,13 @@ export function CiteCraftPanel() {
               <label className="citecraft-field"><span>Book title</span><input value={draft.book_title} onChange={(event) => updateDraft('book_title', event.target.value)} /></label>
               <label className="citecraft-field"><span>Publisher</span><input value={draft.publisher} onChange={(event) => updateDraft('publisher', event.target.value)} /></label>
               <label className="citecraft-field"><span>Chapter pages</span><input value={draft.pages} onChange={(event) => updateDraft('pages', event.target.value)} /></label>
-              <label className="citecraft-field"><span>ISBN</span><input value={draft.isbn} onChange={(event) => updateDraft('isbn', event.target.value)} /></label>
+              <label className="citecraft-field"><span>ISBN</span><input aria-invalid={isWrong('isbn')} value={draft.isbn} onChange={(event) => updateDraft('isbn', event.target.value)} />{problemOf('isbn')}</label>
             </>
           )}
           {draft.source_type === 'webpage' && (
             <>
-              <label className="citecraft-field"><span>URL</span><input type="url" placeholder="https://" value={draft.url} onChange={(event) => updateDraft('url', event.target.value)} /></label>
-              <label className="citecraft-field"><span>Accessed date</span><input placeholder="YYYY-MM-DD" value={draft.accessed_date} onChange={(event) => updateDraft('accessed_date', event.target.value)} /></label>
+              <label className="citecraft-field"><span>URL</span><input type="url" placeholder="https://" aria-invalid={isWrong('url')} value={draft.url} onChange={(event) => updateDraft('url', event.target.value)} />{problemOf('url')}</label>
+              <label className="citecraft-field"><span>Accessed date</span><input placeholder="YYYY-MM-DD" aria-invalid={isWrong('accessed_date')} value={draft.accessed_date} onChange={(event) => updateDraft('accessed_date', event.target.value)} />{problemOf('accessed_date')}</label>
             </>
           )}
           {(draft.source_type === 'report' || draft.source_type === 'thesis') && (
@@ -674,12 +807,12 @@ export function CiteCraftPanel() {
           <details className="citecraft-extra-fields">
             <summary>Additional metadata</summary>
             <div className="citecraft-extra-grid">
-              <label className="citecraft-field"><span>DOI</span><input placeholder="10.xxxx/..." value={draft.doi} onChange={(event) => updateDraft('doi', event.target.value)} /></label>
+              <label className="citecraft-field"><span>DOI</span><input placeholder="10.xxxx/..." aria-invalid={isWrong('doi')} value={draft.doi} onChange={(event) => updateDraft('doi', event.target.value)} />{problemOf('doi')}</label>
               {draft.source_type !== 'webpage' && (
-                <label className="citecraft-field"><span>URL</span><input type="url" placeholder="https://" value={draft.url} onChange={(event) => updateDraft('url', event.target.value)} /></label>
+                <label className="citecraft-field"><span>URL</span><input type="url" placeholder="https://" aria-invalid={isWrong('url')} value={draft.url} onChange={(event) => updateDraft('url', event.target.value)} />{problemOf('url')}</label>
               )}
               {draft.source_type !== 'webpage' && (
-                <label className="citecraft-field"><span>Accessed date</span><input placeholder="YYYY-MM-DD" value={draft.accessed_date} onChange={(event) => updateDraft('accessed_date', event.target.value)} /></label>
+                <label className="citecraft-field"><span>Accessed date</span><input placeholder="YYYY-MM-DD" aria-invalid={isWrong('accessed_date')} value={draft.accessed_date} onChange={(event) => updateDraft('accessed_date', event.target.value)} />{problemOf('accessed_date')}</label>
               )}
               <label className="citecraft-field"><span>Abstract</span><textarea rows={4} maxLength={5000} value={draft.abstract} onChange={(event) => updateDraft('abstract', event.target.value)} /></label>
               <label className="citecraft-field"><span>Language</span><input maxLength={35} placeholder="en" value={draft.language} onChange={(event) => updateDraft('language', event.target.value)} /></label>
@@ -691,13 +824,18 @@ export function CiteCraftPanel() {
           {style === 'chicago-notes' && (
             <label className="citecraft-field"><span>Short title (optional)</span><input value={draft.short_title} onChange={(event) => updateDraft('short_title', event.target.value)} /></label>
           )}
+          {otherProblems.length > 0 && (
+            <p className="citecraft-error" role="alert">
+              {otherProblems.map((problem) => `${fieldLabel(problem.field)}: ${problem.message}`).join(' ')}
+            </p>
+          )}
           <div className="citecraft-form-actions">
             <button type="submit" className="citecraft-primary">{editingId ? 'Save changes' : 'Add to bibliography'}</button>
             {editingId && (
               <button
                 type="button"
                 className="citecraft-quiet"
-                onClick={() => { setEditingId(null); setDraft(EMPTY_DRAFT); }}
+                onClick={() => { setEditingId(null); setDraft(EMPTY_DRAFT); setDraftProblems([]); }}
               >
                 Cancel
               </button>
@@ -738,6 +876,11 @@ export function CiteCraftPanel() {
                 <div>
                   <strong>{reference.title}</strong>
                   <span>{reference.year || 'No date'} · {SOURCE_TYPES.find((item) => item.id === reference.source_type)?.label}</span>
+                  {problems[reference.id] && (
+                    <span className="citecraft-item-problem">
+                      Not in the output yet. Check: {problems[reference.id].map((problem) => fieldLabel(problem.field)).join(', ')}
+                    </span>
+                  )}
                 </div>
                 <div className="citecraft-item-actions">
                   <button type="button" onClick={() => editReference(reference)} aria-label={`Edit ${reference.title}`}>Edit</button>
@@ -814,13 +957,13 @@ export function CiteCraftPanel() {
           <>
             <p className="citecraft-style-limit">{result.style_label}. {result.limitations}</p>
             {result.citations.map((citation, index) => (
-              <div className="citecraft-output" key={`${references[index]?.id || index}-citation`}>
+              <div className="citecraft-output" key={`${rendered[index]?.id || index}-citation`}>
                 <span>Citation {index + 1}</span>
                 <p>{citation}</p>
                 <button type="button" onClick={() => void copyText(citation)}>Copy</button>
-                {references[index] && result.warnings[references[index].id]?.length > 0 && (
+                {rendered[index] && result.warnings[rendered[index].id]?.length > 0 && (
                   <ul className="citecraft-warnings">
-                    {result.warnings[references[index].id].map((warning) => <li key={warning}>{warning}</li>)}
+                    {result.warnings[rendered[index].id].map((warning) => <li key={warning}>{warning}</li>)}
                   </ul>
                 )}
               </div>
@@ -833,6 +976,9 @@ export function CiteCraftPanel() {
               <button type="button" onClick={() => void copyText(result.bibliography.join('\n'))}>Copy bibliography</button>
             </div>
           </>
+        )}
+        {references.length > 0 && !rendered.length && !busy && !error && (
+          <p className="citecraft-empty">No output yet. Correct or delete the marked references.</p>
         )}
         {!references.length && !result && !busy && !error && (
           <p className="citecraft-empty">No citation output yet. Results appear after you add a reference.</p>

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from citecraft.formats import export_references, import_references
+from citecraft.formats import FormatError, export_references, import_references
 from citecraft.models import ExportRequest, Reference
 from pydantic import ValidationError
 
@@ -49,6 +49,28 @@ def test_supported_import_formats(format_name: str, payload: str) -> None:
     assert len(records) == 1
     assert records[0].title == "A book"
     assert records[0].year == 2024
+
+
+@pytest.mark.parametrize(
+    ("format_name", "payload", "message"),
+    [
+        (
+            "bibtex",
+            "@article{a, title={Clean rivers}, issn={20247-1}}",
+            'Could not import "Clean rivers" (issn): ISSN must contain seven digits',
+        ),
+        ("ris", "TY  - BOOK\nPY  - 2024\nER  -", "Could not import entry 1 (title): "),
+        ("citecraft-json", '{"schema_version": 1, "references": [5]}', "Could not import entry 1"),
+    ],
+)
+def test_import_names_the_entry_and_field_that_is_wrong(
+    format_name: str, payload: str, message: str
+) -> None:
+    with pytest.raises(FormatError) as error:
+        import_references(format_name, payload)
+
+    assert str(error.value).startswith(message)
+    assert "pydantic" not in str(error.value)
 
 
 def test_citecraft_json_round_trip(book_reference: Reference) -> None:
