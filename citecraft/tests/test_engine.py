@@ -7,6 +7,7 @@ from citecraft.models import (
     Contributor,
     Reference,
     RenderRequest,
+    StyleId,
 )
 
 
@@ -185,6 +186,192 @@ def test_institution_is_printed(source_type: str, style: str) -> None:
     with_publisher = reference.model_copy(update={"publisher": "Local Press"})
     entry = render(RenderRequest(references=[with_publisher], style=style))["bibliography"][0]
     assert "Local Press" in entry and "Åbo Akademi University" not in entry
+
+
+@pytest.mark.parametrize(
+    ("style", "start"),
+    [
+        ("apa", "Rahman, A. S."),
+        ("mla", "Rahman, Amina S."),
+        ("chicago-author-date", "Rahman, Amina S."),
+        ("chicago-notes", "Rahman, Amina S."),
+        ("ieee", "[1] A. S. Rahman"),
+        ("vancouver", "1. Rahman AS."),
+    ],
+)
+def test_first_names_are_written_as_the_style_asks(
+    book_reference: Reference, style: StyleId, start: str
+) -> None:
+    person = book_reference.model_copy(
+        update={"authors": [Contributor(family="Rahman", given="Amina S.")]}
+    )
+
+    entry = render(RenderRequest(references=[person], style=style))["bibliography"][0]
+
+    assert entry.startswith(start)
+    assert ".." not in entry
+
+
+def test_name_given_as_initials_keeps_its_full_stops(book_reference: Reference) -> None:
+    person = book_reference.model_copy(
+        update={"authors": [Contributor(family="Tolkien", given="J.R.R.")]}
+    )
+
+    entry = render(RenderRequest(references=[person], style="mla"))["bibliography"][0]
+
+    assert entry.startswith("Tolkien, J. R. R. ")
+
+
+@pytest.mark.parametrize(
+    ("style", "title", "expected"),
+    [
+        ("apa", "Is water safe?", "Is water safe? Journal"),
+        ("mla", "Is water safe?", "“Is Water Safe?” Journal"),
+        ("chicago-author-date", "Is water safe?", "“Is Water Safe?” Journal"),
+        ("chicago-notes", "Is water safe?", "“Is Water Safe?” Journal"),
+        ("ieee", "Is water safe?", "“Is water safe?,” Journal"),
+        ("vancouver", "Is water safe?", "Is water safe? Journal"),
+        ("mla", "Clean rivers", "“Clean Rivers.” Journal"),
+        ("chicago-author-date", "Clean rivers", "“Clean Rivers.” Journal"),
+        ("chicago-notes", "Clean rivers", "“Clean Rivers.” Journal"),
+        ("ieee", "Clean rivers", "“Clean rivers,” Journal"),
+    ],
+)
+def test_punctuation_after_an_article_title(
+    journal_reference: Reference, style: StyleId, title: str, expected: str
+) -> None:
+    article = journal_reference.model_copy(
+        update={"title": title, "subtitle": None, "journal_title": "Journal of Rivers"}
+    )
+
+    entry = render(RenderRequest(references=[article], style=style))["bibliography"][0]
+
+    assert expected in entry
+
+
+def test_first_chicago_note_has_the_comma_inside_the_quotation_mark(
+    journal_reference: Reference,
+) -> None:
+    article = journal_reference.model_copy(update={"title": "Clean rivers", "subtitle": None})
+
+    note = render(RenderRequest(references=[article], style="chicago-notes"))["citations"][0]
+
+    assert "“Clean Rivers,” " in note
+
+
+@pytest.mark.parametrize(
+    ("volume", "pages", "end"),
+    [("3", "10-20", "2020;3:10–20."), (None, "10-20", "2020:10–20."), (None, None, "2020.")],
+)
+def test_vancouver_article_without_a_volume(
+    volume: str | None, pages: str | None, end: str
+) -> None:
+    article = Reference(
+        source_type="article-journal",
+        title="Clean rivers",
+        journal_title="Journal of Rivers",
+        year=2020,
+        volume=volume,
+        pages=pages,
+    )
+
+    entry = render(RenderRequest(references=[article], style="vancouver"))["bibliography"][0]
+
+    assert entry.endswith(f"Journal of Rivers. {end}")
+
+
+@pytest.mark.parametrize(
+    ("accessed", "printed"), [("2021-02-03", "2021 Feb 3"), ("2021-02", "2021 Feb")]
+)
+def test_vancouver_visit_date_has_spaces(accessed: str, printed: str) -> None:
+    page = Reference(
+        source_type="webpage",
+        title="Clean rivers",
+        url="https://example.org/a;.b",
+        accessed_date=accessed,
+    )
+
+    entry = render(RenderRequest(references=[page], style="vancouver"))["bibliography"][0]
+
+    assert f"[cited {printed}]" in entry
+    assert "https://example.org/a;.b" in entry
+
+
+@pytest.mark.parametrize(
+    ("style", "expected"),
+    [
+        ("apa", "Clean rivers. (2020). Journal of Rivers, 3, 10–20."),
+        ("mla", "“Clean Rivers.” Journal of Rivers, vol. 3, 2020, pp. 10–20."),
+        ("chicago-author-date", "“Clean Rivers.” 2020. Journal of Rivers 3 (2020): 10–20."),
+        ("chicago-notes", "“Clean Rivers.” Journal of Rivers 3 (2020): 10–20."),
+        ("ieee", "[1] “Clean rivers,” Journal of Rivers, vol. 3, pp. 10–20, 2020."),
+        ("vancouver", "1. Clean rivers. Journal of Rivers. 2020;3:10–20."),
+    ],
+)
+def test_article_without_an_author_prints_its_title_once(style: StyleId, expected: str) -> None:
+    article = Reference(
+        source_type="article-journal",
+        title="Clean rivers",
+        journal_title="Journal of Rivers",
+        year=2020,
+        volume="3",
+        pages="10--20",
+    )
+
+    assert render(RenderRequest(references=[article], style=style))["bibliography"] == [expected]
+
+
+@pytest.mark.parametrize(
+    ("style", "expected"),
+    [
+        ("apa", "Roy, N. (ed.). (2020). Clean rivers. Test Press."),
+        ("mla", "Roy, Nila, editor. Clean Rivers. Test Press, 2020."),
+        ("chicago-author-date", "Roy, Nila, ed. 2020. Clean Rivers. Test Press."),
+        ("chicago-notes", "Roy, Nila, ed. Clean Rivers. Test Press, 2020."),
+        ("ieee", "[1] N. Roy, Ed., Clean rivers. Test Press, 2020."),
+        ("vancouver", "1. Roy N, editor. Clean rivers. Test Press; 2020."),
+    ],
+)
+def test_edited_book_prints_its_editor_once(style: StyleId, expected: str) -> None:
+    book = Reference(
+        source_type="book",
+        title="Clean rivers",
+        publisher="Test Press",
+        year=2020,
+        editors=[Contributor(family="Roy", given="Nila")],
+    )
+
+    assert render(RenderRequest(references=[book], style=style))["bibliography"] == [expected]
+
+
+@pytest.mark.parametrize("style", list(STYLE_REGISTRY))
+def test_a_missing_author_does_not_change_the_next_source(
+    book_reference: Reference, style: StyleId
+) -> None:
+    editors = [Contributor(family="Adams", given="Nila")]
+    edited = Reference(source_type="book", title="Clean rivers", year=2020, editors=editors)
+    signed = book_reference.model_copy(update={"editors": editors})
+
+    alone = render(RenderRequest(references=[signed], style=style))["bibliography"][0]
+    second = render(RenderRequest(references=[edited, signed], style=style))["bibliography"][1]
+
+    assert second.removeprefix("[2] ").removeprefix("2. ") == (
+        alone.removeprefix("[1] ").removeprefix("1. ")
+    )
+
+
+def test_apa_chapter_keeps_the_short_editor_label(book_reference: Reference) -> None:
+    chapter = book_reference.model_copy(
+        update={
+            "source_type": "chapter",
+            "book_title": "Safe water",
+            "editors": [Contributor(family="Roy", given="Nila")],
+        }
+    )
+
+    entry = render(RenderRequest(references=[chapter], style="apa"))["bibliography"][0]
+
+    assert "In N. Roy (ed.), Safe water" in entry
 
 
 def test_same_author_year_collision_is_warned_not_disambiguated(
