@@ -64,8 +64,10 @@ def import_file(request: ImportRequest) -> dict[str, Any]:
     except FormatError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     return {
-        "references": [reference.model_dump(mode="json") for reference in imported],
-        "count": len(imported),
+        "references": imported.references,
+        "count": len(imported.references),
+        "to_correct": imported.to_correct,
+        "skipped": imported.skipped,
         "warnings": [
             "Imported records were structurally validated. Review them against the original source."
         ],

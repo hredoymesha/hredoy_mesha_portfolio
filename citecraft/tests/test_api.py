@@ -56,6 +56,19 @@ def test_render_rejects_unsupported_narrative_mode() -> None:
     assert "Narrative citations are not supported" in response.json()["detail"]
 
 
+def test_import_endpoint_reports_what_needs_a_correction_and_what_is_left_out() -> None:
+    content = "@book{a, title={A book}, isbn={12}}\n@book{b, year={2024}}"
+
+    response = client.post("/import", json={"format": "bibtex", "content": content})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["count"] == 1
+    assert body["references"][0]["isbn"] == "12"
+    assert body["to_correct"] == [0]
+    assert body["skipped"] == ["entry 2 (no title)"]
+
+
 def test_import_endpoint_returns_validation_error_for_unknown_style_payload() -> None:
     response = client.post("/import", json={"format": "ris", "content": "TY  - UNKNOWN\nER  -"})
 

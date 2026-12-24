@@ -181,6 +181,9 @@ const FIELD_HELP: Record<string, { label: string; message: string }> = {
   editors: { label: 'Editors', message: 'Write each name as Family, Given and put a semicolon between two names.' },
 };
 
+const MAX_REFERENCES = 100;
+const LIST_FULL = `The list is full (${MAX_REFERENCES} references). Export it and start a new list, or delete some.`;
+
 const TOO_LONG = 'This is too long. Please shorten it.';
 
 function fieldLabel(field: string): string {
@@ -329,6 +332,8 @@ export function CiteCraftPanel() {
   const [problems, setProblems] = useState<Record<string, FieldProblem[]>>({});
   const [rendered, setRendered] = useState<Reference[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importNote, setImportNote] = useState<string | null>(null);
+  const [listFull, setListFull] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const savingRef = useRef(false);
   const showProblemRef = useRef(false);
@@ -376,7 +381,7 @@ export function CiteCraftPanel() {
 
   useEffect(() => {
     const isExample = !references.length;
-    const shown = isExample ? [EXAMPLE] : references;
+    const shown = isExample ? [EXAMPLE] : references.slice(0, MAX_REFERENCES);
     const controller = new AbortController();
     let current = true;
     setBusy(true);
@@ -440,7 +445,7 @@ export function CiteCraftPanel() {
   }, [references, style, citationMode]);
 
   useEffect(() => {
-    const correct = references.filter((reference) => !problems[reference.id]);
+    const correct = references.slice(0, MAX_REFERENCES).filter((reference) => !problems[reference.id]);
     if (correct.length < 2) {
       setDuplicates([]);
       return;
@@ -516,6 +521,10 @@ export function CiteCraftPanel() {
       setError('A title is required before adding this reference.');
       return;
     }
+    if (!editingId && references.length >= MAX_REFERENCES) {
+      setListFull(true);
+      return;
+    }
     if (savingRef.current) return;
     savingRef.current = true;
     try {
@@ -561,7 +570,20 @@ export function CiteCraftPanel() {
 
   const removeReference = (id: string) => {
     setReferences((current) => current.filter((reference) => reference.id !== id));
+    setListFull(false);
     if (editingId === id) {
+      setEditingId(null);
+      setDraft(EMPTY_DRAFT);
+      setDraftProblems([]);
+    }
+  };
+
+  const clearAll = () => {
+    setReferences([]);
+    setImportNote(null);
+    setListFull(false);
+    if (editingId) {
+      // The reference in the form is gone too; "Save changes" would have nothing to save.
       setEditingId(null);
       setDraft(EMPTY_DRAFT);
       setDraftProblems([]);
@@ -632,6 +654,7 @@ export function CiteCraftPanel() {
   const importProject = async (file: File) => {
     setBusy(true);
     setError(null);
+    setImportNote(null);
     try {
       const response = await fetch('/api/citecraft/import', {
         method: 'POST',
@@ -641,7 +664,9 @@ export function CiteCraftPanel() {
       const payload = await response.json();
       if (!response.ok) throw new Error(failureText(payload, 'Import failed.'));
       const existingIds = new Set(references.map((reference) => reference.id));
-      const incoming = (payload.references as Reference[]).map((reference) => {
+      const found = payload.references as Reference[];
+      const room = Math.max(0, MAX_REFERENCES - references.length);
+      const incoming = found.slice(0, room).map((reference) => {
         if (!existingIds.has(reference.id)) {
           existingIds.add(reference.id);
           return reference;
@@ -650,7 +675,16 @@ export function CiteCraftPanel() {
       });
       initialLoadCompleteRef.current = true;
       setReferences((current) => [...current, ...incoming]);
-      setCopyMessage(`Imported ${incoming.length} reference${incoming.length === 1 ? '' : 's'}.`);
+      const marked = (payload.to_correct as number[]).filter((position) => position < room).length;
+      const leftOut = payload.skipped as string[];
+      const notes = [
+        found.length > room
+          ? `Imported ${incoming.length} of ${found.length} references. ${LIST_FULL}`
+          : incoming.length === 1 ? 'Imported one reference.' : `Imported ${incoming.length} references.`,
+      ];
+      if (marked) notes.push(marked === 1 ? 'One needs a correction and is marked in the list.' : `${marked} need a correction and are marked in the list.`);
+      if (leftOut.length) notes.push(`Left out: ${leftOut.slice(0, 5).join(', ')}${leftOut.length > 5 ? ` and ${leftOut.length - 5} more` : ''}.`);
+      setImportNote(notes.join(' '));
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (importError) {
       setError(importError instanceof Error ? importError.message : 'Import failed.');
@@ -824,6 +858,7 @@ export function CiteCraftPanel() {
           {style === 'chicago-notes' && (
             <label className="citecraft-field"><span>Short title (optional)</span><input value={draft.short_title} onChange={(event) => updateDraft('short_title', event.target.value)} /></label>
           )}
+          {listFull && !editingId && references.length >= MAX_REFERENCES && <p className="citecraft-error" role="alert">{LIST_FULL}</p>}
           {otherProblems.length > 0 && (
             <p className="citecraft-error" role="alert">
               {otherProblems.map((problem) => `${fieldLabel(problem.field)}: ${problem.message}`).join(' ')}
@@ -850,7 +885,7 @@ export function CiteCraftPanel() {
         <div className="citecraft-workspace-heading">
           <h2>My references <span>{references.length}</span></h2>
           {references.length > 0 && (
-            <button type="button" className="citecraft-quiet" onClick={() => setReferences([])}>
+            <button type="button" className="citecraft-quiet" onClick={clearAll}>
               Clear all
             </button>
           )}
@@ -927,6 +962,7 @@ export function CiteCraftPanel() {
         <button type="button" className="citecraft-quiet" onClick={() => fileInputRef.current?.click()}>
           Import references
         </button>
+        {importNote && <p className="citecraft-import-note" role="status">{importNote}</p>}
         <label className="citecraft-field">
           <span>Export format</span>
           <select value={exportFormat} onChange={(event) => setExportFormat(event.target.value as ExportFormat)}>
@@ -941,7 +977,7 @@ export function CiteCraftPanel() {
             <option value="docx">Word document (.docx)</option>
           </select>
         </label>
-        <button type="button" className="citecraft-primary citecraft-export" disabled={busy || !references.length} onClick={() => void exportProject()}>
+        <button type="button" className="citecraft-primary citecraft-export" disabled={busy || !references.length || references.length > MAX_REFERENCES} onClick={() => void exportProject()}>
           Export bibliography / save project
         </button>
       </section>
@@ -953,6 +989,11 @@ export function CiteCraftPanel() {
         </div>
         {error && <p className="citecraft-error" role="alert">{error}</p>}
         {storageError && <p className="citecraft-error" role="status">{storageError}</p>}
+        {references.length > MAX_REFERENCES && (
+          <p className="citecraft-error" role="status">
+            Only the first {MAX_REFERENCES} references are printed. Delete {references.length - MAX_REFERENCES === 1 ? 'one' : references.length - MAX_REFERENCES} to print and export the whole list.
+          </p>
+        )}
         {result && (
           <>
             <p className="citecraft-style-limit">{result.style_label}. {result.limitations}</p>
