@@ -891,21 +891,33 @@ export function classifyQuery(query: string): QueryKind {
   return 'normal';
 }
 
-// Small talk. A message that is nothing but a greeting, thanks, goodbye or "who are you?" gets a fixed friendly reply
-// and no AI call. Anything more ("hi, what is his salary?") is not small talk and takes the normal path.
-export type SmallTalk = 'hello' | 'salam' | 'howAreYou' | 'thanks' | 'bye' | 'about';
+// Small talk. A message that is nothing but a greeting, thanks, goodbye, "who are you?" or a one-word reaction gets a
+// fixed friendly reply and no AI call. Anything more ("hi, what is his salary?") is not small talk and takes the normal path.
+// The lists hold the short forms and typing slips people really send ("heyv", "helo", "kmn acho", "thnx").
+export type SmallTalk = 'hello' | 'salam' | 'howAreYou' | 'thanks' | 'bye' | 'about' | 'again' | 'praise' | 'ok' | 'good' | 'reaction';
 const TALK_TO = '(?: (?:there|bot|assistant|portfolio assistant|ai|friend|bro|bhai|vai|sir|madam|mate|everyone))?';
 const SALAM = 'assalamu ?alaikum|assalamualaikum|as salamu alaikum|salamu alaikum|salam alaikum|salam|salaam|আসসালামু আলাইকুম|আসসালামুআলাইকুম|সালামু আলাইকুম|সালাম';
-const HELLO = 'hi+|hello+|hey+|hiya|heya|howdy|greetings|good (?:morning|afternoon|evening|day)|namaste|namaskar|nomoshkar|adab|হাই|হ্যালো|হেলো|হেই|নমস্কার|আদাব|শুভ (?:সকাল|দুপুর|বিকাল|বিকেল|সন্ধ্যা)|shuvo (?:sokal|shokal|dupur|bikal|bikel|shondha|sondha)';
-const HOW = 'how are (?:you|u)(?: doing)?(?: today)?|how r u|how do you do|how is it going|hows it going|how are things|whats up|what is up|wassup|sup|কেমন (?:আছেন|আছো|আছ|আছিস)|কী খবর|কি খবর|কী অবস্থা|কি অবস্থা|ভালো আছেন|ভাল আছেন|ভালো আছো|kemon (?:acho|achen|aso|asen|achho)|ki khobor|ki obostha|ki obosta|(?:valo|bhalo) (?:acho|achen|aso|asen)';
-const THANKS = '(?:(?:ok|okay|oh|great|nice|cool|good|perfect|awesome) )?(?:thanks|thank you|thank u|thx|ty|tysm|thanks a lot|thank you so much|thank you very much|many thanks|thanks so much|cheers|ধন্যবাদ|অনেক ধন্যবাদ|অসংখ্য ধন্যবাদ|থ্যাংকস|থ্যাঙ্কস|থ্যাংক ইউ|শুকরিয়া|dhonnobad|dhonnobaad|onek dhonnobad|shukriya)(?: for (?:the|your) (?:help|info|information|answer|answers|time))?';
+const HELLO = 'hi+|h[ae]l+o+w?|hullo|hlw|hlo|hey+[a-z]?|hy+|hie|hai|yo+|hola|hiya|howdy|greetings|good (?:morning|afternoon|evening|day)|namaste|namaskar|nomoshkar|adab|হাই|হ্যালো|হেলো|হেই|নমস্কার|আদাব|শুভ (?:সকাল|দুপুর|বিকাল|বিকেল|সন্ধ্যা)|shuvo (?:sokal|shokal|dupur|bikal|bikel|shondha|sondha)';
+const HOW = 'how are (?:you|u)(?: doing)?(?: today)?|how r u|how do you do|how is it going|hows it going|how are things|whats up|what is up|wassup|sup|কেমন (?:আছেন|আছো|আছ|আছিস)|কী খবর|কি খবর|কী অবস্থা|কি অবস্থা|ভালো আছেন|ভাল আছেন|ভালো আছো|(?:kemon|kmn|kemn|kmon|kamon) (?:acho|achho|aco|aso|achen|asen|acen)|ki (?:khobor|khobr|khbr)|ki obostha|ki obosta|(?:valo|bhalo|vlo) (?:acho|aco|achen|aso|asen)';
+const THANKS = '(?:(?:ok|okay|oh|great|nice|cool|good|perfect|awesome) )?(?:thanks+|thank yo+u+|thank u|thankyou+|thanku|thanx|thnx|thnks|tnx|thx|ty|tysm|tq|thanks a lot|thank you so much|thank you very much|many thanks|thanks so much|cheers|ধন্যবাদ|অনেক ধন্যবাদ|অসংখ্য ধন্যবাদ|থ্যাংকস|থ্যাঙ্কস|থ্যাংক ইউ|শুকরিয়া|dhonnobad|dhonnobaad|onek dhonnobad|shukriya)(?: for (?:the|your) (?:help|info|information|answer|answers|time))?';
 const BYE = 'bye|bye bye|goodbye|good bye|see you|see ya|see you later|take care|good night|tata|বিদায়|আল্লাহ হাফেজ|খোদা হাফেজ|শুভ রাত্রি|ভালো থাকবেন|ভালো থেকো|allah hafez|allah hafiz|khoda hafez|khuda hafez|(?:valo|bhalo) thakben|shuvo ratri';
-const ABOUT = 'who are (?:you|u)|what are you|what is this|what can you do|what do you do|how can you help(?: me)?|can you help(?: me)?|help|are you (?:an? )?(?:ai|bot|robot|chatbot|human|real|person|real person|machine)|তুমি কে|আপনি কে|আপনি কী করতে পারেন|আপনি কি করতে পারেন|তুমি কী করতে পারো|তুমি কি করতে পারো|কী করতে পারো|কি করতে পারো|(?:তুমি|আপনি) কি (?:এআই|রোবট|মানুষ|বট)|tumi ke|apni ke|tumi ki korte paro|apni ki korte paren|ki korte paro';
+const ABOUT = 'who are (?:you|u)|what are you|what is this|what can you do|what do you do|how can you help(?: me)?|can you help(?: me)?|help|are you (?:an? )?(?:ai|bot|robot|chatbot|human|real|person|real person|machine|chat ?gpt|gpt|gemini)|তুমি কে|আপনি কে|আপনি কী করতে পারেন|আপনি কি করতে পারেন|তুমি কী করতে পারো|তুমি কি করতে পারো|কী করতে পারো|কি করতে পারো|(?:তুমি|আপনি) কি (?:এআই|রোবট|মানুষ|বট|চ্যাটজিপিটি)|(?:tumi|apni) ki (?:ai|robot|bot|manush|chat ?gpt)|tumi ke|apni ke|tumi ki korte paro|apni ki korte paren|ki korte paro';
 const GREETING_RE = new RegExp(`^(?:(?:(${SALAM})|(${HELLO}))${TALK_TO}(?: (${HOW}))?|(${HOW}))${TALK_TO}$`);
 const THANKS_RE = new RegExp(`^(?:${THANKS})${TALK_TO}$`);
 const BYE_RE = new RegExp(`^(?:(?:ok|okay) )?(?:${BYE})${TALK_TO}$`);
 const ABOUT_RE = new RegExp(`^(?:(?:${SALAM}|${HELLO})${TALK_TO} )?(?:${ABOUT})$`);
-const BANGLISH_TALK = /\b(?:kemon|khobor|obosth?a|valo|bhalo|dhonnoba+d|shuvo|thakben|tumi|apni|paro|paren)\b/;
+const OK = 'ok+|okay+|okey|oki|k|kk|alright|all right|fine|sure|i see|got it|understood|noted|hm+|oh+|ah+|accha|acha|thik (?:ache|ase)|bujhlam|আচ্ছা|ঠিক আছে|ওকে|বুঝলাম|বুঝেছি';
+const GOOD = 'great|good|nice|cool|awesome|amazing|perfect|excellent|wonderful|fantastic|impressive|brilliant|superb|lovely|darun|sundor|(?:khub )?(?:valo|bhalo)|(?:valo|bhalo) laglo|দারুণ|চমৎকার|সুন্দর|অসাধারণ|বাহ|(?:খুব )?(?:ভালো|ভাল)|(?:ভালো|ভাল) (?:লাগলো|লাগল)';
+const REACTION = 'wow+|oh wow|lol+|(?:ha){2,}h?|(?:he){2,}|lmao|omg|interesting|ওয়াও|হাহা';
+const PRAISE = '(?:you are|youre|u r|ur) (?:(?:very|so|really) )?(?:helpful|good|great|smart|nice|awesome|amazing|cool|the best)|(?:good|nice|great) (?:bot|job|work|one)|well done|(?:(?:very|so|really) )?helpful|that (?:was|is) helpful|(?:that|this) helps|(?:tumi|apni) (?:khub )?(?:valo|bhalo)|(?:তুমি|আপনি) (?:খুব )?(?:ভালো|ভাল)';
+const THAT_IS = '(?:(?:thats|that is|its|it is|this is|sounds|very|so|really) )?';
+const OK_RE = new RegExp(`^${THAT_IS}(?:${OK})(?: (?:${OK}|${GOOD})){0,2}${TALK_TO}$`);
+const GOOD_RE = new RegExp(`^${THAT_IS}(?:${GOOD})(?: (?:${GOOD}|${OK}))?${TALK_TO}$`);
+const REACTION_RE = new RegExp(`^(?:${REACTION})(?: (?:${REACTION}|${GOOD}|${OK}))?${TALK_TO}$`);
+const PRAISE_RE = new RegExp(`^(?:${PRAISE})${TALK_TO}$`);
+// "I asked hey", "i said hi": the visitor repeats a message. What follows is read on its own; nothing after it means "answer me".
+const SAID_RE = /^(?:i (?:just |only )?(?:asked|said|told|wrote|typed|meant)|ami (?:bollam|bolechi|jigges korechi|jiggesh korechi)|আমি (?:বললাম|বলেছি|জিজ্ঞেস করেছি|জিজ্ঞেস করলাম|প্রশ্ন করেছি))(?: (?:you|u|tomake|apnake|তোমাকে|আপনাকে))?(?: (?:something|a question|already|before))?(?: |$)/;
+const BANGLISH_TALK = /\b(?:kemon|kmn|kemn|kmon|kamon|khobo?r|khbr|obosth?a|valo|bhalo|vlo|dhonnoba+d|shuvo|thakben|tumi|apni|ami|paro|paren|accha|acha|thik|bujhlam|darun|sundor)\b/;
 
 const LEADING_GREETING = new RegExp(`^\\s*(?:${SALAM}|${HELLO})${TALK_TO}[\\s,.!:;-]+(?=\\S)`, 'i');
 
@@ -919,10 +931,20 @@ export function smallTalk(question: string): { kind: SmallTalk; bn: boolean } | 
   const s = normalize(question).replace(/['’]/g, '').replace(/[^a-z0-9\u0980-\u09ff]+/g, ' ').trim();
   if (!s || s.length > 60) return null;
   const bn = /[\u0980-\u09ff]/.test(s) || BANGLISH_TALK.test(s);
-  if (THANKS_RE.test(s)) return { kind: 'thanks', bn };
-  if (BYE_RE.test(s)) return { kind: 'bye', bn };
-  if (ABOUT_RE.test(s)) return { kind: 'about', bn };
+  const repeated = s.replace(SAID_RE, '');
+  const kind = repeated === s ? talkKind(s) : repeated ? talkKind(repeated) : 'again';
+  return kind ? { kind, bn } : null;
+}
+
+function talkKind(s: string): SmallTalk | null {
+  if (THANKS_RE.test(s)) return 'thanks';
+  if (BYE_RE.test(s)) return 'bye';
+  if (ABOUT_RE.test(s)) return 'about';
   const m = GREETING_RE.exec(s);
-  if (!m) return null;
-  return { kind: m[1] ? 'salam' : m[3] || m[4] ? 'howAreYou' : 'hello', bn };
+  if (m) return m[1] ? 'salam' : m[3] || m[4] ? 'howAreYou' : 'hello';
+  if (PRAISE_RE.test(s)) return 'praise';
+  if (OK_RE.test(s)) return 'ok';
+  if (GOOD_RE.test(s)) return 'good';
+  if (REACTION_RE.test(s)) return 'reaction';
+  return null;
 }

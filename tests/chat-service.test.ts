@@ -287,7 +287,9 @@ test('small talk gets a fixed friendly reply: no AI call, no source buttons, not
   const noted: string[] = [];
   const s = createChatService({ knowledge, cloudflare: ai, groq: null, onNote: (kind, q) => noted.push(`${kind}|${q}`) });
   for (const [q, text] of [['hey, how are you', TEXT.howAreYou.en], ['কেমন আছেন?', TEXT.howAreYou.bn], ['kemon acho', TEXT.howAreYou.bn], ['Hi!', TEXT.hello.en], ['Assalamu alaikum', TEXT.salam.en],
-    ['আসসালামু আলাইকুম', TEXT.salam.bn], ['thanks', TEXT.thanks.en], ['ধন্যবাদ', TEXT.thanks.bn], ['bye', TEXT.bye.en], ['who are you?', TEXT.about.en], ['তুমি কে?', TEXT.about.bn]] as const) {
+    ['আসসালামু আলাইকুম', TEXT.salam.bn], ['thanks', TEXT.thanks.en], ['ধন্যবাদ', TEXT.thanks.bn], ['bye', TEXT.bye.en], ['who are you?', TEXT.about.en], ['তুমি কে?', TEXT.about.bn],
+    ['Heyv', TEXT.hello.en], ['I asked hey', TEXT.hello.en], ['i asked you', TEXT.again.en], ['আমি জিজ্ঞেস করেছি', TEXT.again.bn], ['kmn acho', TEXT.howAreYou.bn], ['are you ChatGPT?', TEXT.about.en],
+    ['great', TEXT.good.en], ['ভালো লাগলো', TEXT.good.bn], ['ok cool', TEXT.ok.en], ['আচ্ছা ঠিক আছে', TEXT.ok.bn], ['wow', TEXT.reaction.en], ['you are very helpful', TEXT.praise.en]] as const) {
     const r = await ask(s, q, `10.0.0.${noted.length}.${q.length}`);
     assert.equal(r.text, text, q);
     assert.ok(!r.notice, `a normal reply, not a refusal: ${q}`);

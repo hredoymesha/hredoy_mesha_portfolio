@@ -113,6 +113,26 @@ export const TEXT = {
     en: `I'm the Portfolio Assistant, an AI that answers only from the text of this site. I can tell you about his experience, research, publications, projects and skills, and how to contact him. I can make mistakes, so check the source links.`,
     bn: `আমি Portfolio Assistant, একটা AI, যে শুধু এই সাইটের লেখা থেকে উত্তর দেয়। ওনার অভিজ্ঞতা, গবেষণা, প্রকাশনা, প্রজেক্ট, দক্ষতা আর যোগাযোগের উপায় নিয়ে বলতে পারি। আমার ভুল হতে পারে, তাই সূত্রের লিংকগুলো মিলিয়ে দেখুন।`
   },
+  again: {
+    en: `Sorry, I missed that 🙂 Could you ask it once more? I can tell you about his experience, research, projects or skills.`,
+    bn: `দুঃখিত, ঠিক ধরতে পারিনি 🙂 প্রশ্নটা আরেকবার লিখবেন? ওনার অভিজ্ঞতা, গবেষণা, প্রজেক্ট বা দক্ষতা নিয়ে বলতে পারি।`
+  },
+  praise: {
+    en: `Thank you 🙂 Ask me anything else about his work.`,
+    bn: `ধন্যবাদ 🙂 ওনার কাজ নিয়ে আর কিছু জানতে চাইলে জিজ্ঞেস করুন।`
+  },
+  ok: {
+    en: `Okay 🙂 Ask me about his research, projects or skills whenever you like.`,
+    bn: `আচ্ছা 🙂 ওনার গবেষণা, প্রজেক্ট বা দক্ষতা নিয়ে যখন ইচ্ছা জিজ্ঞেস করুন।`
+  },
+  good: {
+    en: `Good to hear 🙂 Ask me anything else about his research, projects or skills.`,
+    bn: `শুনে ভালো লাগল 🙂 ওনার গবেষণা, প্রজেক্ট বা দক্ষতা নিয়ে আর কিছু জানতে চাইলে জিজ্ঞেস করুন।`
+  },
+  reaction: {
+    en: `🙂 Ask me anything else about his research, projects or skills.`,
+    bn: `🙂 ওনার গবেষণা, প্রজেক্ট বা দক্ষতা নিয়ে আর কিছু জানতে চাইলে জিজ্ঞেস করুন।`
+  },
   resting: {
     en: `The AI part of this assistant is resting for now. Please try the questions below or come back later. You can also use the contact form.`,
     bn: `এই মুহূর্তে AI অংশটা বিশ্রামে আছে। নিচের প্রশ্নগুলো দেখুন বা পরে আবার আসুন। চাইলে contact form-ও ব্যবহার করতে পারেন।`
@@ -278,7 +298,7 @@ export function createChatService(opts: ChatServiceOptions) {
       emit({ type: 'done' });
     };
 
-    // Small talk (a greeting, thanks, goodbye, "who are you?") gets a fixed friendly reply and no AI call.
+    // Small talk (a greeting, thanks, goodbye, "who are you?", "ok", "great") gets a fixed friendly reply and no AI call.
     const talk = smallTalk(question);
     if (talk) {
       const l: Lang = talk.bn ? 'bn' : 'en';
