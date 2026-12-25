@@ -59,9 +59,9 @@ export function AllPublicationsPage() {
       {groups.map((group) => (
         <section key={group.name}>
           <h2 className="text-xl md:text-2xl font-bold">{group.name}</h2>
-          <div className="grid grid-cols-1 gap-6">
+          <div className="pub-rows">
             {group.items.map((pub) => (
-              <PublicationCard key={pub.title} pub={pub} />
+              <PublicationCard key={pub.title} pub={pub} layout="row" />
             ))}
           </div>
         </section>

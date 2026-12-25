@@ -708,13 +708,8 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 }
 :root[data-theme="dark"] .pillar-card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.25); }
 
-/* Publication cards: the title and summary sit in a soft box; "Open Publication" is a quiet neutral button. */
-.pub-box {
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel-2);
-}
+/* Publication cards: a little air between the title and the summary; "Open Publication" is a quiet neutral button. */
+.pub-box p { margin-top: 0.6rem; }
 .pub-open-btn {
   display: inline-flex;
   align-items: center;
@@ -786,8 +781,11 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 
 /* Working abstract (in-progress research) */
 .pub-abstract { margin-top: 12px; font-family: var(--ui); }
-.pub-abstract summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--accent); }
-.pub-abstract summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.pub-abstract-toggle { cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--accent); }
+.pub-abstract-toggle:focus-visible, .pub-reader-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+/* On the home page the toggle is a button that opens the reading window; it gets the same small triangle as a summary. */
+button.pub-abstract-toggle { border: 0; background: none; font-family: inherit; text-align: left; }
+button.pub-abstract-toggle::before { content: ""; display: inline-block; margin-right: 0.45em; border-left: 0.55em solid currentColor; border-block: 0.36em solid transparent; }
 .pub-abstract p { margin-top: 10px; font-family: var(--body); font-size: 0.95rem; line-height: 1.65; color: var(--muted); }
 .pub-abstract .pub-abstract-note { font-family: var(--ui); font-size: 0.78rem; color: var(--faint); }
 
@@ -890,15 +888,16 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 @media (hover: none) { .hint-mouse { display: none; } .hint-touch { display: inline; } }
 .pub-abstract .pub-abstract-text { white-space: pre-line; }
 
-/* Abstract toggle and "Open Publication" on one row. The button sits at the right of the toggle; when the abstract
-   opens, its text uses the full card width below. In a very narrow card the button moves under the toggle. */
+/* Abstract toggle and "Open Publication" on one row. The button sits at the right of the toggle; an abstract that
+   opens in place uses the full width below. In a very narrow card the button moves under the toggle. */
 .pub-actions { position: relative; margin-top: 12px; display: flex; justify-content: flex-end; container-type: inline-size; }
 .pub-actions.has-abstract { display: block; }
 .pub-actions.has-abstract .pub-abstract { margin-top: 0; }
-.pub-actions.has-abstract .pub-abstract summary { padding-block: 0.5rem; padding-right: 10rem; }
+.pub-actions.has-abstract .pub-abstract-toggle { padding-block: 0.5rem; padding-inline: 0; }
+.pub-actions.has-abstract summary.pub-abstract-toggle { padding-right: 10rem; }
 .pub-actions.has-abstract .pub-open-btn { position: absolute; top: 0; right: 0; }
 @container (max-width: 18rem) {
-  .pub-actions.has-abstract .pub-abstract summary { padding-right: 0; }
+  .pub-actions.has-abstract summary.pub-abstract-toggle { padding-right: 0; }
   .pub-actions.has-abstract .pub-open-btn { position: static; display: flex; width: fit-content; margin: 8px 0 0 auto; }
 }
 
@@ -970,7 +969,27 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 @media (min-width: 64rem) {
   .pub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pub-grid > :first-child:nth-last-child(2n + 3) { grid-column: 1 / -1; }
-  .pub-grid:has(details[open]) { align-items: start; } /* an opened abstract does not stretch its neighbour */
+}
+/* Reading window for an abstract on the home page. PublicationCard keeps the page behind it from scrolling. */
+.pub-reader { width: min(46rem, calc(100vw - min(2rem, 8vw))); max-width: none; margin: auto; max-height: 82vh; padding: 0; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); overscroll-behavior: contain; }
+.pub-reader::backdrop { background: rgba(5, 8, 12, 0.72); }
+.pub-reader-body { padding: 0 min(2rem, 6vw) 1.75rem; }
+.pub-reader-bar { position: sticky; top: 0; z-index: 1; height: 0; display: flex; justify-content: flex-end; }
+.pub-reader h3 { margin: 0; padding: 1.5rem 3.5rem 0.5rem 0; font-family: var(--display); font-size: 1.3rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.pub-reader-close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; margin-top: 1.25rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel-2); color: var(--ink); cursor: pointer; }
+.pub-reader-close:hover { border-color: var(--accent); color: var(--accent); }
+
+/* The page with all publications: one row each. From tablet width up the type, year and DOI sit in a side column. */
+.pub-rows { border-top: 1px solid var(--line); }
+.pub-row { padding: 1.6rem 0; border-bottom: 1px solid var(--line); }
+.list-page .pub-row:hover { transform: none; box-shadow: none; }
+.pub-row .pub-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; margin-bottom: 0.75rem; }
+@media (min-width: 48rem) {
+  .pub-row { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); column-gap: 2.25rem; }
+  .pub-row .pub-meta, .pub-row .pub-meta-kind { flex-direction: column; align-items: flex-start; justify-content: flex-start; }
+  .pub-row .pub-meta { gap: 0.6rem; margin: 0.2rem 0 0; }
+  .pub-row .pub-meta-kind { gap: 0.3rem; }
+  .pub-row .pub-meta-dot { display: none; }
 }
 .tool-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 2.5rem; padding: 20px 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 .tool-card h3 { margin: 0 0 4px; font-size: 1.25rem; font-weight: 700; }
