@@ -161,8 +161,8 @@ try {
     await ctx.close();
   }
 
-  // Publication cards: the abstract toggle and "Open Publication" share a row when there is room, the button never
-  // overlaps the toggle text, and an opened abstract uses the full width below the row.
+  // Publication cards: the abstract toggle and "Open Publication" share a row when there is room and the button never
+  // overlaps the toggle text. On the home page the abstract opens in a reading window, so the cards keep their size.
   for (const [w, h, fontPx] of [[1440, 900, 16], [1024, 768, 16], [768, 1024, 16], [390, 844, 16], [360, 740, 16], [320, 640, 16], [280, 653, 16], [390, 844, 24]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const page = await ctx.newPage();
@@ -170,7 +170,7 @@ try {
     await page.goto(base + "/", { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
     const r = await page.evaluate(() => [...document.querySelectorAll("#research article")].map((a) => {
-      const s = a.querySelector(".pub-actions summary"); const btn = a.querySelector(".pub-open-btn");
+      const s = a.querySelector(".pub-actions .pub-abstract-toggle"); const btn = a.querySelector(".pub-open-btn");
       const box = (e) => e && e.getBoundingClientRect();
       const card = box(a); const sb = box(s); const bb = box(btn);
       // the toggle's text, not its padded box
@@ -183,13 +183,58 @@ try {
     R.ok(r.length >= 4 && r.every((c) => c.inside && !c.overlap), `${w}px/${fontPx}px font: every "Open Publication" button stays inside its card and never covers the abstract toggle`);
     if (w >= 390 && fontPx === 16) R.ok(withBoth.length >= 3 && withBoth.every((c) => c.sameRow), `${w}px: the abstract toggle and "Open Publication" sit on one row`);
     R.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}px/${fontPx}px font: the page does not scroll sideways`);
-    const first = page.locator("#research article").first();
-    await first.locator(".pub-actions summary").click(); await page.waitForTimeout(150);
-    const open = await first.evaluate((a) => { const t = a.querySelector(".pub-abstract-text").getBoundingClientRect(); const bb = a.querySelector(".pub-open-btn").getBoundingClientRect(); const s = a.querySelector(".pub-actions summary").getBoundingClientRect(); const row = Math.abs((s.top + s.bottom) / 2 - (bb.top + bb.bottom) / 2) <= 6; return { below: t.top >= (row ? Math.max(s.bottom, bb.bottom) : s.bottom) - 0.5, clear: !(t.right > bb.left && t.left < bb.right && t.bottom > bb.top && t.top < bb.bottom) }; });
-    R.ok(open.below && open.clear, `${w}px/${fontPx}px font: the opened abstract starts below the toggle row and is not covered by the button`);
+    const toggle = page.locator("#research article").first().locator(".pub-abstract-toggle");
+    const heights = () => page.evaluate(() => [...document.querySelectorAll("#research article")].map((a) => Math.round(a.getBoundingClientRect().height)).join());
+    const before = await heights();
+    await toggle.click(); await page.waitForTimeout(150);
+    const win = await page.evaluate(() => { const d = document.querySelector("#research dialog[open]"); if (!d) return null; const r = d.getBoundingClientRect(); const c = d.querySelector(".pub-reader-close").getBoundingClientRect(); return { fits: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && Math.abs(r.left - (document.documentElement.clientWidth - r.right)) <= 1, close: c.width >= 24 && c.left >= r.left && c.right <= r.right && c.top >= r.top && c.bottom <= r.bottom, text: d.querySelector(".pub-abstract-text").textContent.length > 100, focus: document.activeElement === d.querySelector(".pub-reader-close") }; });
+    R.ok(!!win && win.fits && win.close && win.text && win.focus && (await heights()) === before, `${w}px/${fontPx}px font: the abstract opens in a reading window that fits the screen and sits in the middle, the close button is inside it and has the focus, and the cards keep their size`);
+    await page.keyboard.press("Escape"); await page.waitForTimeout(100);
+    R.ok((await page.locator("#research dialog[open]").count()) === 0 && (await toggle.evaluate((t) => t === document.activeElement)), `${w}px/${fontPx}px font: Escape closes the reading window and the focus goes back to the toggle`);
     await ctx.close();
   }
-  R.ok(siteData.publications.filter((p) => p.abstract).every((p) => (p.abstractLabel ?? "Working abstract").length <= 16), "abstract toggles have short labels");
+
+  // The reading window also closes with its button and with a click beside it, and the page behind it does not scroll
+  for (const [w, h] of [[1280, 800], [390, 844]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    const page = await ctx.newPage(); const problems = [];
+    page.on("pageerror", (e) => problems.push(String(e))); page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+    await page.goto(base + "/", { waitUntil: "load" });
+    const toggle = page.locator("#research article").nth(3).locator(".pub-abstract-toggle");
+    await toggle.scrollIntoViewIfNeeded(); await toggle.click(); await page.waitForTimeout(150);
+    const y = await page.evaluate(() => window.scrollY);
+    await page.mouse.move(4, h / 2); await page.mouse.wheel(0, 600); await page.waitForTimeout(250);
+    R.ok((await page.evaluate(() => window.scrollY)) === y && (await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)), `${w}px: the page behind the reading window does not scroll`);
+    await page.locator("#research dialog[open] .pub-reader-close").click(); await page.waitForTimeout(100);
+    R.ok((await page.locator("#research dialog[open]").count()) === 0, `${w}px: the close button closes the reading window`);
+    await toggle.click(); await page.waitForTimeout(150);
+    await page.mouse.click(4, h / 2); await page.waitForTimeout(100);
+    R.ok((await page.locator("#research dialog[open]").count()) === 0, `${w}px: a click beside the reading window closes it`);
+    await toggle.click(); await page.waitForTimeout(150);
+    await page.locator("#research dialog[open] .pub-abstract-text").click(); await page.waitForTimeout(100);
+    R.ok((await page.locator("#research dialog[open]").count()) === 1 && problems.length === 0, `${w}px: a click on the text keeps the reading window open ${problems[0] || ""}`);
+    await ctx.close();
+  }
+
+  // The page with all publications: one row each, the type and year beside the text from tablet width up and above it on a phone;
+  // an abstract opens in place, below the toggle row
+  for (const [w, h] of [[1440, 900], [768, 1024], [390, 844], [280, 653]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    const page = await ctx.newPage();
+    await page.goto(base + "/publications", { waitUntil: "load" });
+    await page.evaluate(() => document.fonts.ready);
+    const rows = await page.evaluate(() => [...document.querySelectorAll(".pub-row")].map((a) => { const m = a.querySelector(".pub-meta").getBoundingClientRect(); const t = a.querySelector("h3").getBoundingClientRect(); return { beside: m.right <= t.left + 0.5, above: m.bottom <= t.top + 0.5 }; }));
+    const labels = await page.locator(".pub-row .pub-abstract-toggle").allInnerTexts();
+    R.ok(labels.join("|") === siteData.publications.filter((p) => p.abstract).map((p) => p.abstractLabel ?? "Working Abstract").join("|"), `${w}px: /publications names each toggle as in the site data (${labels.join(", ")})`);
+    R.ok(rows.length === siteData.publications.length && rows.every((r) => (w >= 768 ? r.beside : r.above)), `${w}px: /publications has one row for each publication, with the type and year ${w >= 768 ? "beside" : "above"} the text`);
+    const first = page.locator(".pub-row").first();
+    await first.locator(".pub-abstract-toggle").click(); await page.waitForTimeout(150);
+    const open = await first.evaluate((a) => { const t = a.querySelector(".pub-abstract-text").getBoundingClientRect(); const bb = a.querySelector(".pub-open-btn").getBoundingClientRect(); const s = a.querySelector(".pub-abstract-toggle").getBoundingClientRect(); const row = Math.abs((s.top + s.bottom) / 2 - (bb.top + bb.bottom) / 2) <= 6; return { below: t.top >= (row ? Math.max(s.bottom, bb.bottom) : s.bottom) - 0.5, clear: !(t.right > bb.left && t.left < bb.right && t.bottom > bb.top && t.top < bb.bottom) }; });
+    R.ok(open.below && open.clear, `${w}px: on /publications the opened abstract starts below the toggle row and is not covered by the button`);
+    R.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}px: /publications does not scroll sideways with an abstract open`);
+    await ctx.close();
+  }
+  R.ok(siteData.publications.filter((p) => p.abstract).every((p) => (p.abstractLabel ?? "Working Abstract").length <= 16), "abstract toggles have short labels");
 
   // Footer: copyright | CV buttons | profile links on one row from 64rem; stacked in the same order on narrower screens
   for (const [w, h, fontPx] of [[1920, 1080, 16], [1440, 900, 16], [1024, 768, 16], [1023, 768, 16], [768, 1024, 16], [390, 844, 16], [320, 640, 16], [280, 653, 16], [1280, 800, 24]]) {

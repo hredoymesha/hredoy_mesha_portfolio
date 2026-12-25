@@ -42,9 +42,9 @@ export interface PublicationItem {
     en: string;
   };
   desc: string;
-  /** Longer abstract, shown in a closed "Working abstract" box. Only for work that is still in progress. */
+  /** Longer abstract or excerpt, behind a toggle: a reading window on the home page, a closed box on the page with all publications. */
   abstract?: string;
-  /** Text on the opening line of the box, for example "Abstract". Default: "Working abstract". */
+  /** Text of the toggle, for example "Abstract". Default: "Working Abstract". */
   abstractLabel?: string;
   /** Small note under the abstract. Default: the "not published yet" note used for in-progress work. */
   abstractNote?: string;
@@ -301,9 +301,9 @@ export const siteData: SiteData = {
       type: "Opinion · Dhaka Opinion Magazine",
       title: "Dhaka knows exactly who is extorting it",
       home: true,
-      desc: "A public-interest argument naming the structure behind organised extortion in Dhaka.",
+      desc: "A public-interest argument naming the structure behind organised extortion in Dhaka. Drawing on the police's own figures, it shows why thousands of arrests have not dismantled the rackets.",
       abstract: "Dhaka Metropolitan Police's own records, reported in May 2026, list 1,280 people actively running extortion rackets across the capital, 148 of them armed. They operate in named groups, each controlling a defined territory, with rates that range from BDT 200 a day from a pavement vendor to BDT 20,000 a month from a business in areas like Gulshan and Banani. This is not an outside estimate or a reconstruction after the fact — it is the police's own accounting of an economy that runs in daylight, street by street, inside a system whose stated job is to shut it down.\n\nThe question this raises is not whether extortion exists in Dhaka; the police's own numbers already answer that. It is why an enforcement apparatus that can name 1,280 individuals and knows exactly which streets they control has not managed to dismantle the extortion network those individuals run.\n\nBut police have not been idle. Operation Devil Hunt, launched in February 2025, produced more than 9,000 arrests within a matter of weeks. A nationwide drive launched in May 2026 added more than 18,000 arrests on top of that. In June 2026 alone, Dhaka police reported 2,314 arrests, of which 1,446 were for drug offences. In May 2025, the army arrested Subrata Bain, one of the police's own listed \"top criminals,\" along with an arms cache. Read on their own, these are the kind of numbers that read as proof of resolve, and by the standard of activity, they are real. Read against the extortion figures, they look different.",
-      abstractLabel: "Article excerpt",
+      abstractLabel: "Article Excerpt",
       abstractNote: "The opening paragraphs of the article, as published in Dhaka Opinion Magazine.",
       link: "https://dhakaopinionmagazine.com/2026/09/02/dhaka-knows-exactly-who-is-extorting-it/",
       doi: ""
