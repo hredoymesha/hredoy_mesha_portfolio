@@ -719,6 +719,11 @@ try {
     R.ok((await toggle.getAttribute("aria-expanded")) === "false", "aria-expanded is false after Escape");
     await toggle.click(); await page.locator("nav.mobile-menu").getByRole("button", { name: "Anonymous Note" }).click(); await page.waitForTimeout(1800);
     R.ok((await page.locator("nav.mobile-menu").count()) === 0 && (await page.evaluate(() => [...document.querySelectorAll("#contact button[aria-pressed=true]")].some((x) => /Anonymous/.test(x.textContent)))), "Anonymous Note in the phone menu closes the menu and opens the anonymous form");
+    const gap = await page.evaluate(async () => {
+      let y = -1; while (y !== window.scrollY) { y = window.scrollY; await new Promise((r) => setTimeout(r, 200)); }
+      return Math.round(document.getElementById("message-form").getBoundingClientRect().top - document.querySelector("header").getBoundingClientRect().bottom);
+    });
+    R.ok(gap >= 0 && gap <= 40, `from the phone menu the page stops with the message form just below the header (${gap}px below)`);
     const at = () => page.evaluate(() => Math.round(window.scrollY));
     await page.evaluate(() => window.scrollTo({ top: 6000, behavior: "instant" })); await page.waitForTimeout(700);
     await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2500);
@@ -735,6 +740,18 @@ try {
     R.ok(Math.abs(workTop) <= 90, `a new visit to /#work still lands on the Work section (${workTop}px from the top)`);
     R.ok(problems.length === 0, `no errors during the Escape and scroll tests ${problems[0] || ""}`);
     await ctx.close();
+  }
+
+  // Anonymous Note has one place at every width: the header button on computers, the menu below that
+  {
+    for (const [width, inHeader] of [[390, false], [640, false], [768, false], [1023, false], [1024, true], [1440, true]]) {
+      const ctx = await b.newContext({ viewport: { width, height: 800 } });
+      const page = await ctx.newPage(); await page.goto(base + "/", { waitUntil: "load" }); await page.waitForTimeout(600);
+      if (!inHeader) await page.getByRole("button", { name: /toggle navigation menu/i }).click();
+      const places = await page.evaluate(() => [...document.querySelectorAll("header button")].filter((x) => x.textContent.trim() === "Anonymous Note" && x.getBoundingClientRect().width > 0).map((x) => (x.closest("nav") ? "menu" : "header")));
+      R.ok(places.length === 1 && places[0] === (inHeader ? "header" : "menu"), `${width}px: Anonymous Note shows once, in the ${inHeader ? "header" : "menu"} (${places.join(", ") || "nowhere"})`);
+      await ctx.close();
+    }
   }
 
   // Each case-study page has its own link-preview picture, served by the real build

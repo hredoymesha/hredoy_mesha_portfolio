@@ -107,10 +107,10 @@ export default function App() {
 
   const handleOpenAnonymous = () => {
     setContactTab('anonymous');
-    const contactEl = document.getElementById('contact');
-    if (contactEl) {
-      contactEl.scrollIntoView({ behavior: 'smooth' });
-    }
+    // wait for the phone menu to close, it changes where the form sits
+    requestAnimationFrame(() => {
+      document.getElementById('message-form')?.scrollIntoView({ behavior: 'smooth' });
+    });
   };
 
   useEffect(() => {
@@ -388,7 +388,7 @@ export default function App() {
             <button
               onClick={handleOpenAnonymous}
               type="button"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line-strong)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--ink)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line-strong)] hover:border-[var(--accent)] text-xs font-semibold text-[var(--ink)] hover:text-[var(--accent)] transition-colors cursor-pointer"
             >
               <span>Anonymous Note</span>
             </button>
@@ -988,11 +988,13 @@ export default function App() {
                   <p className="hidden print:block mt-2 text-base">E-mail: {siteData.profile.links.email}</p>
                 </div>
 
-                <ContactSection
-                  email={siteData.profile.links.email}
-                  activeTab={contactTab}
-                  onTabChange={(t) => setContactTab(t)}
-                />
+                <div id="message-form" className="scroll-mt-20">
+                  <ContactSection
+                    email={siteData.profile.links.email}
+                    activeTab={contactTab}
+                    onTabChange={(t) => setContactTab(t)}
+                  />
+                </div>
               </div>
 
               <div className="lg:col-span-5 flex flex-col gap-5 mt-8 lg:mt-32">
