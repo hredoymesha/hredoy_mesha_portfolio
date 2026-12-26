@@ -414,7 +414,7 @@ const GENERIC = new Set(['many', 'much', 'give', 'get', 'want', 'like', 'good', 
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
 const STOP = new Set(
-  'a an the is are was were be been of to in on at for and or with by from as it its this that these those what which who whom whose how when where why do does did his her he she him they them their about tell me please can could would you your any some there here has have had i my we our ki kore korechen korto koren ase ache achhe er or e gulo gula gulay kivabe kibhabe niye kon hoy pabo korbo ta ti hi hello hey hallo hiya thanks thank thx ty please pls plz bro sir madam quick question just also want know like would lot much very so really ok okay yes no well dear into onto mine yours short brief briefly'.split(
+  'a an the is are was were be been of to in on at for and or with by from as it its this that these those what which who whom whose how when where why do does did his her he she him they them their about tell me please can could would you your any some there here has have had i my we our ki kore korechen korto koren ase ache achhe er or e gulo gula gulay kivabe kibhabe niye kon hoy pabo korbo ta ti hi hello hey hallo hiya thanks thank thx ty please pls plz bro sir madam quick question just also want know like would lot much very so really ok okay yes no well dear into onto mine yours short brief briefly tumi tomar tomake apni apnar apnake'.split(
     ' '
   )
 );
@@ -710,15 +710,18 @@ function aboutHim(query: string): boolean {
   return PRONOUNS.test(normalize(query)) || queryTokens(query).some((w) => isName(w));
 }
 
-/** Whether the best match is good enough to answer from: enough of the question is known and the top score is not tiny. */
-export function isConfident(index: SearchIndex, query: string, hits: SearchHit[]): boolean {
+/**
+ * Whether the best match is good enough to answer from: enough of the question is known and the top score is not tiny.
+ * `forHim` is for a question known to be about me although it says "you" ("tumi kothay kaj koro").
+ */
+export function isConfident(index: SearchIndex, query: string, hits: SearchHit[], forHim = false): boolean {
   if (hits.length && isGeneralWho(query)) return true;
   const words = meaningfulWords(query).filter((w) => !GENERIC.has(w)).length;
   const cov = coverage(index, query);
   // Half the words known is enough for a question about him ("his ... "); otherwise more than half must be known,
   // so "Dhaka weather" (Dhaka known, weather not) is not answered.
   if (!hits.length || hits[0].score < 1.5) return false;
-  const him = aboutHim(query);
+  const him = forHim || aboutHim(query);
   // A question that is clearly about another subject is not answered from the site unless it is also about him.
   if (OFF_TOPIC.test(normalize(query)) && !him) return false;
   // Half the words known is enough for a short question or one about him; a third is enough when it names him or says "he".
@@ -825,6 +828,13 @@ const OFF_TOPIC = new RegExp(
 /** Whether the question is about me (names me or uses he/his/him, or the Bengali forms). */
 export function mentionsHim(query: string): boolean {
   return aboutHim(query);
+}
+
+const YOU = /\b(?:you|your|yours|yourself|u|ur|tumi|tomar|tomake|apni|apnar|apnake|tui|tor)\b|তুমি|তোমার|তোমাকে|আপনি|আপনার|আপনাকে|তুই|তোর/i;
+
+/** Whether the message says "you". It may be meant for the assistant ("how do you work?") or for me ("where do you work?"). */
+export function saysYou(query: string): boolean {
+  return YOU.test(query);
 }
 
 // Very secret details (bank, ID documents, passwords): these keep the plain refusal, never "ask him directly".
