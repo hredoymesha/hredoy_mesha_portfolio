@@ -693,7 +693,7 @@ export default function App() {
                     <h3 className="xp-title font-bold text-[var(--ink)]">
                       {xp.role}{' '}
                       <span className="text-[var(--accent)] font-normal">
-                        — {xp.org}
+                        – {xp.org}
                       </span>
                     </h3>
                     {xp.impact && (
@@ -805,12 +805,12 @@ export default function App() {
                   <p className="edu-meta text-xs font-[var(--ui)] text-[var(--muted)] text-left">
                     {siteData.education.degrees[0].org} · {siteData.education.degrees[0].place}
                   </p>
-                  <p className="text-base text-[var(--ink)] leading-[1.65] text-left">
+                  <p className="text-base text-[var(--ink)] leading-[1.65]">
                     {siteData.education.degrees[0].about}
                   </p>
                 </div>
                 <div className="mt-5 pt-4 border-t border-[var(--line)]">
-                  <p className="text-sm text-[var(--muted)] font-[var(--ui)] leading-[1.65] text-left">
+                  <p className="text-sm text-[var(--muted)] font-[var(--ui)] leading-[1.65]">
                     <strong className="text-[var(--accent)] uppercase tracking-wider text-xs block mb-1.5">
                       Key Achievements:
                     </strong>
@@ -831,12 +831,12 @@ export default function App() {
                   <p className="edu-meta text-xs font-[var(--ui)] text-[var(--muted)] text-left">
                     {siteData.education.degrees[1].org} · {siteData.education.degrees[1].place}
                   </p>
-                  <p className="text-base text-[var(--ink)] leading-[1.65] text-left">
+                  <p className="text-base text-[var(--ink)] leading-[1.65]">
                     {siteData.education.degrees[1].about}
                   </p>
                 </div>
                 <div className="mt-5 pt-4 border-t border-[var(--line)]">
-                  <p className="text-sm text-[var(--muted)] font-[var(--ui)] leading-[1.65] text-left">
+                  <p className="text-sm text-[var(--muted)] font-[var(--ui)] leading-[1.65]">
                     <strong className="text-[var(--accent)] uppercase tracking-wider text-xs block mb-1.5">
                       Key Achievements:
                     </strong>
@@ -854,13 +854,13 @@ export default function App() {
                   <h3 className="edu-title font-bold text-[var(--ink)] mb-5 sm:mb-6">
                     {siteData.education.activities[0].role}{' '}
                     <span className="text-[var(--accent)] font-normal">
-                      — {siteData.education.activities[0].org}
+                      – {siteData.education.activities[0].org}
                     </span>
                   </h3>
                   <p className="edu-meta text-xs font-[var(--ui)] text-[var(--muted)] text-left">
                     Åbo Akademi University · Turku, Finland
                   </p>
-                  <p className="text-base text-[var(--muted)] leading-[1.65] text-left font-[var(--ui)]">
+                  <p className="text-base text-[var(--muted)] leading-[1.65] font-[var(--ui)]">
                     {siteData.education.activities[0].desc}
                   </p>
                 </div>
@@ -880,13 +880,13 @@ export default function App() {
                   <h3 className="edu-title font-bold text-[var(--ink)] mb-5 sm:mb-6">
                     {siteData.education.project.role}{' '}
                     <span className="text-[var(--accent)] font-normal">
-                      — {siteData.education.project.title}
+                      – {siteData.education.project.title}
                     </span>
                   </h3>
                   <p className="edu-meta text-xs font-[var(--ui)] text-[var(--muted)] text-left">
-                    {siteData.education.project.fullTitle} — {siteData.education.project.org} · ICT Showroom 2022
+                    {siteData.education.project.fullTitle} – {siteData.education.project.org} · ICT Showroom 2022
                   </p>
-                  <p className="text-base text-[var(--muted)] leading-[1.65] text-left font-[var(--ui)]">
+                  <p className="text-base text-[var(--muted)] leading-[1.65] font-[var(--ui)]">
                     {siteData.education.project.desc}
                   </p>
                 </div>

@@ -96,7 +96,8 @@ p {
   word-break: break-word;
 }
 
-.text-justify-body {
+.text-justify-body,
+.cs-section li {
   text-align: justify;
   text-justify: inter-word;
   text-align-last: left;
@@ -129,14 +130,6 @@ p.text-right, .text-right {
 
 main section[id] {
   scroll-margin-top: 1rem;
-}
-
-@media (max-width: 640px) {
-  p,
-  .text-justify-body {
-    text-align: left;
-    text-align-last: left;
-  }
 }
 
 .lnk {
@@ -187,6 +180,12 @@ main section[id] {
   margin: 0;
   text-align: left;
   text-align-last: left;
+}
+
+/* The two paragraphs of running text in the tool are justified like the rest of the site */
+.citecraft-panel .citecraft-intro,
+.citecraft-panel .citecraft-footer {
+  text-align: justify;
 }
 
 .citecraft-workspace-heading,
@@ -710,6 +709,11 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 
 /* Publication cards: a little air between the title and the summary; "Open Publication" is a quiet neutral button. */
 .pub-box p { margin-top: 0.6rem; }
+/* Type and year of a publication. The dot between them belongs to the year and sits in the gap before it; when the year
+   has to go to a new line it starts at the left edge, where the dot is cut off, so no dot is left hanging on the first line. */
+.pub-meta-kind { gap: 0.5rem 1.25rem; overflow: hidden; }
+.pub-meta-year { position: relative; }
+.pub-meta-year::before { content: ""; position: absolute; left: calc(-0.625rem - 1.5px); top: 50%; margin-top: -1.5px; border: 1.5px solid var(--faint); border-radius: 50%; }
 .pub-open-btn {
   display: inline-flex;
   align-items: center;
@@ -898,7 +902,8 @@ button.pub-abstract-toggle::before { content: ""; display: inline-block; margin-
 .pub-actions.has-abstract .pub-open-btn { position: absolute; top: 0; right: 0; }
 @container (max-width: 18rem) {
   .pub-actions.has-abstract summary.pub-abstract-toggle { padding-right: 0; }
-  .pub-actions.has-abstract .pub-open-btn { position: static; display: flex; width: fit-content; margin: 8px 0 0 auto; }
+  /* relative, not static: on touch screens the button's enlarged tap area is measured from the button, not from the whole row */
+  .pub-actions.has-abstract .pub-open-btn { position: relative; display: flex; width: fit-content; margin: 8px 0 0 auto; }
 }
 
 /* Footer: copyright | CV buttons | profile links in one row on wide screens; stacked and centred below 64rem. */
@@ -931,16 +936,16 @@ button.pub-abstract-toggle::before { content: ""; display: inline-block; margin-
 .cs-article { max-width: 46rem; margin: 0 auto; }
 .cs-tag { margin: 0 0 8px; font-family: var(--ui); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); text-align: left; }
 .cs-title { margin: 0; font-size: clamp(1.7rem, 5vw, 2.6rem); line-height: 1.15; overflow-wrap: anywhere; }
-.cs-summary { margin: 16px 0 0; font-size: clamp(1rem, 2.2vw, 1.2rem); line-height: 1.7; color: var(--muted); text-align: left; }
+.cs-summary { margin: 16px 0 0; font-size: clamp(1rem, 2.2vw, 1.2rem); line-height: 1.7; color: var(--muted); }
 .cs-figure { margin: 28px 0 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel-2); }
 .cs-figure img { display: block; width: 100%; height: auto; }
 .cs-section { margin-top: 32px; }
 .cs-section h2 { margin: 0 0 10px; font-size: clamp(1.2rem, 3vw, 1.5rem); }
-.cs-section p { margin: 0 0 12px; line-height: 1.75; color: var(--ink); text-align: left; text-align-last: left; }
+.cs-section p { margin: 0 0 12px; line-height: 1.75; color: var(--ink); }
 .cs-section ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .cs-section li { position: relative; padding-left: 20px; line-height: 1.7; color: var(--ink); overflow-wrap: anywhere; }
 .cs-section li::before { content: ""; position: absolute; left: 2px; top: 0.7em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0.75; }
-.cs-note { margin: 28px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); font-size: 0.9rem; line-height: 1.6; color: var(--muted); text-align: left; text-align-last: left; }
+.cs-note { margin: 28px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); font-size: 0.9rem; line-height: 1.6; color: var(--muted); }
 .cs-links { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; }
 .cs-tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 8px; }
 .cs-tag-row .cs-tag { margin: 0; }
@@ -959,10 +964,14 @@ button.pub-abstract-toggle::before { content: ""; display: inline-block; margin-
 .list-page > section + section { margin-top: 3rem; }
 .list-page > section > h2 { margin: 0 0 1.25rem; }
 .show-all { margin-top: 2rem; display: flex; justify-content: center; }
-.cs-back-rest { white-space: pre; }
 /* Narrow phones: the name and the way back stay on one line */
-@media (max-width: 389px) { .cs-back-rest { display: none; } }
 @media (max-width: 339px) { .cs-brand { font-size: 1rem; } .cs-back { font-size: 0.8rem; } .cs-header-inner { column-gap: 10px; } }
+/* The long link "Publications & Research": below 390px the name and the link get smaller with the screen, so both fit on one
+   line also in the wider fonts that phones use in place of Cambria (Georgia, Noto Serif). Under 320px only "Publications" fits. */
+.cs-header-inner.has-long-link { column-gap: clamp(8px, 3vw, 16px); }
+.cs-header-inner.has-long-link .cs-brand { font-size: clamp(0.96rem, 4.8vw, 1.15rem); }
+.cs-header-inner.has-long-link .cs-back { font-size: clamp(0.75rem, 3.75vw, 0.9rem); }
+@media (max-width: 319px) { .cs-back-rest { display: none; } }
 
 /* Home page: publications in pairs (with an odd number the first one takes a whole row) and the card that opens CiteCraft */
 .pub-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
@@ -979,21 +988,21 @@ button.pub-abstract-toggle::before { content: ""; display: inline-block; margin-
 .pub-reader-close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; margin-top: 1.25rem; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel-2); color: var(--ink); cursor: pointer; }
 .pub-reader-close:hover { border-color: var(--accent); color: var(--accent); }
 
-/* The page with all publications: one row each. From tablet width up the type, year and DOI sit in a side column. */
+/* The page with all publications: one row each. From tablet width up the type, year and DOI sit in a side column,
+   wide enough for the longest type label on one line in Georgia and Noto Serif too. */
 .pub-rows { border-top: 1px solid var(--line); }
 .pub-row { padding: 1.6rem 0; border-bottom: 1px solid var(--line); }
 .list-page .pub-row:hover { transform: none; box-shadow: none; }
 .pub-row .pub-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; margin-bottom: 0.75rem; }
 @media (min-width: 48rem) {
-  .pub-row { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); column-gap: 2.25rem; }
+  .pub-row { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); column-gap: 2.25rem; }
   .pub-row .pub-meta, .pub-row .pub-meta-kind { flex-direction: column; align-items: flex-start; justify-content: flex-start; }
   .pub-row .pub-meta { gap: 0.6rem; margin: 0.2rem 0 0; }
   .pub-row .pub-meta-kind { gap: 0.3rem; }
-  .pub-row .pub-meta-dot { display: none; }
 }
 .tool-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 2.5rem; padding: 20px 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
 .tool-card h3 { margin: 0 0 4px; font-size: 1.25rem; font-weight: 700; }
-.tool-card p { margin: 0; color: var(--muted); text-align: left; text-align-last: left; }
+.tool-card p { margin: 0; color: var(--muted); }
 
 /* Short screens (a phone held sideways): tighter menu rows so more of the page stays visible */
 @media (max-height: 420px) {

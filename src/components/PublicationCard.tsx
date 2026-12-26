@@ -38,12 +38,11 @@ export function PublicationCard({ pub, layout = 'card' }: { pub: PublicationItem
 
   const meta = (
     <div className={row ? 'pub-meta not-italic' : 'pub-meta flex flex-wrap items-center justify-between gap-2.5 pb-3.5 mb-4 border-b border-[var(--line)] not-italic'}>
-      <div className="pub-meta-kind flex flex-wrap items-center gap-2 text-xs font-[var(--ui)] not-italic">
+      <div className="pub-meta-kind flex flex-wrap items-center text-xs font-[var(--ui)] not-italic">
         <span className="font-semibold uppercase tracking-wider text-[var(--accent)] not-italic">
           {pub.type}
         </span>
-        <span className="pub-meta-dot text-[var(--faint)]">·</span>
-        <span className="text-[var(--muted)] not-italic">{pub.year}</span>
+        <span className="pub-meta-year text-[var(--muted)] not-italic">{pub.year}</span>
       </div>
       {pub.doi ? (
         <span className="max-w-full break-all text-xs text-[var(--muted)] bg-[var(--panel-2)] px-2.5 py-1 rounded-md border border-[var(--line)] not-italic">
