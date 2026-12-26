@@ -86,13 +86,12 @@ h1, h2, h3, h4 {
   letter-spacing: -0.01em;
 }
 
+/* Body text is justified and words are never hyphenated: a line breaks only between words. */
 p {
   margin: 0;
   text-align: justify;
   text-justify: inter-word;
   text-align-last: left;
-  hyphens: auto;
-  -webkit-hyphens: auto;
   word-break: break-word;
 }
 
@@ -101,8 +100,6 @@ p {
   text-align: justify;
   text-justify: inter-word;
   text-align-last: left;
-  hyphens: auto;
-  -webkit-hyphens: auto;
   word-break: break-word;
 }
 
@@ -617,10 +614,18 @@ main section[id] {
 .lang-btn:hover { background: var(--accent-soft); }
 .lang-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .lang-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The name line and the buttons for the language of the introduction. Phones and tablets show the buttons above the name.
+   From laptop width up they sit at the right end of the name line; where the column is too narrow for both they go back above it. */
+.hero-top { display: flex; flex-direction: column-reverse; margin-bottom: 1.25rem; }
+@media (min-width: 64rem) {
+  .hero-top { flex-flow: row wrap-reverse; align-items: center; justify-content: space-between; gap: 14px 16px; }
+  .hero-top .lang-switch { margin-bottom: 0; }
+  .hero-top .lang-label { display: none; }
+  .hero-top .lang-btn { min-height: 28px; padding: 0 12px; }
+}
 [lang="bn"] { font-family: "Noto Sans Bengali", var(--body); } /* Bengali letters use Noto Sans Bengali; English words inside keep the site font */
 h1[lang="bn"] { font-size: clamp(1.875rem, 5.2vw, 3.5rem); line-height: 1.35; letter-spacing: 0; font-weight: 700; overflow-wrap: break-word; }
 p[lang="bn"] { line-height: 1.9; letter-spacing: 0; }
-:lang(bn) { hyphens: manual; -webkit-hyphens: manual; } /* no automatic hyphens inside Bengali words (ট্যালে-ন্ট); English text keeps hyphens: auto */
 
 /* Print profile: a clean A4 summary of the public content (no decoration, controls, forms, CiteCraft or CV buttons) */
 @page { size: A4; margin: 16mm 15mm; }
@@ -635,7 +640,8 @@ p[lang="bn"] { line-height: 1.9; letter-spacing: 0; }
   h2 { font-size: 15pt !important; break-after: avoid; }
   article, li { break-inside: avoid; }
   a { color: #000000 !important; text-decoration: none; }
-  #research a[href^="https://"]::after, .list-page .pub-box a[href^="https://"]::after, #contact a[href^="https://"]::after { content: " (" attr(href) ")"; font-size: 8.5pt; color: #333333; word-break: break-all; }
+  /* The address is printed once per publication, after its title; the "Open Publication" button stays short. */
+  #research a[href^="https://"]:not(.pub-open-btn)::after, .list-page .pub-box a[href^="https://"]::after, #contact a[href^="https://"]::after { content: " (" attr(href) ")"; font-size: 8.5pt; color: #333333; word-break: break-all; }
   * { box-shadow: none !important; }
 }
 
@@ -737,17 +743,38 @@ h1, h2, h3, h4, li, p, summary, label, small { overflow-wrap: anywhere; }
 .pub-open-btn:active { transform: translateY(0); box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .pub-open-btn, .pub-open-btn:hover { transition: none; transform: none; } }
 
-/* Experience: the title (role and organisation) stays on one line and scales with the column; descriptions stay clearly smaller. */
-.xp-main { container-type: inline-size; overflow-wrap: anywhere; }
+/* Experience: one card per role. From tablet width up the current role takes a whole row with its points in two columns
+   and the earlier roles sit in pairs; with an odd number of earlier roles the last card takes a whole row too. */
+.xp-list { display: grid; gap: 14px; min-width: 0; }
+.xp-card { display: flex; flex-direction: column; min-width: 0; padding: 20px clamp(14px, 6.1vw, 24px); border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.xp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 10px; }
+.xp-when { padding: 3px 11px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel-2); color: var(--ink); font-size: 0.74rem; font-weight: 600; }
+.xp-place { font-size: 0.75rem; color: var(--faint); }
+/* The title (role and organisation) scales with the card; descriptions stay clearly smaller. */
+.xp-main { flex: 1; container-type: inline-size; overflow-wrap: anywhere; }
 .xp-title { font-size: clamp(1.05rem, 5.4cqw, 1.3rem); line-height: 1.3; }
 .xp-impact { font-size: 0.9rem; line-height: 1.5; }
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
+  .xp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xp-card:first-child, .xp-card:last-child:nth-child(even) { grid-column: 1 / -1; }
+  .xp-card:first-child .xp-points, .xp-card:last-child:nth-child(even) .xp-points { columns: 2; column-gap: 2rem; }
+  .xp-points > li { break-inside: avoid; }
   .xp-title { font-size: clamp(0.85rem, 2.85cqw, 1.5rem); }
 }
 
 /* Capabilities: the text size follows the column width so every item fits on one line. With larger browser text it wraps instead of overflowing. */
 .skill-col { container-type: inline-size; }
 .skill-list { font-size: clamp(0.76rem, 6.4cqw, 0.9rem); }
+/* The heading is the first row of the grid. On large screens (the five-column layout) the short group (Languages) is a line
+   of tags at the right end of that row, so it does not start a row of its own. */
+.skill-grid > h2 { grid-column: 1 / -1; margin-bottom: 1rem; }
+@media (min-width: 64rem) {
+  .skill-grid > h2 { grid-area: 1 / 1 / 2 / 3; align-self: center; margin-bottom: 0.5rem; }
+  .skill-col-aside { grid-area: 1 / 3 / 2 / -1; container-type: normal; flex-flow: row wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; margin-bottom: 0.5rem; }
+  .skill-col-aside h3 { margin: 0; }
+  .skill-col-aside .skill-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 10px; font-size: 0.875rem; }
+  .skill-col-aside .skill-list > li { margin: 0; gap: 8px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+}
 /* Below 1024px (phones and tablets) each skill is a small tag that wraps, so the section takes about half the height.
    Nothing is hidden. Large screens keep the one-per-line columns. */
 @media (max-width: 1023.98px) {
@@ -849,15 +876,12 @@ button.pub-abstract-toggle::before { content: ""; display: inline-block; margin-
 /* Phone menu: compact, and it scrolls inside itself so the page is always partly visible, even on small or landscape screens. */
 .mobile-menu { max-height: min(50dvh, calc(100dvh - 72px)); overflow-y: auto; overscroll-behavior: contain; }
 
-/* Experience details: closed behind a tap on phones, always open from tablet width up and in print. */
-.xp-toggle { display: none; }
-@media (max-width: 767px) {
-  .xp-toggle { display: inline-flex; align-items: center; align-self: flex-start; margin-top: 10px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel-2); color: var(--accent); font-family: var(--ui); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-  .xp-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .xp-collapsible-body { display: none; }
-  .xp-collapsible.is-open .xp-collapsible-body { display: block; }
-}
-@media print { .xp-toggle { display: none !important; } .xp-collapsible-body { display: block !important; } }
+/* Experience details: closed behind their button, always open in print. */
+.xp-toggle { display: inline-flex; align-items: center; align-self: flex-start; margin-top: 10px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel-2); color: var(--accent); font-family: var(--ui); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.xp-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.xp-collapsible-body { display: none; }
+.xp-collapsible.is-open .xp-collapsible-body { display: block; }
+@media print { .xp-toggle { display: none !important; } .xp-collapsible-body { display: block !important; } .xp-card { break-inside: avoid; } }
 
 /* Working-hours note under each clock, and the time gap line */
 .work-status { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 8px auto 0; padding: 3px 11px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--panel-2); font-family: var(--ui); font-size: min(0.78rem, calc(100cqi / 7.5)); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--muted); white-space: nowrap; }
@@ -927,10 +951,13 @@ button.pub-abstract-toggle::before { content: ""; display: inline-block; margin-
 /* Case-study pages (/work/<slug>) */
 .cs-page { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
 .cs-header { border-bottom: 1px solid var(--line); background: var(--bg); }
-.cs-header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 14px; padding-bottom: 14px; }
-.cs-brand { font-family: var(--display); font-size: 1.15rem; font-weight: 700; color: var(--ink); text-decoration: none; }
+/* The name and the way back share one line. Below 390px both get smaller with the screen, so they also fit in the wider
+   fonts that phones use in place of Cambria (Georgia, Noto Serif). Under 320px the link keeps only its main words. */
+.cs-header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px clamp(8px, 3vw, 16px); padding-top: 14px; padding-bottom: 14px; }
+.cs-brand { font-family: var(--display); font-size: clamp(0.96rem, 4.8vw, 1.15rem); font-weight: 700; color: var(--ink); text-decoration: none; }
 .cs-brand span { color: var(--accent); }
-.cs-back { font-family: var(--ui); font-size: 0.9rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+.cs-back { font-family: var(--ui); font-size: clamp(0.75rem, 3.75vw, 0.9rem); font-weight: 600; color: var(--accent); text-decoration: none; }
+@media (max-width: 319px) { .cs-back-lead, .cs-back-rest { display: none; } }
 .cs-back:hover, .cs-footer a:hover { color: var(--ink); }
 .cs-main { flex: 1; width: 100%; padding-top: 40px; padding-bottom: 56px; }
 .cs-article { max-width: 46rem; margin: 0 auto; }
@@ -964,14 +991,6 @@ button.pub-abstract-toggle::before { content: ""; display: inline-block; margin-
 .list-page > section + section { margin-top: 3rem; }
 .list-page > section > h2 { margin: 0 0 1.25rem; }
 .show-all { margin-top: 2rem; display: flex; justify-content: center; }
-/* Narrow phones: the name and the way back stay on one line */
-@media (max-width: 339px) { .cs-brand { font-size: 1rem; } .cs-back { font-size: 0.8rem; } .cs-header-inner { column-gap: 10px; } }
-/* The long link "Publications & Research": below 390px the name and the link get smaller with the screen, so both fit on one
-   line also in the wider fonts that phones use in place of Cambria (Georgia, Noto Serif). Under 320px only "Publications" fits. */
-.cs-header-inner.has-long-link { column-gap: clamp(8px, 3vw, 16px); }
-.cs-header-inner.has-long-link .cs-brand { font-size: clamp(0.96rem, 4.8vw, 1.15rem); }
-.cs-header-inner.has-long-link .cs-back { font-size: clamp(0.75rem, 3.75vw, 0.9rem); }
-@media (max-width: 319px) { .cs-back-rest { display: none; } }
 
 /* Home page: publications in pairs (with an odd number the first one takes a whole row) and the card that opens CiteCraft */
 .pub-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
@@ -1069,9 +1088,9 @@ aside.print-hide div.flex.items-center.gap-2 > div { min-width: 0; overflow-wrap
   display: flex; flex-direction: column; overflow: hidden;
   background: var(--panel); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 16px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.25); font-family: var(--body);
-  text-align: left; hyphens: manual; -webkit-hyphens: manual; /* the site justifies and hyphenates body text; chat text should not */
+  text-align: left; /* the site justifies body text; chat text should not */
 }
-.chat-win p { text-align: left; hyphens: manual; -webkit-hyphens: manual; }
+.chat-win p { text-align: left; }
 .chat-head { display: flex; align-items: flex-start; gap: 8px; padding: 12px 12px 12px 16px; border-bottom: 1px solid var(--line); }
 .chat-head-text { flex: 1; min-width: 0; }
 .chat-title { margin: 0; font: 700 17px/1.3 var(--display); color: var(--ink); }

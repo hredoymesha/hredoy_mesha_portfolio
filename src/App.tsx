@@ -35,7 +35,21 @@ function utcLabel(timeZone: string): string {
 
 // The Living Globe section. Set to false to hide it; it is loaded lazily, so it costs nothing while hidden.
 const SHOW_LIVING_GLOBE = true;
-/** On phones the job details start closed and open with a tap; from tablet width up they are always shown. */
+/** The points under a role in Experience. */
+function RolePoints({ points }: { points: string[] }) {
+  return (
+    <ul className="xp-points mt-3 space-y-2 font-[var(--ui)] text-sm text-[var(--muted)]">
+      {points.map((pt, i) => (
+        <li key={i} className="flex items-start gap-2.5">
+          <span aria-hidden="true" className="mt-[0.55em] w-1.5 h-1.5 rounded-full bg-[var(--accent)] opacity-70 shrink-0" />
+          <span className="text-justify-body min-w-0">{pt}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The details of a role start closed and open with its button. In print they are always shown. */
 function Collapsible({ id, children }: { id: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
@@ -455,22 +469,24 @@ export default function App() {
         <section className="pt-12 md:pt-20 pb-12">
           <div className="wrap grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 lg:gap-x-[min(3rem,5.25%)] items-start">
             <div ref={heroLeftRef} className="hero-left lg:col-span-7 flex flex-col" style={{ top: heroShift }}>
-              {/* Language of the introduction */}
-              <div className="lang-switch" role="group" aria-label="Introduction language: English or Bengali">
-                <span className="lang-label" aria-hidden="true">Intro</span>
-                <button type="button" className="lang-btn" lang="en" aria-pressed={!bn} onClick={() => chooseIntroLang('en')}>
-                  English
-                </button>
-                <button type="button" className="lang-btn" lang="bn" aria-label="বাংলা (Bengali)" aria-pressed={bn} onClick={() => chooseIntroLang('bn')}>
-                  বাংলা
-                </button>
-                <span className="sr-only" role="status" aria-live="polite">{introAnnounce}</span>
-              </div>
+              {/* The name line and the language of the introduction. The buttons show above the name, or at the end of its line on wide screens (see .hero-top). */}
+              <div className="hero-top">
+                <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--muted)] font-[var(--ui)]">
+                  <span className="font-semibold text-[var(--ink)]">{siteData.profile.name}</span>
+                  <span className="text-[var(--accent)] font-bold">/</span>
+                  <span>{siteData.profile.bases.join(' · ')}</span>
+                </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--muted)] mb-5 font-[var(--ui)]">
-                <span className="font-semibold text-[var(--ink)]">{siteData.profile.name}</span>
-                <span className="text-[var(--accent)] font-bold">/</span>
-                <span>{siteData.profile.bases.join(' · ')}</span>
+                <div className="lang-switch" role="group" aria-label="Introduction language: English or Bengali">
+                  <span className="lang-label" aria-hidden="true">Intro</span>
+                  <button type="button" className="lang-btn" lang="en" aria-pressed={!bn} onClick={() => chooseIntroLang('en')}>
+                    English
+                  </button>
+                  <button type="button" className="lang-btn" lang="bn" aria-label="বাংলা (Bengali)" aria-pressed={bn} onClick={() => chooseIntroLang('bn')}>
+                    বাংলা
+                  </button>
+                  <span className="sr-only" role="status" aria-live="polite">{introAnnounce}</span>
+                </div>
               </div>
 
               <p className="hero-role">{siteData.profile.role}</p>
@@ -675,19 +691,12 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,70fr)_minmax(0,30fr)] gap-8 items-start">
-            <div className="divide-y divide-[var(--line)] border-t border-b border-[var(--line)]">
+            <div className="xp-list">
               {siteData.experience.map((xp, idx) => (
-                <div
-                  key={idx}
-                  className="py-8 grid grid-cols-1 md:grid-cols-[8.5rem_minmax(0,1fr)] gap-3 md:gap-8"
-                >
-                  <div className="font-[var(--ui)]">
-                    <span className="text-sm font-semibold text-[var(--muted)] block">
-                      {xp.when}
-                    </span>
-                    <span className="text-xs text-[var(--faint)] block mt-0.5">
-                      {xp.place}
-                    </span>
+                <div key={idx} className="xp-card">
+                  <div className="xp-meta font-[var(--ui)]">
+                    <span className="xp-when">{xp.when}</span>
+                    <span className="xp-place">{xp.place}</span>
                   </div>
                   <div className="xp-main min-w-0 flex flex-col">
                     <h3 className="xp-title font-bold text-[var(--ink)]">
@@ -701,36 +710,21 @@ export default function App() {
                         {xp.impact}
                       </p>
                     )}
-                    <Collapsible id={`xp-details-${idx}`}>
-                    <ul className="mt-3 space-y-2 font-[var(--ui)] text-sm text-[var(--muted)]">
-                      {xp.points.map((pt, pIdx) => (
-                        <li key={pIdx} className="flex items-start gap-2.5">
-                          <span aria-hidden="true" className="mt-[0.55em] w-1.5 h-1.5 rounded-full bg-[var(--accent)] opacity-70 shrink-0" />
-                          <span className="text-justify-body min-w-0">{pt}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    </Collapsible>
+                    {/* The current role is always open; the earlier ones open with their button. */}
+                    {idx === 0 ? <RolePoints points={xp.points} /> : (
+                      <Collapsible id={`xp-details-${idx}`}><RolePoints points={xp.points} /></Collapsible>
+                    )}
                   </div>
                 </div>
               ))}
               {siteData.personalExperience.map((pe) => (
-                <div key={pe.title} className="py-8 grid grid-cols-1 md:grid-cols-[8.5rem_minmax(0,1fr)] gap-3 md:gap-8">
-                  <div className="font-[var(--ui)]">
+                <div key={pe.title} className="xp-card">
+                  <div className="xp-meta font-[var(--ui)]">
                     <span className="personal-tag">Personal experience</span>
                   </div>
                   <div className="xp-main min-w-0 flex flex-col">
                     <h3 className="xp-title font-bold text-[var(--ink)]">{pe.title}</h3>
-                    <Collapsible id={`pe-details-${pe.title.length}`}>
-                    <ul className="mt-3 space-y-2 font-[var(--ui)] text-sm text-[var(--muted)]">
-                      {pe.points.map((pt, i) => (
-                        <li key={i} className="flex items-start gap-2.5">
-                          <span aria-hidden="true" className="mt-[0.55em] w-1.5 h-1.5 rounded-full bg-[var(--accent)] opacity-70 shrink-0" />
-                          <span className="text-justify-body min-w-0">{pt}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    </Collapsible>
+                    <Collapsible id={`pe-details-${pe.title.length}`}><RolePoints points={pe.points} /></Collapsible>
                   </div>
                 </div>
               ))}
@@ -757,13 +751,11 @@ export default function App() {
         {/* Skills */}
         <section id="skills" className="py-16 md:py-24 border-b border-[var(--line)]">
           <div className="wrap">
-            <div className="mb-10">
+            {/* The heading is the first row of the grid, so that a short group can share that row on large screens (see .skill-grid). */}
+            <div className="skill-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-5 gap-y-6 lg:gap-y-8">
               <h2 className="text-3xl md:text-4xl font-bold">Capabilities</h2>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-5 gap-y-6 lg:gap-y-8">
               {siteData.skills.map((cat) => (
-                <div key={cat.title} className="skill-col flex flex-col min-w-0">
+                <div key={cat.title} className={`skill-col flex flex-col min-w-0${cat.besideHeading ? ' skill-col-aside' : ''}`}>
                   <h3 className="text-xs uppercase tracking-widest font-semibold text-[var(--accent)] mb-4 font-[var(--ui)]">
                     {cat.title}
                   </h3>
