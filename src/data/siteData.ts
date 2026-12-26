@@ -95,6 +95,8 @@ export interface WorkItem {
 
 export interface SkillCategory {
   title: string;
+  /** A short group: on large screens it sits at the end of the heading's row instead of taking a column. One group at most. */
+  besideHeading?: boolean;
   items: Array<{
     name: string;
     level?: string;
@@ -556,6 +558,7 @@ export const siteData: SiteData = {
     },
     {
       title: "Languages",
+      besideHeading: true,
       items: [
         { name: "Bengali", level: "Native" },
         { name: "English", level: "Fluent" },

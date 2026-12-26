@@ -432,6 +432,32 @@ try {
     await ctx.close();
   }
 
+  // The name line with the language buttons, the heading row of Capabilities, and justified text without automatic hyphens
+  for (const width of [390, 820, 1280, 1440]) {
+    const { ctx, page } = await open(b, base, { width, noWebGL: true });
+    const wide = width >= 1024;
+    const r = await page.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect(); const mid = (e) => (box(e).top + box(e).bottom) / 2;
+      const row = document.querySelector(".hero-top"), name = row.firstElementChild, sw = row.querySelector(".lang-switch");
+      const grid = document.querySelector(".skill-grid"), h2 = grid.querySelector("h2"), cols = [...grid.querySelectorAll(".skill-col")], aside = grid.querySelector(".skill-col-aside"), rest = cols.filter((c) => c !== aside);
+      const tags = [aside.querySelector("h3"), ...aside.querySelectorAll("li")];
+      return {
+        label: row.querySelector(".lang-label").getClientRects().length > 0, above: box(sw).bottom <= box(name).top, left: Math.abs(box(sw).left - box(row).left) < 1,
+        beside: box(sw).left >= box(name).right && Math.abs(mid(sw) - mid(name)) < 8 && Math.abs(box(sw).right - box(row).right) < 1,
+        room: Math.round(box(row).width - (box(name).width + box(sw).width) * 1.17 - 16),
+        groups: cols.length, last: cols[cols.length - 1] === aside, rows: new Set(rest.map((c) => Math.round(box(c).top))).size,
+        inHeading: Math.abs(mid(tags[0]) - mid(h2)) < 10 && box(aside).bottom < Math.min(...rest.map((c) => box(c).top)), atEnd: Math.abs(box(aside).right - box(grid).right) < 1, oneLine: new Set(tags.map((t) => Math.round(mid(t)))).size === 1,
+        below: box(aside).top >= box(rest[rest.length - 1]).top && box(h2).bottom < box(cols[0].querySelector("h3")).top,
+        hyphens: [...document.querySelectorAll("main *")].filter((e) => getComputedStyle(e).hyphens === "auto").length, justified: getComputedStyle(document.querySelector("#about p")).textAlign,
+        over: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    R.ok(wide ? r.beside && !r.label && r.room >= 0 : r.above && r.left && r.label, `${width}px: the language buttons are ${wide ? "at the right end of the name line, without the label, with room for the wider phone fonts" : "above the name, with their label"} (${JSON.stringify({ label: r.label, above: r.above, beside: r.beside, room: r.room })})`);
+    R.ok(r.groups === siteData.skills.length && r.last && r.over <= 0 && (wide ? r.rows === 1 && r.inHeading && r.atEnd && r.oneLine : r.below), `${width}px: Capabilities shows Languages ${wide ? "as one line at the right end of the heading's row, and the other groups in one row" : "as the last group under the others"} (${JSON.stringify({ rows: r.rows, inHeading: r.inHeading, atEnd: r.atEnd, oneLine: r.oneLine, below: r.below })})`);
+    R.ok(r.hyphens === 0 && r.justified === "justify", `${width}px: body text is justified and nothing is hyphenated automatically (${r.hyphens} elements, ${r.justified})`);
+    await ctx.close();
+  }
+
   // print profile
   {
     const { ctx, page } = await open(b, base);
@@ -441,6 +467,9 @@ try {
     R.ok(r.hidden.length === 0, "print: navigation, artwork, form, work cards, CV buttons and switches are hidden " + r.hidden.join(","));
     R.ok(r.text.includes(siteData.profile.links.email) && /10\.69814\/wp\/2026121/.test(r.text), "print: e-mail address and publication DOIs are printed");
     R.ok(!/\+\d{1,3}[\s().-]?\d{2,4}[\s().-]?\d{3}/.test(r.text) && !/Sketchbook|Send Message/.test(r.text), "print: no phone-number pattern, no Sketchbook or form text");
+    const pubs = await page.evaluate(() => [...document.querySelectorAll("#research article")].map((a) => { const shown = (e) => !!e && e.getClientRects().length > 0; const toggle = a.querySelector(".pub-abstract-toggle"), button = a.querySelector(".pub-open-btn"); const x = shown(toggle) && toggle.getBoundingClientRect(), y = shown(button) && button.getBoundingClientRect(); return { link: !!button, printed: [...a.querySelectorAll('a[href^="https://"]')].filter((l) => shown(l) && getComputedStyle(l, "::after").content.includes("http")).length, covered: !!x && !!y && x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom }; }));
+    R.ok(pubs.some((p) => p.link) && pubs.filter((p) => p.link).every((p) => p.printed === 1) && pubs.every((p) => !p.covered), `print: a publication's address is printed once, and its button does not cover the abstract line (${JSON.stringify(pubs)})`);
+    R.ok((await page.evaluate(() => [...document.querySelectorAll(".xp-toggle")].filter((e) => e.getClientRects().length).length + [...document.querySelectorAll(".xp-collapsible-body")].filter((e) => !e.getClientRects().length).length)) === 0, "print: every role's details are printed and the Show details buttons are not");
     const f = path.join(os.tmpdir(), "hm-print.pdf"); await page.pdf({ path: f, format: "A4" });
     let pages = -1; try { pages = +/Pages:\s+(\d+)/.exec(execFileSync("pdfinfo", [f]).toString())[1]; } catch { /* pdfinfo missing */ }
     pages === -1 ? R.skip("print: page count (pdfinfo not installed)") : R.ok(pages >= 3 && pages <= 11, `print: the profile is ${pages} A4 pages (3-11 allowed)`);
@@ -507,16 +536,20 @@ try {
   }
 
   // The way back at the top of these pages goes to its section and stays on one line next to the name; the one at the bottom goes to the start
-  // Phones draw the page in Georgia or Noto Serif, about 17% wider than Cambria. `spare` asks for that much room where the link is long.
-  for (const [route, text, short, section, spare] of [["/work", "Back to Selected Work", "Back to Selected Work", "work", 1], ["/publications", "Publications & Research", "Publications", "research", 1.17], ["/citecraft", "Publications & Research", "Publications", "research", 1.17]]) {
-    const { ctx, page } = await open(b, base, { width: 1280, noWebGL: true });
-    await page.goto(base + route); await page.waitForSelector(".cs-back");
+  // Phones draw the page in Georgia or Noto Serif, about 17% wider than Cambria, so the check asks for that much spare room.
+  const backFits = async (page, text, short) => {
     const wrong = [];
     for (const width of [280, 319, 320, 344, 360, 375, 390, 412, 480, 768, 1280]) {
       await page.setViewportSize({ width, height: 800 });
-      const r = await page.evaluate((spare) => { const mid = (e) => { const c = e.getBoundingClientRect(); return (c.top + c.bottom) / 2; }; const back = document.querySelector(".cs-back"); const brand = document.querySelector(".cs-brand"); const row = back.parentElement; const cs = getComputedStyle(row); const room = row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); return { text: back.innerText.trim(), apart: Math.abs(mid(back) - mid(brand)), over: document.documentElement.scrollWidth - innerWidth, tight: Math.round((brand.getBoundingClientRect().width + back.getBoundingClientRect().width) * spare + parseFloat(cs.columnGap) - room) }; }, spare);
+      const r = await page.evaluate(() => { const mid = (e) => { const c = e.getBoundingClientRect(); return (c.top + c.bottom) / 2; }; const back = document.querySelector(".cs-back"); const brand = document.querySelector(".cs-brand"); const row = back.parentElement; const cs = getComputedStyle(row); const room = row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); return { text: back.innerText.trim(), apart: Math.abs(mid(back) - mid(brand)), over: document.documentElement.scrollWidth - innerWidth, tight: Math.round((brand.getBoundingClientRect().width + back.getBoundingClientRect().width) * 1.17 + parseFloat(cs.columnGap) - room) }; });
       if (r.text !== (width < 320 ? short : text) || r.apart > 4 || r.over > 0 || r.tight > 0) wrong.push(`${width}px ${JSON.stringify(r)}`);
     }
+    return wrong;
+  };
+  for (const [route, text, short, section] of [["/work", "Back to Selected Work", "Selected Work", "work"], ["/publications", "Publications & Research", "Publications", "research"], ["/citecraft", "Publications & Research", "Publications", "research"]]) {
+    const { ctx, page } = await open(b, base, { width: 1280, noWebGL: true });
+    await page.goto(base + route); await page.waitForSelector(".cs-back");
+    const wrong = await backFits(page, text, short);
     R.ok(wrong.length === 0, `${route}: "${text}" fits on one line with the name from 280px up ${wrong.join(", ")}`);
     const hover = [];
     for (const link of [page.locator(".cs-back"), page.locator(".cs-footer a")]) {
@@ -532,8 +565,16 @@ try {
     R.ok(Math.abs(top) < 120 && page.url() === base + "/" && (await page.evaluate(() => scrollY)) === 0, `${route}: the top link opens the ${section} section (${top}px from the top), the bottom one the start of the home page`);
     await ctx.close();
   }
+  // The same link on the case-study pages: a study shown on the home page goes back to Selected Work, one that is only in the full list to All Work
+  for (const [slug, text, short] of [["devforge", "Back to Selected Work", "Selected Work"], ["fundraising-kpi-analysis", "Back to All Work", "All Work"]]) {
+    const { ctx, page } = await open(b, base, { width: 1280, noWebGL: true });
+    await page.goto(`${base}/work/${slug}`); await page.waitForSelector(".cs-back");
+    const wrong = await backFits(page, text, short);
+    R.ok(wrong.length === 0, `/work/${slug}: "${text}" fits on one line with the name from 280px up ${wrong.join(", ")}`);
+    await ctx.close();
+  }
 
-  // case-study pages, 404 screen, hero button, CV request form, phone details and menu
+  // case-study pages, 404 screen, hero button, CV request form, experience details and phone menu
   {
     const caseSrc = fs.readFileSync(path.join(root, "src/data/caseStudies.ts"), "utf8");
     const slugs = [...caseSrc.matchAll(/^\s+slug: '([a-z0-9-]+)'/gm)].map((m) => m[1]);
@@ -603,18 +644,25 @@ try {
       await ctx.close();
     }
     {
-      // phone: experience details are closed until tapped; wide screens always show them
-      const { ctx, page } = await open(b, base, { width: 390, height: 844, noWebGL: true });
-      const st = await page.evaluate(() => ({ toggles: document.querySelectorAll(".xp-toggle").length, shown: [...document.querySelectorAll(".xp-collapsible-body")].filter((e) => getComputedStyle(e).display !== "none").length }));
-      R.ok(st.toggles === siteData.experience.length + siteData.personalExperience.length && st.shown === 0, `phone: all ${st.toggles} experience detail lists start closed`);
-      await page.locator(".xp-toggle").first().scrollIntoViewIfNeeded(); await page.locator(".xp-toggle").first().click();
-      const open1 = await page.evaluate(() => ({ expanded: document.querySelector(".xp-toggle").getAttribute("aria-expanded"), shown: getComputedStyle(document.querySelector(".xp-collapsible-body")).display }));
-      R.ok(open1.expanded === "true" && open1.shown !== "none", "phone: tapping 'Show details' opens the job details (aria-expanded true)");
-      await ctx.close();
-      const wide = await open(b, base, { width: 1280, height: 800, noWebGL: true });
-      const w2 = await wide.page.evaluate(() => ({ toggles: [...document.querySelectorAll(".xp-toggle")].filter((e) => getComputedStyle(e).display !== "none").length, hidden: [...document.querySelectorAll(".xp-collapsible-body")].filter((e) => getComputedStyle(e).display === "none").length }));
-      R.ok(w2.toggles === 0 && w2.hidden === 0, "wide screen: job details are always visible and no toggle is shown");
-      await wide.ctx.close();
+      // Experience: one card per role. The current role is open; the details of the others are closed until their button is used.
+      // From tablet width up the current role takes a whole row and the others sit in level pairs; phones show one card per row.
+      const roles = siteData.experience.length + siteData.personalExperience.length;
+      for (const width of [390, 820, 1280]) {
+        const { ctx, page } = await open(b, base, { width, height: 844, noWebGL: true });
+        const st = await page.evaluate(() => { const box = (e) => e.getBoundingClientRect(); const list = box(document.querySelector(".xp-list")); const cards = [...document.querySelectorAll(".xp-card")]; return { cards: cards.length, toggles: [...document.querySelectorAll(".xp-toggle")].filter((e) => e.getClientRects().length).length, shown: [...document.querySelectorAll(".xp-collapsible-body")].filter((e) => getComputedStyle(e).display !== "none").length, first: !cards[0].querySelector(".xp-toggle") && cards[0].querySelectorAll(".xp-points li").length > 0 && cards[0].querySelector(".xp-points").getClientRects().length > 0, firstWide: Math.abs(box(cards[0]).width - list.width) < 1, columns: getComputedStyle(cards[0].querySelector(".xp-points")).columnCount, perRow: new Set(cards.slice(1).map((c) => Math.round(box(c).left))).size, uneven: cards.slice(1).filter((c, i, rest) => { const mate = rest[i % 2 ? i - 1 : i + 1]; return mate && (Math.abs(box(mate).top - box(c).top) > 1 || Math.abs(box(mate).height - box(c).height) > 1); }).length, out: cards.filter((c) => c.scrollWidth > c.clientWidth + 1 || box(c).right > list.right + 1).length, over: document.documentElement.scrollWidth - innerWidth }; });
+        R.ok(st.cards === roles && st.toggles === roles - 1 && st.shown === 0 && st.first, `${width}px: ${st.cards} experience cards; the current role is open and has no button, the other ${st.toggles} start closed`);
+        R.ok(st.firstWide && st.out === 0 && st.over <= 0 && (width < 768 ? st.perRow === 1 && st.columns !== "2" : st.perRow === 2 && st.uneven === 0 && st.columns === "2"), `${width}px: the current role takes a whole row${width < 768 ? " and the cards follow one per row" : " with its points in two columns, and the earlier roles sit in level pairs"} (${JSON.stringify(st)})`);
+        const first = page.locator(".xp-toggle").first();
+        await first.scrollIntoViewIfNeeded(); await first.click();
+        const open1 = await page.evaluate(() => { const t = document.querySelector(".xp-toggle"); return { expanded: t.getAttribute("aria-expanded"), text: t.textContent.trim(), shown: getComputedStyle(document.getElementById(t.getAttribute("aria-controls"))).display }; });
+        R.ok(open1.expanded === "true" && open1.shown !== "none" && open1.text === "Hide details", `${width}px: 'Show details' opens the details of that role (aria-expanded true) and turns into 'Hide details'`);
+        await first.focus(); await page.keyboard.press("Enter");
+        R.ok((await first.getAttribute("aria-expanded")) === "false" && (await page.evaluate(() => [...document.querySelectorAll(".xp-collapsible-body")].filter((e) => getComputedStyle(e).display !== "none").length)) === 0, `${width}px: the keyboard closes the details again`);
+        // one more role would leave a card without a partner: it takes the whole row, like the first
+        const odd = await page.evaluate(() => { const list = document.querySelector(".xp-list"); const extra = list.lastElementChild.cloneNode(true); list.appendChild(extra); const full = Math.abs(extra.getBoundingClientRect().width - list.getBoundingClientRect().width) < 1; extra.remove(); return full; });
+        R.ok(odd, `${width}px: with an odd number of earlier roles the last card takes a whole row, so no place stays empty`);
+        await ctx.close();
+      }
       // phone menu leaves room to see the page
       for (const [w, h] of [[320, 568], [375, 667], [568, 320]]) {
         const m = await open(b, base, { width: w, height: h, noWebGL: true });

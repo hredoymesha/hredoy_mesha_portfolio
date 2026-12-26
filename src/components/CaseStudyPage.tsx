@@ -42,7 +42,9 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
       <header className="cs-header">
         <div className="wrap cs-header-inner">
           <a className="cs-brand" href="/">Hredoy <span>Mesha</span></a>
-          <a className="cs-back" href={onHome ? '/#work' : '/work'}>{onHome ? 'Back to Selected Work' : 'Back to All Work'}</a>
+          <a className="cs-back" href={onHome ? '/#work' : '/work'}>
+            <span className="cs-back-lead">Back to </span>{onHome ? 'Selected Work' : 'All Work'}
+          </a>
         </div>
       </header>
 
