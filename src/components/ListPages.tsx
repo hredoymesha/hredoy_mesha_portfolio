@@ -15,12 +15,12 @@ function ListPage({ title, back, children }: { title: string; back: 'work' | 're
     <div className="cs-page">
       <SkipLink />
       <header className="cs-header">
-        <div className="wrap cs-header-inner">
+        <div className={`wrap cs-header-inner${back === 'research' ? ' has-long-link' : ''}`}>
           <a className="cs-brand" href="/">Hredoy <span>Mesha</span></a>
           {back === 'work' ? (
             <a className="cs-back" href="/#work">Back to Selected Work</a>
           ) : (
-            <a className="cs-back" href="/#research">Back to Publications<span className="cs-back-rest"> &amp; Research</span></a>
+            <a className="cs-back" href="/#research">Publications<span className="cs-back-rest"> &amp; Research</span></a>
           )}
         </div>
       </header>

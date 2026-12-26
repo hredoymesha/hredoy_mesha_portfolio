@@ -51,7 +51,7 @@ function WorkCard({ item, number, wide, heading: Heading }: { item: WorkItem; nu
           <div className="mt-4 pt-4 border-t border-[var(--line)] flex flex-wrap items-center gap-3">
             {item.caseStudy && (
               <a href={`/work/${item.caseStudy}`} className="pub-open-btn">
-                {item.caseStudyLabel ?? 'Read the case study'}
+                {item.caseStudyLabel ?? 'Case Study'}
               </a>
             )}
             {item.actions.map((action) => (
@@ -65,7 +65,7 @@ function WorkCard({ item, number, wide, heading: Heading }: { item: WorkItem; nu
         <div className="mt-4 pt-4 border-t border-[var(--line)] flex flex-wrap items-center gap-3">
           {item.caseStudy && (
             <a href={`/work/${item.caseStudy}`} className="pub-open-btn">
-              Read the case study
+              Case Study
             </a>
           )}
           {item.link && (

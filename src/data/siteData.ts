@@ -83,7 +83,7 @@ export interface WorkItem {
   linkText?: string;
   /** Slug of the case-study page for this item (see caseStudies.ts). */
   caseStudy?: string;
-  /** Optional shorter text for the case-study button (default "Read the case study"). */
+  /** Optional other text for the case-study button (default "Case Study"). */
   caseStudyLabel?: string;
   /** Optional buttons for the card footer (for example "Web preview" and "Download APK"). When present they replace the single link; a case-study button, if the item has one, is shown first. */
   actions?: { label: string; url: string }[];
@@ -187,7 +187,7 @@ export const siteData: SiteData = {
     summary: [
       "আমি একজন ডেটা ও তথ্যপ্রযুক্তি (আইটি) পেশাজীবী এবং স্বাধীন গবেষক। বর্তমানে হেলসিঙ্কি ও ঢাকার মধ্যে অবস্থান করে কাজ করছি। ইউনিসেফ ফিনল্যান্ডে (UNICEF Finland) একাধিক মাঠপর্যায়ের টিমের নেতৃত্ব দিয়েছি এবং কাজের ফলাফল বিশ্লেষণ ও অগ্রগতি পরিমাপের জন্য কেপিআই (KPI) ও location অ্যানালিসিসের টুল তৈরি করেছি। এইচসিএল টেকনোলজিসে (HCL Technologies) বার্কলেসের (Barclays) কর্মীদের সার্ভিস ডেস্কের মাধ্যমে আইটি সহায়তা প্রদান করেছি। এছাড়া, আবো আকাদেমি বিশ্ববিদ্যালয়ে (Åbo Akademi University) ফিনল্যান্ডের ট্যালেন্ট বুস্ট (Talent Boost) কর্মসূচিবিষয়ক গবেষণায় সহায়তা করেছি। আমার গবেষণার আগ্রহের প্রধান ক্ষেত্রগুলো হলো ইউরোপের শ্রমবাজারে কৃত্রিম বুদ্ধিমত্তা (AI) ও স্বয়ংক্রিয় প্রযুক্তির প্রভাব, স্থানীয় সরকারে জবাবদিহিমূলক কৃত্রিম বুদ্ধিমত্তার ব্যবহার এবং ফিনল্যান্ডে আন্তর্জাতিক দক্ষ জনশক্তির আকর্ষণ ও ধরে রাখার নীতি। আমি গভর্ন্যান্স অব ডিজিটালাইজেশন বিষয়ে স্নাতকোত্তর ডিগ্রিধারী।"
     ],
-    availability: "Open to data, IT, and research roles — and doctoral collaboration.",
+    availability: "Open to data, IT, and research roles – and doctoral collaboration.",
     aboutParagraphs: [
       "আমার পেশাগত অভিজ্ঞতার মধ্যে রয়েছে ইউনিসেফ ফিনল্যান্ডে (UNICEF Finland) একাধিক মাঠপর্যায়ের টিমের নেতৃত্ব দেওয়া এবং এক্সেলভিত্তিক কেপিআই (KPI) ও location অ্যানালিসিস টুল তৈরি করা। এছাড়া, এইচসিএল টেকনোলজিসের (HCL Technologies) আইটি সার্ভিস ডেস্কের মাধ্যমে বার্কলেসের (Barclays) কর্মীদের প্রযুক্তিগত সহায়তা প্রদান করেছি এবং আবো আকাদেমি বিশ্ববিদ্যালয়ে (Åbo Akademi University) গবেষণাকাজে সহায়তা করেছি। পাশাপাশি, বিভিন্ন সময়ে প্রকল্পভিত্তিক ক্রীড়া সম্প্রচারের প্রযুক্তিগত কাজেও যুক্ত থাকি। তবে এটি নিয়মিত বা স্থায়ী কোনো চাকরি নয়, মূলত নির্দিষ্ট অনুষ্ঠানকেন্দ্রিক সাময়িক দায়িত্ব।",
       "এ পর্যন্ত আমার প্রকাশিত গবেষণার মধ্যে বাংলাদেশের জননিরাপত্তাবিষয়ক তথ্যপ্রমাণনির্ভর গবেষণাকাজ রয়েছে। বর্তমানে আমার গবেষণার আগ্রহের প্রধান ক্ষেত্রগুলো হলো ইউরোপের কর্মজগতে কৃত্রিম বুদ্ধিমত্তা (AI) ও স্বয়ংক্রিয় প্রযুক্তির প্রভাব, স্থানীয় সরকারে স্বচ্ছতা ও জবাবদিহি নিশ্চিত করে কৃত্রিম বুদ্ধিমত্তার ব্যবহার এবং ফিনল্যান্ডে আন্তর্জাতিক দক্ষ জনশক্তিকে আকৃষ্ট করা ও ধরে রাখার কৌশল। বর্তমানে দুটি স্কোপিং রিভিউ গবেষণাপত্র প্রস্তুত করছি এবং ডক্টরাল পর্যায়ে গবেষণার জন্য বিভিন্ন বিশ্ববিদ্যালয়ে আবেদনের প্রস্তুতি নিচ্ছি।"
@@ -208,7 +208,7 @@ export const siteData: SiteData = {
     },
     summary:
       "I am a data and IT professional and independent researcher based between Helsinki and Dhaka. At UNICEF Finland, I led multiple fundraising field teams and built Excel KPI and location-analysis tools; at HCL Technologies, I supported Barclays staff through the service desk; and at Åbo Akademi University, I assisted research on Finland's Talent Boost programme. My research interests are AI and automation in European labour markets, accountable AI in local government, and international talent retention in Finland. I hold a Master's in Governance of Digitalisation.",
-    availability: "Open to data, IT, and research roles — and doctoral collaboration.",
+    availability: "Open to data, IT, and research roles – and doctoral collaboration.",
     links: {
       linkedin: "https://www.linkedin.com/in/meshahredoy/",
       github: "https://github.com/hredoymesha",
@@ -247,9 +247,9 @@ export const siteData: SiteData = {
       "My published research so far includes evidence-based work on public security in Bangladesh. My current research interests are AI and automation's effects on work in Europe, transparent and accountable AI use in local government, and the attraction and retention of international talent in Finland. I am preparing two scoping-review manuscripts and doctoral applications."
     ],
     interests: [
-      "AI and automation in European labour markets — job outcomes, task changes, and worker adaptation",
-      "AI in local government — accountability, transparency, and public-sector governance",
-      "International talent in Finland — attraction, retention, and labour-market integration",
+      "AI and automation in European labour markets – job outcomes, task changes, and worker adaptation",
+      "AI in local government – accountability, transparency, and public-sector governance",
+      "International talent in Finland – attraction, retention, and labour-market integration",
       "Algorithmic management and responsible digital transformation"
     ]
   },
@@ -260,7 +260,7 @@ export const siteData: SiteData = {
       type: "GDN Working Paper No. 121",
       title: "Crime and Public Security in Bangladesh: September 2024–June 2026",
       home: true,
-      desc: "Traces a measurable decline in public security after Bangladesh's 2024 transition — built from 112 primary and institutional sources.",
+      desc: "Traces a measurable decline in public security after Bangladesh's 2024 transition – built from 112 primary and institutional sources.",
       abstract: "This brief assesses crime and public-security conditions in Bangladesh between September 2024 and June 2026, drawing on 112 sources: press and institutional reporting; primary statistical tables from Ain o Salish Kendra (ASK), the Manabadhikar Shongskriti Foundation (MSF), the Human Rights Support Society (HRSS), and Odhikar; the original Global Center for Democratic Governance (GCDG) mob-violence report; and official Police Headquarters and Dhaka Metropolitan Police crime data. Six findings are reported with confidence. First, police-recorded crime rose across most major categories, with murder cases increasing from 3,023 in 2023 to 3,786 in 2025. Second, mob-violence deaths reached their highest documented level in at least a decade. Third, reported sexual violence rose sharply, with a majority of victims under 18 across every source recording age. Fourth, violence affecting religious minorities is documented throughout the period, though the reported scale depends heavily on source and definition. Fifth, the offices of Bangladesh's two leading newspapers were looted and burned in December 2025, the first missed editions in each paper's history. Sixth, organised extortion re-established itself in Dhaka, with 1,280 active extortionists recorded by police in May 2026. Across all six areas, prosecutions and follow-through stall except where a case draws sustained public attention.",
       abstractLabel: "Abstract",
       abstractNote: "Summary as shown on the GDN page. Open the publication for the full paper.",
@@ -282,13 +282,13 @@ export const siteData: SiteData = {
     {
       year: "2026",
       type: "Preprint · Zenodo · Bengali",
-      title: "Perceptions at the Moment of Death — a Qualitative Analysis",
+      title: "Perceptions at the Moment of Death – a Qualitative Analysis",
       home: true,
       bilingualTitle: {
-        bn: "মৃত্যুর মুহূর্তের উপলব্ধি — বাংলাদেশের ধর্মীয় ও সামাজিক প্রেক্ষাপটে একটি গুণগত বিশ্লেষণ",
+        bn: "মৃত্যুর মুহূর্তের উপলব্ধি – বাংলাদেশের ধর্মীয় ও সামাজিক প্রেক্ষাপটে একটি গুণগত বিশ্লেষণ",
         en: "Perceptions at the Moment of Death: A Qualitative Analysis"
       },
-      desc: "A reflexive thematic analysis of first-hand accounts — the first qualitative study of its kind in Bangladesh's religious and social context.",
+      desc: "A reflexive thematic analysis of first-hand accounts – the first qualitative study of its kind in Bangladesh's religious and social context.",
       abstract: "গবেষণার প্রেক্ষাপট ও লক্ষ্য: মৃত্যুপূর্ব সচেতনতা ও আচরণগত পরিবর্তন বিষয়ক বিদ্যমান গবেষণার বিশাল অংশ পাশ্চাত্য দেশের হাসপাতাল ও হসপিস প্রেক্ষাপটে সীমাবদ্ধ। বিদ্যমান একাডেমিক গবেষণার পর্যালোচনা অনুযায়ী, বাংলাদেশের ধর্মীয় ও সামাজিক প্রেক্ষাপটে এই বিষয়ে কোনো গুণগত গবেষণা এখন পর্যন্ত প্রকাশিত হয়নি। এই গবেষণার লক্ষ্য হলো বাংলাদেশের সামাজিক ও ধর্মীয় প্রেক্ষাপটে মৃত্যুপূর্ব সচেতনতা কীভাবে প্রকাশ পায়, প্রত্যক্ষদর্শীরা এই অভিজ্ঞতাগুলো কোন ব্যাখ্যামূলক কাঠামোয় উপস্থাপন করেন এবং মৃত্যুর ধরন ও লিঙ্গভেদে আচরণগত প্রবণতায় কী পার্থক্য লক্ষ্য করা যায় তা অনুসন্ধান করা।\n\nপদ্ধতি: একটি বাংলাভাষী বিজ্ঞানভিত্তিক Facebook গ্রুপে প্রকাশিত প্রায় ৬,০০০ মন্তব্য থেকে পূর্বনির্ধারিত মানদণ্ড অনুযায়ী প্রায় ২,০০০টি প্রাসঙ্গিক মন্তব্য নির্বাচন করা হয়েছে; পাশাপাশি গবেষক কর্তৃক পরিচালিত অনুসন্ধানমূলক ব্যক্তিগত সাক্ষাৎকার থেকে প্রাপ্ত তথ্যও বিশ্লেষণে অন্তর্ভুক্ত করা হয়েছে। এই সমন্বিত তথ্য Braun ও Clarke (2006)-এর প্রতিফলনমূলক থিম্যাটিক বিশ্লেষণ পদ্ধতিতে বিশ্লেষণ করা হয়েছে।",
       abstractLang: "bn",
       abstractLabel: "Abstract",
@@ -298,11 +298,11 @@ export const siteData: SiteData = {
     },
     {
       year: "2026",
-      type: "Opinion · Dhaka Opinion Magazine",
+      type: "Dhaka Opinion Magazine",
       title: "Dhaka knows exactly who is extorting it",
       home: true,
       desc: "A public-interest argument naming the structure behind organised extortion in Dhaka. Drawing on the police's own figures, it shows why thousands of arrests have not dismantled the rackets.",
-      abstract: "Dhaka Metropolitan Police's own records, reported in May 2026, list 1,280 people actively running extortion rackets across the capital, 148 of them armed. They operate in named groups, each controlling a defined territory, with rates that range from BDT 200 a day from a pavement vendor to BDT 20,000 a month from a business in areas like Gulshan and Banani. This is not an outside estimate or a reconstruction after the fact — it is the police's own accounting of an economy that runs in daylight, street by street, inside a system whose stated job is to shut it down.\n\nThe question this raises is not whether extortion exists in Dhaka; the police's own numbers already answer that. It is why an enforcement apparatus that can name 1,280 individuals and knows exactly which streets they control has not managed to dismantle the extortion network those individuals run.\n\nBut police have not been idle. Operation Devil Hunt, launched in February 2025, produced more than 9,000 arrests within a matter of weeks. A nationwide drive launched in May 2026 added more than 18,000 arrests on top of that. In June 2026 alone, Dhaka police reported 2,314 arrests, of which 1,446 were for drug offences. In May 2025, the army arrested Subrata Bain, one of the police's own listed \"top criminals,\" along with an arms cache. Read on their own, these are the kind of numbers that read as proof of resolve, and by the standard of activity, they are real. Read against the extortion figures, they look different.",
+      abstract: "Dhaka Metropolitan Police's own records, reported in May 2026, list 1,280 people actively running extortion rackets across the capital, 148 of them armed. They operate in named groups, each controlling a defined territory, with rates that range from BDT 200 a day from a pavement vendor to BDT 20,000 a month from a business in areas like Gulshan and Banani. This is not an outside estimate or a reconstruction after the fact – it is the police's own accounting of an economy that runs in daylight, street by street, inside a system whose stated job is to shut it down.\n\nThe question this raises is not whether extortion exists in Dhaka; the police's own numbers already answer that. It is why an enforcement apparatus that can name 1,280 individuals and knows exactly which streets they control has not managed to dismantle the extortion network those individuals run.\n\nBut police have not been idle. Operation Devil Hunt, launched in February 2025, produced more than 9,000 arrests within a matter of weeks. A nationwide drive launched in May 2026 added more than 18,000 arrests on top of that. In June 2026 alone, Dhaka police reported 2,314 arrests, of which 1,446 were for drug offences. In May 2025, the army arrested Subrata Bain, one of the police's own listed \"top criminals,\" along with an arms cache. Read on their own, these are the kind of numbers that read as proof of resolve, and by the standard of activity, they are real. Read against the extortion figures, they look different.",
       abstractLabel: "Article Excerpt",
       abstractNote: "The opening paragraphs of the article, as published in Dhaka Opinion Magazine.",
       link: "https://dhakaopinionmagazine.com/2026/09/02/dhaka-knows-exactly-who-is-extorting-it/",
@@ -332,7 +332,7 @@ export const siteData: SiteData = {
     {
       kinds: ['research'],
       sort: 999999,
-      when: "2025 — Now",
+      when: "2025 – Now",
       place: "Helsinki",
       role: "Independent Researcher",
       org: "Self-employed",
@@ -349,7 +349,7 @@ export const siteData: SiteData = {
     {
       kinds: ['data', 'field'],
       sort: 202411,
-      when: "Feb 2023 — Nov 2024",
+      when: "Feb 2023 – Nov 2024",
       place: "Helsinki",
       role: "F2F Team Leader",
       org: "UNICEF Finland",
@@ -363,7 +363,7 @@ export const siteData: SiteData = {
     {
       kinds: ['research'],
       sort: 202209,
-      when: "Jul — Sep 2022",
+      when: "Jul – Sep 2022",
       place: "Turku",
       role: "Research Assistant (Intern)",
       org: "Åbo Akademi University",
@@ -377,9 +377,9 @@ export const siteData: SiteData = {
     {
       kinds: ['data'],
       sort: 202109,
-      when: "Jun — Sep 2021",
+      when: "Jun – Sep 2021",
       place: "Vilnius",
-      role: "IT Analyst — Service Desk",
+      role: "IT Analyst – Service Desk",
       org: "HCL Technologies",
       impact: "Front-line IT support for Barclays staff, owned to resolution.",
       points: [
@@ -391,11 +391,11 @@ export const siteData: SiteData = {
     {
       kinds: ['field'],
       sort: 201604,
-      when: "Jan 2014 — Apr 2016",
+      when: "Jan 2014 – Apr 2016",
       place: "Dhaka",
       role: "Assistant Supervisor",
       org: "M/S Nafisha Enterprise",
-      impact: "First role — floor supervision and hiring support.",
+      impact: "First role – floor supervision and hiring support.",
       points: [
         "Supervised workers to keep productivity and operations efficient.",
         "Assisted recruitment, including evaluating applications from new hires."
@@ -420,7 +420,7 @@ export const siteData: SiteData = {
     {
       title: "Personal Hardware Building & Maintenance",
       points: [
-        "Built, upgraded and repaired computer systems at component level — RAM, storage drives, GPUs, cooling and peripherals.",
+        "Built, upgraded and repaired computer systems at component level – RAM, storage drives, GPUs, cooling and peripherals.",
         "Diagnosed hardware faults through systematic testing and component isolation, then replaced parts and rebuilt machines."
       ]
     }
@@ -429,7 +429,7 @@ export const siteData: SiteData = {
     {
       kinds: ['study'],
       sort: 202306,
-      when: "Sep 2021 — Jun 2023",
+      when: "Sep 2021 – Jun 2023",
       place: "Turku",
       role: "Master's in Governance of Digitalisation (MSc)",
       org: "Åbo Akademi University"
@@ -437,7 +437,7 @@ export const siteData: SiteData = {
     {
       kinds: ['study'],
       sort: 202002,
-      when: "Sep 2016 — Feb 2020",
+      when: "Sep 2016 – Feb 2020",
       place: "Vilnius",
       role: "Bachelor of Business Administration (BBA)",
       org: "Vytautas Magnus University"
@@ -461,8 +461,7 @@ export const siteData: SiteData = {
       title: "DevForge: Web Dev Workbench",
       home: true,
       caseStudy: "devforge",
-      caseStudyLabel: "Case study",
-      desc: "A privacy-first Chrome extension that inspects, edits, audits, recreates, and exports any web interface — every operation runs locally, nothing leaves the browser.",
+      desc: "A privacy-first Chrome extension that inspects, edits, audits, recreates, and exports any web interface – every operation runs locally, nothing leaves the browser.",
       img: "/assets/work-devforge-v2.webp",
       imgAlt: "DevForge: Web Dev Workbench, a browser extension. A screenshot shows its Network panel listing the requests of a sample web page.",
       actions: [
@@ -604,7 +603,7 @@ export const siteData: SiteData = {
       fullTitle: "Vessel Remote Guidance Protocol",
       org: "Åbo Akademi University",
       when: "2021 – 2022",
-      desc: "Led a university project implementing the Vessel Remote Guidance Protocol (VRGP) for safer ship docking — managing the project from planning and documentation to stakeholder communication and the final presentation. The project received a 100% mark.",
+      desc: "Led a university project implementing the Vessel Remote Guidance Protocol (VRGP) for safer ship docking – managing the project from planning and documentation to stakeholder communication and the final presentation. The project received a 100% mark.",
       link: "https://hredoymesha.github.io/vrgp-remote-guidance-case-study/",
       linkText: "View case study",
       awards: [

@@ -183,6 +183,10 @@ try {
     R.ok(r.length >= 4 && r.every((c) => c.inside && !c.overlap), `${w}px/${fontPx}px font: every "Open Publication" button stays inside its card and never covers the abstract toggle`);
     if (w >= 390 && fontPx === 16) R.ok(withBoth.length >= 3 && withBoth.every((c) => c.sameRow), `${w}px: the abstract toggle and "Open Publication" sit on one row`);
     R.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${w}px/${fontPx}px font: the page does not scroll sideways`);
+    // The year sits beside the type with a dot between them. Where a card is too narrow the year goes to its own line and no dot is left behind.
+    const meta = await page.evaluate(() => [...document.querySelectorAll("#research article .pub-meta-kind")].map((k) => { const t = k.firstElementChild.getBoundingClientRect(); const y = k.querySelector(".pub-meta-year"); const yr = y.getBoundingClientRect(); const dot = yr.left + parseFloat(getComputedStyle(y, "::before").left); const cut = dot < k.getBoundingClientRect().left && getComputedStyle(k).overflowX !== "visible"; return { beside: Math.abs((t.top + t.bottom) / 2 - (yr.top + yr.bottom) / 2) <= 6, dot: !cut, between: dot > t.right }; }));
+    R.ok(meta.length >= 4 && meta.every((m) => m.beside === m.dot && m.beside === m.between), `${w}px/${fontPx}px font: a dot separates type and year only when they share a line`);
+    if (w >= 360 && fontPx === 16) R.ok(meta.every((m) => m.beside), `${w}px: every publication's year is on the line of its type`);
     const toggle = page.locator("#research article").first().locator(".pub-abstract-toggle");
     const heights = () => page.evaluate(() => [...document.querySelectorAll("#research article")].map((a) => Math.round(a.getBoundingClientRect().height)).join());
     const before = await heights();
@@ -227,6 +231,11 @@ try {
     const labels = await page.locator(".pub-row .pub-abstract-toggle").allInnerTexts();
     R.ok(labels.join("|") === siteData.publications.filter((p) => p.abstract).map((p) => p.abstractLabel ?? "Working Abstract").join("|"), `${w}px: /publications names each toggle as in the site data (${labels.join(", ")})`);
     R.ok(rows.length === siteData.publications.length && rows.every((r) => (w >= 768 ? r.beside : r.above)), `${w}px: /publications has one row for each publication, with the type and year ${w >= 768 ? "beside" : "above"} the text`);
+    if (w >= 768) {
+      // in the side column a type label stays on one line, with room for the wider fonts of iPads, Macs and Android (about 24% for these capitals)
+      const labels = await page.evaluate(() => [...document.querySelectorAll(".pub-row .pub-meta-kind")].map((k) => { const g = document.createRange(); g.selectNodeContents(k.firstElementChild); const r = g.getBoundingClientRect(); return { oneLine: r.height < 1.9 * parseFloat(getComputedStyle(k.firstElementChild).fontSize), spare: k.closest(".pub-meta").clientWidth - r.width * 1.24 }; }));
+      R.ok(labels.every((l) => l.oneLine && l.spare >= 0), `${w}px: on /publications every type label fits on one line of the side column ${JSON.stringify(labels.map((l) => Math.round(l.spare)))}`);
+    }
     const first = page.locator(".pub-row").first();
     await first.locator(".pub-abstract-toggle").click(); await page.waitForTimeout(150);
     const open = await first.evaluate((a) => { const t = a.querySelector(".pub-abstract-text").getBoundingClientRect(); const bb = a.querySelector(".pub-open-btn").getBoundingClientRect(); const s = a.querySelector(".pub-abstract-toggle").getBoundingClientRect(); const row = Math.abs((s.top + s.bottom) / 2 - (bb.top + bb.bottom) / 2) <= 6; return { below: t.top >= (row ? Math.max(s.bottom, bb.bottom) : s.bottom) - 0.5, clear: !(t.right > bb.left && t.left < bb.right && t.bottom > bb.top && t.top < bb.bottom) }; });
@@ -235,6 +244,37 @@ try {
     await ctx.close();
   }
   R.ok(siteData.publications.filter((p) => p.abstract).every((p) => (p.abstractLabel ?? "Working Abstract").length <= 16), "abstract toggles have short labels");
+  // Running text is justified at every width: paragraphs and the points of a case study.
+  // Titles, labels, buttons, short lists and the chat keep their own alignment.
+  for (const w of [320, 390, 1280]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: 800 } });
+    const page = await ctx.newPage();
+    for (const [route, selectors] of [
+      ["/", ["#about p", "#research .pub-box p", "#work article p", "#education .edu-card p:not(.edu-meta)", "#contact p"]],
+      ["/work/devforge", [".cs-summary", ".cs-section p", ".cs-section li"]],
+      ["/citecraft", [".citecraft-intro", ".citecraft-footer"]]
+    ]) {
+      await page.goto(base + route, { waitUntil: "load" });
+      await page.waitForSelector(selectors[0]);
+      const left = await page.evaluate((list) => list.filter((sel) => { const found = [...document.querySelectorAll(sel)]; return found.length === 0 || found.some((e) => getComputedStyle(e).textAlign !== "justify"); }), selectors);
+      R.ok(left.length === 0, `${w}px: the running text of ${route} is justified ${left.join(", ")}`);
+    }
+    await ctx.close();
+  }
+
+  // On a touch screen "Open Publication" has an enlarged tap area. It must stay around the button, also on the narrowest
+  // phones where the button sits under the toggle, so a tap on the toggle's label opens the abstract and not the link.
+  for (const [route, rows] of [["/", "#research article"], ["/publications", ".pub-row"]]) {
+    for (const w of [280, 320, 360, 390]) {
+      const ctx = await b.newContext({ viewport: { width: w, height: 700 }, hasTouch: true, isMobile: true });
+      const page = await ctx.newPage();
+      await page.goto(base + route, { waitUntil: "load" });
+      await page.evaluate(() => document.fonts.ready);
+      const hit = await page.evaluate((sel) => [...document.querySelectorAll(sel)].map((a) => { const t = a.querySelector(".pub-abstract-toggle"); if (!t) return true; t.scrollIntoView({ block: "center", behavior: "instant" }); const g = document.createRange(); g.selectNodeContents(t); const r = g.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e === t || t.contains(e); }), rows);
+      R.ok(hit.length > 0 && hit.every(Boolean), `${w}px touch: on ${route} a tap on an abstract toggle lands on the toggle`);
+      await ctx.close();
+    }
+  }
 
   // Footer: copyright | CV buttons | profile links on one row from 64rem; stacked in the same order on narrower screens
   for (const [w, h, fontPx] of [[1920, 1080, 16], [1440, 900, 16], [1024, 768, 16], [1023, 768, 16], [768, 1024, 16], [390, 844, 16], [320, 640, 16], [280, 653, 16], [1280, 800, 24]]) {
@@ -457,20 +497,25 @@ try {
       });
       R.ok(onHome === home.length && shown === items.length > home.length && offCentre < 1, `[${theme}] @${width}: the home page shows ${home.length} cards and the centred "${button}" button`);
       R.ok(r.cards === items.length && r.gaps === 0 && r.h1 === 1 && r.back === "/" + section, `[${theme}] @${width}: ${route} shows all ${items.length} cards and no row is half empty (${r.gaps})`);
+      if (route === "/work") {
+        const names = await page.evaluate(() => [...document.querySelectorAll("main article a[href^='/work/']")].map((x) => x.textContent.trim()));
+        R.ok(names.length === items.filter((w) => w.caseStudy).length && names.every((t) => t === "Case Study"), `[${theme}] @${width}: every case-study button on /work says "Case Study"`);
+      }
       R.ok(r.over <= 0 && r.csp === 0 && problems.length === 0 && r.theme === theme && r.axe.length === 0, `[${theme}] @${width}: ${route} has no sideways overflow, console errors, CSP or accessibility violations ${problems[0] || r.axe.join(", ")}`);
       await ctx.close();
     }
   }
 
   // The way back at the top of these pages goes to its section and stays on one line next to the name; the one at the bottom goes to the start
-  for (const [route, text, short, section] of [["/work", "Back to Selected Work", "Back to Selected Work", "work"], ["/publications", "Back to Publications & Research", "Back to Publications", "research"], ["/citecraft", "Back to Publications & Research", "Back to Publications", "research"]]) {
+  // Phones draw the page in Georgia or Noto Serif, about 17% wider than Cambria. `spare` asks for that much room where the link is long.
+  for (const [route, text, short, section, spare] of [["/work", "Back to Selected Work", "Back to Selected Work", "work", 1], ["/publications", "Publications & Research", "Publications", "research", 1.17], ["/citecraft", "Publications & Research", "Publications", "research", 1.17]]) {
     const { ctx, page } = await open(b, base, { width: 1280, noWebGL: true });
     await page.goto(base + route); await page.waitForSelector(".cs-back");
     const wrong = [];
-    for (const width of [280, 320, 344, 360, 375, 389, 390, 412, 480, 768, 1280]) {
+    for (const width of [280, 319, 320, 344, 360, 375, 390, 412, 480, 768, 1280]) {
       await page.setViewportSize({ width, height: 800 });
-      const r = await page.evaluate(() => { const mid = (e) => { const c = e.getBoundingClientRect(); return (c.top + c.bottom) / 2; }; const back = document.querySelector(".cs-back"); return { text: back.innerText.trim(), apart: Math.abs(mid(back) - mid(document.querySelector(".cs-brand"))), over: document.documentElement.scrollWidth - innerWidth }; });
-      if (r.text !== (width < 390 ? short : text) || r.apart > 4 || r.over > 0) wrong.push(`${width}px ${JSON.stringify(r)}`);
+      const r = await page.evaluate((spare) => { const mid = (e) => { const c = e.getBoundingClientRect(); return (c.top + c.bottom) / 2; }; const back = document.querySelector(".cs-back"); const brand = document.querySelector(".cs-brand"); const row = back.parentElement; const cs = getComputedStyle(row); const room = row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); return { text: back.innerText.trim(), apart: Math.abs(mid(back) - mid(brand)), over: document.documentElement.scrollWidth - innerWidth, tight: Math.round((brand.getBoundingClientRect().width + back.getBoundingClientRect().width) * spare + parseFloat(cs.columnGap) - room) }; }, spare);
+      if (r.text !== (width < 320 ? short : text) || r.apart > 4 || r.over > 0 || r.tight > 0) wrong.push(`${width}px ${JSON.stringify(r)}`);
     }
     R.ok(wrong.length === 0, `${route}: "${text}" fits on one line with the name from 280px up ${wrong.join(", ")}`);
     const hover = [];
@@ -526,10 +571,12 @@ try {
       const { ctx, page, problems, requests } = await open(b, base);
       const links = await page.evaluate(() => [...document.querySelectorAll("#work article a[href^='/work/']")].map((a) => a.getAttribute("href")));
       R.ok(links.length === homeWork.filter((w) => w.caseStudy).length && links.every((h) => slugs.includes(h.replace("/work/", ""))), `Selected Work shows ${links.length} case-study buttons that point at real pages`);
+      const names = await page.evaluate(() => [...document.querySelectorAll("#work article a[href^='/work/']")].map((a) => a.textContent.trim()));
+      R.ok(names.length > 0 && names.every((t) => t === "Case Study"), `every case-study button in Selected Work says "Case Study" (${[...new Set(names)].join(", ")})`);
       const pa = await page.evaluate(() => { const a = [...document.querySelectorAll("#work article")].find((x) => x.querySelector("h3")?.textContent === "Personal Assistant"); return a ? { n: [...document.querySelectorAll("#work article")].indexOf(a) + 1, btns: [...a.querySelectorAll("a")].map((l) => ({ t: l.textContent.replace(/\s*\(opens in a new tab\)/, "").trim(), h: l.getAttribute("href"), tg: l.getAttribute("target"), rel: l.getAttribute("rel") })) } : null; });
       const df = await page.evaluate(() => { const a = [...document.querySelectorAll("#work article")].find((x) => x.querySelector("h3")?.textContent === "DevForge: Web Dev Workbench"); return a ? [...a.querySelectorAll("a")].map((l) => ({ t: l.textContent.replace(/\s*\(opens in a new tab\)/, "").trim(), h: l.getAttribute("href"), tg: l.getAttribute("target") })) : null; });
       const dfData = siteData.work.find((w) => w.caseStudy === "devforge");
-      R.ok(!!df && df.length === 2 && df[0].t === "Case study" && df[0].h === "/work/devforge" && !df[0].tg && df[1].t === "Chrome Store" && df[1].h === dfData.actions[0].url && df[1].tg === "_blank", "the DevForge card has a Case study button and a Chrome Store button that opens in a new tab");
+      R.ok(!!df && df.length === 2 && df[0].t === "Case Study" && df[0].h === "/work/devforge" && !df[0].tg && df[1].t === "Chrome Store" && df[1].h === dfData.actions[0].url && df[1].tg === "_blank", "the DevForge card has a Case Study button and a Chrome Store button that opens in a new tab");
       const paData = siteData.work.find((w) => w.title === "Personal Assistant");
       R.ok(!!pa && pa.n === 3 && pa.btns.length === 2 && pa.btns.every((b) => b.tg === "_blank" && /noopener/.test(b.rel)) && JSON.stringify(pa.btns.map((b) => [b.t, b.h])) === JSON.stringify(paData.actions.map((a) => [a.label, a.url])), "the Personal Assistant card is third and has two buttons (Web preview, Download APK) that open in a new tab, and no case-study link");
       // hero button: opens the anonymous note

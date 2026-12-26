@@ -72,7 +72,7 @@ export const FAQ: FaqItem[] = [
     "topic": "publications",
     "lang": "en",
     "q": "What has he published?",
-    "a": "His published work is on public security in Bangladesh: GDN Working Paper No. 121, \"Crime and Public Security in Bangladesh: September 2024–June 2026\" (2026); a report on Zenodo, \"Deteriorating Public Security and Law and Order in Bangladesh\" (2026); a Bengali preprint on Zenodo, \"Perceptions at the Moment of Death — a Qualitative Analysis\" (2026); and an opinion piece in Dhaka Opinion Magazine, \"Dhaka knows exactly who is extorting it\" (2026). A working paper on extortion statistics and two scoping reviews are in progress.",
+    "a": "His published work is on public security in Bangladesh: GDN Working Paper No. 121, \"Crime and Public Security in Bangladesh: September 2024–June 2026\" (2026); a report on Zenodo, \"Deteriorating Public Security and Law and Order in Bangladesh\" (2026); a Bengali preprint on Zenodo, \"Perceptions at the Moment of Death – a Qualitative Analysis\" (2026); and an opinion piece in Dhaka Opinion Magazine, \"Dhaka knows exactly who is extorting it\" (2026). A working paper on extortion statistics and two scoping reviews are in progress.",
     "url": "https://hredoymesha.com/#research"
   },
   {
@@ -80,7 +80,7 @@ export const FAQ: FaqItem[] = [
     "topic": "publications",
     "lang": "bn",
     "q": "ওনার কী কী প্রকাশনা আছে?",
-    "a": "প্রকাশিত কাজগুলো মূলত বাংলাদেশের জননিরাপত্তা নিয়ে: GDN Working Paper No. 121 \"Crime and Public Security in Bangladesh: September 2024–June 2026\" (২০২৬); Zenodo-তে রিপোর্ট \"Deteriorating Public Security and Law and Order in Bangladesh\" (২০২৬); Zenodo-তে বাংলা preprint \"মৃত্যুর মুহূর্তের উপলব্ধি — বাংলাদেশের ধর্মীয় ও সামাজিক প্রেক্ষাপটে একটি গুণগত বিশ্লেষণ\" (২০২৬); আর Dhaka Opinion Magazine-এ মতামত লেখা \"Dhaka knows exactly who is extorting it\" (২০২৬)। চাঁদাবাজির পরিসংখ্যান নিয়ে একটা working paper আর দুটো scoping review এখন লেখা চলছে।",
+    "a": "প্রকাশিত কাজগুলো মূলত বাংলাদেশের জননিরাপত্তা নিয়ে: GDN Working Paper No. 121 \"Crime and Public Security in Bangladesh: September 2024–June 2026\" (২০২৬); Zenodo-তে রিপোর্ট \"Deteriorating Public Security and Law and Order in Bangladesh\" (২০২৬); Zenodo-তে বাংলা preprint \"মৃত্যুর মুহূর্তের উপলব্ধি – বাংলাদেশের ধর্মীয় ও সামাজিক প্রেক্ষাপটে একটি গুণগত বিশ্লেষণ\" (২০২৬); আর Dhaka Opinion Magazine-এ মতামত লেখা \"Dhaka knows exactly who is extorting it\" (২০২৬)। চাঁদাবাজির পরিসংখ্যান নিয়ে একটা working paper আর দুটো scoping review এখন লেখা চলছে।",
     "url": "https://hredoymesha.com/#research"
   },
   {
