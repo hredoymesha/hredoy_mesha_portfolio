@@ -458,6 +458,27 @@ try {
     await ctx.close();
   }
 
+  // Capabilities on large screens: the columns follow their content, so a long item stays on one line in wider fonts too.
+  for (const width of [1024, 1280, 1920]) {
+    const { ctx, page } = await open(b, base, { width, noWebGL: true });
+    const r = await page.evaluate(() => {
+      const cols = [...document.querySelectorAll(".skill-col:not(.skill-col-aside)")], lists = cols.map((c) => c.querySelector(".skill-list"));
+      const names = () => lists.flatMap((l) => [...l.querySelectorAll("li > span:first-child")]);
+      const wrapped = () => names().filter((s) => s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).fontSize) * 2.2).map((s) => s.textContent);
+      const natural = (s) => { const k = s.cloneNode(true); k.style.cssText = "position:absolute;white-space:nowrap;visibility:hidden"; s.parentNode.appendChild(k); const w = k.getBoundingClientRect().width; k.remove(); return w; };
+      const longest = names().reduce((a, s) => (natural(s) > natural(a) ? s : a));
+      const widest = cols.reduce((a, c) => (c.getBoundingClientRect().width > a.getBoundingClientRect().width ? c : a));
+      const now = wrapped(), sizes = [...new Set(lists.map((l) => getComputedStyle(l).fontSize))];
+      // the size five equal columns would give: 6.4% of (grid - 4 gaps of 20px) / 5, between 12.16px and 14.4px
+      const equal = Math.min(14.4, Math.max(12.16, ((document.querySelector(".skill-grid").getBoundingClientRect().width - 80) / 5) * 0.064));
+      // Georgia (iPads, Macs) and Noto Serif (Android) draw this text up to about 15% wider than Cambria.
+      lists.forEach((l) => { l.style.letterSpacing = "0.07em"; });
+      return { now, wider: wrapped(), sizes, sameSize: Math.abs(parseFloat(sizes[0]) - equal) < 0.05, follows: widest.contains(longest), over: document.documentElement.scrollWidth - innerWidth };
+    });
+    R.ok(!r.now.length && !r.wider.length && r.sizes.length === 1 && r.sameSize && r.follows && r.over <= 0, `${width}px: every Capabilities item is on one line, also when the font is about 15% wider; the columns share the text size that equal columns would give, and the widest column holds the longest item (${JSON.stringify(r)})`);
+    await ctx.close();
+  }
+
   // print profile
   {
     const { ctx, page } = await open(b, base);
