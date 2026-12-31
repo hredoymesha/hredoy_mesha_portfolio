@@ -50,6 +50,7 @@ const chat = knowledge
       cloudflare: cfAccount && cfToken ? createCloudflare({ accountId: cfAccount, token: cfToken }) : null,
       groq: groqKey ? createGroqAnswer(groqKey) : null,
       onNote: digest ? (kind, q, lang, before) => digest.add(kind, q, lang, before, Date.now()) : undefined,
+      onQuota: digest ? (event, used) => digest.quota(event, used, Date.now()) : undefined,
       log: (line) => console.warn(line)
     })
   : null;

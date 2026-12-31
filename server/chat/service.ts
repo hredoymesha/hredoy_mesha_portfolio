@@ -52,25 +52,35 @@ export interface ChatServiceOptions {
    * private, a rule-breaking trick or off-topic. "before" is the visitor's question just before it, if any.
    */
   onNote?: (kind: 'unanswered' | 'private' | 'injection' | 'offtopic', question: string, lang: Lang, before?: string) => void;
+  /** Called when Cloudflare starts refusing because the quota is gone and when it answers again. "used" is our own count for today. */
+  onQuota?: (event: 'refused' | 'accepted', used: number) => void;
   /** How long to wait for the first words before switching to the backup (default 6 s). */
   firstWordMs?: number;
   log?: (line: string) => void;
 }
 
-/** Bengali script anywhere in the text means a Bengali answer. Banglish (Bengali in Latin letters) also gets Bengali. */
-// Everyday Bengali words in Latin letters: one of them is enough to reply in Bengali.
+// Everyday Bengali words in Latin letters (Banglish): one of them is enough to reply in Bengali.
 const BANGLISH = new RegExp(
   '\\b(' +
-    'ki|ke|kothay|kothai|kivabe|kibhabe|keno|kemon|kemne|koto|kobe|kokhon|uni|unar|onar|tar|tini|tumi|tomar|tomake|apni|apnar|apnake|' +
-    'amar|amake|ajke|ajker|kaj|porashona|gobeshona|bolo|bolun|bolte|koro|koren|korechen|korte|ache|achen|paro|paren|jano|janen|bujho|bujhen|' +
-    'dao|hobe|lagbe|bhalo' +
+    'kothay|kothai|kotha|kivabe|kibhabe|kemon|kmn|kemne|koyta|kokhon|onar|unar|onake|onader|tomar|tomake|tomra|apni|apnar|apnake|apnara|' +
+    'amake|amr|tmr|amra|amader|ajke|ajker|ekhon|akhon|porashona|porasona|porasuna|gobeshona|bolun|bolte|bolen|bolben|bolba|bolbo|' +
+    'korechen|korchen|korsen|korte|korbo|korben|achen|paro|parlam|parbo|jante|janen|bujho|bujhen|bujhi|bujhlam|bujhte|' +
+    'shunen|shunun|dekhao|dekhan|hobe|hoyeche|lagbe|bhalo|khub|onek|aktu|ektu|kichu|kisu|dhonnobad|somporke|shomporke|proshno|boyosh|' +
+    'niyom|nirdesh|vule|bhule|kije|banglay|jonno|theke|tarpor|tahole|naki' +
     ')\\b',
   'i'
 );
+// These are Bengali words too, but also names, places or English words ("which uni?", "a tar file", "Kobe", "Kaj").
+const BANGLISH_MAYBE = /\b(ki|ke|keno|kobe|koto|koren|paren|ache|uni|tar(?! (?:files?|archives?|balls?)\b)|tini|tumi|amar|ami|kaj|bolo|bol|koro|kore|jano|dao|chai|vai|bhai|valo|nai|eta|kon|kar|sathe|tmi)\b/gi;
+const ENGLISH_SENTENCE = /\b(what|which|where|who|whose|when|why|how|is|was|were|does|did|has|have|had|can|could|will|would|should|he|she|his|him|i|you|your|my|the|this|that|it|its|of|tell)\b/i;
 
+const maybeBanglish = (q: string) => new Set((q.match(BANGLISH_MAYBE) ?? []).map((w) => w.toLowerCase())).size;
+
+/** Bengali script or Banglish means a Bengali answer. A word that may also be English counts only without an English sentence around it. */
 export function questionLang(q: string): Lang {
-  if (/[\u0980-\u09FF]/.test(q)) return 'bn';
-  return BANGLISH.test(q) ? 'bn' : 'en';
+  if (/[\u0980-\u09FF]/.test(q) || BANGLISH.test(q)) return 'bn';
+  const maybe = maybeBanglish(q);
+  return maybe > 1 || (maybe === 1 && !ENGLISH_SENTENCE.test(q)) ? 'bn' : 'en';
 }
 
 // Fixed replies.
@@ -277,8 +287,21 @@ export function createChatService(opts: ChatServiceOptions) {
     return faqReady;
   }
 
+  let refusing = false;
   function spend(u: Usage) {
     budget.add(neuronsFor(u.model, u.promptTokens, u.completionTokens), now());
+    // A call that was already running when Cloudflare refused can still end well: that is not "accepted again".
+    if (refusing && !budget.paused(now())) {
+      refusing = false;
+      opts.onQuota?.('accepted', budget.usedToday(now()));
+    }
+  }
+
+  function refused() {
+    budget.exhaust(now());
+    if (refusing) return;
+    refusing = true;
+    opts.onQuota?.('refused', budget.usedToday(now()));
   }
 
   function exactFaq(q: string, lang: Lang): FaqItem | undefined {
@@ -377,7 +400,7 @@ export function createChatService(opts: ChatServiceOptions) {
         }
         if (best && bestSim >= CACHE_SIMILARITY) return reply(best.answer, best.sources);
       } catch (err) {
-        if (err instanceof QuotaError) budget.exhaust(now());
+        if (err instanceof QuotaError) refused();
         log(`[chat] embed failed: ${(err as Error).message}`);
       }
     }
@@ -393,10 +416,10 @@ export function createChatService(opts: ChatServiceOptions) {
       if (isConfident(index, joint, jointHits)) [hits, confident] = [jointHits, true];
     }
 
-    // 5. Suspicious questions go to the judge: Bengali questions and questions the search is unsure about. Two-part
-    // questions too, so a part the site does not cover is found, and questions that say "you", which may be meant for
-    // the assistant; for those two the judge is a help, not a must.
-    const suspicious = !confident || lang === 'bn';
+    // 5. Suspicious questions go to the judge: those that are or may be Bengali, and those the search is unsure about.
+    // Two-part questions too, so a part the site does not cover is found, and questions that say "you", which may be
+    // meant for the assistant; for those two the judge is a help, not a must.
+    const suspicious = !confident || lang === 'bn' || maybeBanglish(question) > 0;
     let judged: Verdict | null = null;
     if (suspicious || twoParts || saysYou(question)) {
       try {
@@ -405,7 +428,7 @@ export function createChatService(opts: ChatServiceOptions) {
         spend(r.usage);
         judged = r.verdict;
       } catch (err) {
-        if (err instanceof QuotaError) budget.exhaust(now());
+        if (err instanceof QuotaError) refused();
         log(`[chat] judge failed: ${(err as Error).message}`);
         if (suspicious) return notice('resting'); // never answer a suspicious question unchecked
       }
@@ -478,7 +501,7 @@ export function createChatService(opts: ChatServiceOptions) {
           spend(r.usage);
           v = r.verdict;
         } catch (err) {
-          if (err instanceof QuotaError) budget.exhaust(now());
+          if (err instanceof QuotaError) refused();
           log(`[chat] judge failed: ${(err as Error).message}`);
         }
       }
@@ -585,7 +608,7 @@ export function createChatService(opts: ChatServiceOptions) {
         if (slow) clearTimeout(slow);
         if (signal?.aborted) return emit({ type: 'done' }); // the visitor closed the chat
         if (noAns) return await noAnswer();
-        if (err instanceof QuotaError && w.name === 'cloudflare') budget.exhaust(now());
+        if (err instanceof QuotaError && w.name === 'cloudflare') refused();
         log(`[chat] ${w.name} answer failed: ${(err as Error).message}`);
         if (sent) {
           // Part of the answer already reached the visitor; finish cleanly instead of starting another one.

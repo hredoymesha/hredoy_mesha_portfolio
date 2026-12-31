@@ -17,17 +17,32 @@ export interface DigestRow {
   before?: string;
 }
 
+/** A time when Cloudflare refused with a quota error. "until" is its first answer after that. */
+export interface QuotaBreak {
+  from: number;
+  used: number;
+  until?: number;
+}
+
 /** Anything with a sendMail method (nodemailer transporter or a test double). */
 export interface DigestMailer {
   sendMail(message: Record<string, unknown>): Promise<unknown>;
 }
 
+export interface DigestBatch {
+  rows: DigestRow[];
+  extra: Record<DigestKind, number>;
+  breaks?: QuotaBreak[];
+}
+
 const LIMITS: Record<DigestKind, number> = { unanswered: 50, private: 30, injection: 30, offtopic: 30 };
+const MAX_BREAKS = 10;
 const none = (): Record<DigestKind, number> => ({ unanswered: 0, private: 0, injection: 0, offtopic: 0 });
 
 export class QuestionDigest {
   private rows: DigestRow[] = [];
   private extra = none();
+  private breaks: QuotaBreak[] = [];
 
   constructor(private limits: Record<DigestKind, number> = LIMITS) {}
 
@@ -42,12 +57,19 @@ export class QuestionDigest {
     this.rows.push({ at, kind, lang, question: text, before: prev || undefined });
   }
 
+  /** Notes that Cloudflare refused or answers again. This alone does not cause an e-mail: it waits for the next one. */
+  quota(event: 'refused' | 'accepted', used: number, at: number) {
+    const last = this.breaks[this.breaks.length - 1];
+    if (event === 'refused') this.breaks = [...this.breaks, { from: at, used }].slice(-MAX_BREAKS);
+    else if (last && last.until === undefined) last.until = at;
+  }
+
   get size() {
     return this.rows.length + DIGEST_KINDS.reduce((n, k) => n + this.extra[k], 0);
   }
 
   /** Puts a batch back after a failed send (older questions first), so the next try sends them too. */
-  putBack(batch: { rows: DigestRow[]; extra: Record<DigestKind, number> }) {
+  putBack(batch: DigestBatch) {
     const newer = { rows: this.rows, extra: this.extra };
     this.rows = [];
     this.extra = none();
@@ -55,18 +77,22 @@ export class QuestionDigest {
       for (const r of b.rows) this.add(r.kind, r.question, r.lang, r.before, r.at);
       for (const k of DIGEST_KINDS) this.extra[k] += b.extra[k];
     }
+    const kept = (batch.breaks ?? []).filter((b) => !this.breaks.some((n) => n.from === b.from));
+    this.breaks = [...kept, ...this.breaks].slice(-MAX_BREAKS);
   }
 
   /** Hands over everything collected so far and starts empty again. */
-  take(): { rows: DigestRow[]; extra: Record<DigestKind, number> } {
-    const out = { rows: this.rows, extra: this.extra };
+  take(): DigestBatch {
+    const out = { rows: this.rows, extra: this.extra, breaks: this.breaks };
     this.rows = [];
     this.extra = none();
+    this.breaks = this.breaks.filter((b) => b.until === undefined); // still refusing: the next e-mail says when it ended
     return out;
   }
 }
 
 const escapeHtml = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const dayTime = (at: number) => new Date(at).toISOString().slice(0, 16).replace('T', ' ');
 const time = (at: number) => new Date(at).toISOString().slice(11, 16);
 
 const TITLES: Record<DigestKind, string> = {
@@ -78,7 +104,7 @@ const TITLES: Record<DigestKind, string> = {
 const SHORT: Record<DigestKind, string> = { unanswered: 'unanswered', private: 'private', injection: 'tricks', offtopic: 'off-topic' };
 
 /** Builds the e-mail (subject, plain text and HTML) for one batch. */
-export function digestMail(batch: { rows: DigestRow[]; extra: Record<DigestKind, number> }, at: number) {
+export function digestMail(batch: DigestBatch, at: number) {
   const date = new Date(at).toISOString().slice(0, 10);
   const count = (k: DigestKind) => batch.rows.filter((r) => r.kind === k).length + batch.extra[k];
   const subject = `[Portfolio Assistant] ${DIGEST_KINDS.map((k) => `${count(k)} ${SHORT[k]}`).join(', ')} (${date})`;
@@ -107,6 +133,11 @@ export function digestMail(batch: { rows: DigestRow[]; extra: Record<DigestKind,
     }
     text.push('');
   });
+  for (const b of batch.breaks ?? []) {
+    const line = `Cloudflare refused at ${dayTime(b.from)} UTC (about ${b.used} units used by our own count). ${b.until === undefined ? 'It has not answered again yet.' : `It answered again at ${dayTime(b.until)} UTC.`}`;
+    text.push(line, '');
+    html.push(`<p style="margin: 14px 0 0;">${line}</p>`);
+  }
   const note = 'No IP addresses or full conversations are kept.';
   text.push(note);
   html.push(`<p style="margin-top: 14px; font-size: 12px; color: #64748b;">${note}</p></div>`);
