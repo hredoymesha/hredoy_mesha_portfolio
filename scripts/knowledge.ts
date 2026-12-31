@@ -156,6 +156,46 @@ export function buildKnowledge(): KnowledgeChunk[] {
     );
   });
 
+  // The citation tool has no entry in the data files; this is what its page (/citecraft) offers.
+  add({
+    id: 'citecraft',
+    title: 'CiteCraft: citation and bibliography tool',
+    section: 'CiteCraft',
+    lang: 'en',
+    text: join(
+      `CiteCraft is a citation and bibliography tool built by ${who}. It runs on his website.`,
+      'Fill in the fields for a source and CiteCraft gives the citation and the bibliography entry, ready to copy.',
+      'It is free and needs no account. It does not look sources up on other sites: it uses only what the visitor fills in or imports.',
+      'References stay in the visitor\'s own browser unless they are exported.',
+      'Always check the result against the source and the official style guide.'
+    ),
+    url: `${SITE}/citecraft`
+  });
+  add({
+    id: 'citecraft-styles',
+    title: 'CiteCraft: citation styles and source types',
+    section: 'CiteCraft',
+    lang: 'en',
+    text: join(
+      'CiteCraft supports six citation styles: APA 7th edition, MLA 9th edition, Chicago 17th edition (author-date), Chicago 17th edition (notes and bibliography), IEEE and Vancouver (Taylor & Francis NLM variant).',
+      'It handles six source types: journal article, book, book chapter, web page, report and thesis.',
+      'In APA and Chicago author-date, citations can be parenthetical or narrative.'
+    ),
+    url: `${SITE}/citecraft`
+  });
+  add({
+    id: 'citecraft-import-export',
+    title: 'CiteCraft: import, export and limits',
+    section: 'CiteCraft',
+    lang: 'en',
+    text: join(
+      'CiteCraft imports references from CiteCraft JSON, CSL JSON, BibTeX, RIS and CSV files.',
+      'It exports to the same formats and also to plain text, Markdown, HTML and a Word document (.docx).',
+      'It holds up to 100 references at a time. They can be searched, sorted, edited and deleted, and CiteCraft points out possible duplicates without merging them.'
+    ),
+    url: `${SITE}/citecraft`
+  });
+
   d.skills.forEach((x) =>
     add({
       id: `skills-${slug(x.title)}`,
