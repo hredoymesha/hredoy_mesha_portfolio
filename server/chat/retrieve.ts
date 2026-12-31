@@ -170,6 +170,12 @@ const BANGLA_TO_EN: Record<string, string[]> = {
   'পরীক্ষা': ['tested', 'checked', 'test'],
   'নমুনা': ['work', 'project'],
   'ডেভফোর্জ': ['devforge'],
+  'সাইটক্রাফট': ['citecraft'],
+  'সাইটক্রাফ্ট': ['citecraft'],
+  'সাইটেশন': ['citation'],
+  'বানাব': ['built'],
+  'গ্রন্থপঞ্জি': ['bibliography'],
+  'স্টাইল': ['style'],
   'ক্রোম': ['chrome', 'extension'],
   'ইআরপি': ['erp'],
   'বিডি': ['bd'],
@@ -416,7 +422,7 @@ const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
 const STOP = new Set(
   ('a an the is are was were be been of to in on at for and or with by from as it its this that these those what which who whom whose how when where why do does did his her he she him they them their about tell me please can could would you your any some there here has have had i my we our ki kore korechen korto koren ase ache achhe er or e gulo gula gulay kivabe kibhabe niye kon hoy pabo korbo ta ti hi hello hey hallo hiya thanks thank thx ty please pls plz bro sir madam quick question just also want know like would lot much very so really ok okay yes no well dear into onto mine yours short brief briefly tumi tomar tomake apni apnar apnake ' +
     // Banglish filler: "ami UNICEF niye jante chai", "onar skill gulo bolen"
-    'jante chai chacchi ektu aktu kichu kisu bolo bolen bolun bolben dekhan dekhao gulo gulu na naki kina silo chilo somporke shomporke vai bhai').split(
+    'jante chai chacchi ektu aktu kichu kisu bolo bolen bolun bolben dekhan dekhao gulo gulu na naki kina silo chilo somporke shomporke vai bhai diye kora jay kaje lage').split(
     ' '
   )
 );
@@ -424,7 +430,7 @@ const BN_STOP = new Set(
   ('কী কি কে কেন কোন কোনো এর ও আর এবং তার তাঁর উনি তিনি উনার ওনার উনাকে ওনাকে তাঁকে তাকে আমাকে আমি আপনি তুমি বলুন বলো বলবেন ' +
     'বলেন একটু সংক্ষেপে সম্পর্কে নিয়ে আছে করেন করে করেছেন করব করবো কীভাবে কিভাবে কত কেমন কবে হয় হবে যাবে যায় পাওয়া পাব পাবো দিন দাও ' +
     'দেখান দেখাও ছিল ছিলেন প্লিজ ধন্যবাদ আচ্ছা হ্যালো হাই ভাই আপু একটা প্রশ্ন জানতে জানাবেন চাই চাচ্ছি দয়া নাকি না তো এই ওই সেই ' +
-    'এটা ওটা জন্য থেকে মধ্যে সাথে সঙ্গে হিসেবে বা যে যদি তাহলে এখানে কিছু সব আমার আমাদের আমরা আজ করছেন করছে করতেন করত ' +
+    'এটা ওটা জন্য থেকে মধ্যে সাথে সঙ্গে হিসেবে বা যে যদি তাহলে এখানে কিছু সব আমার আমাদের আমরা আজ করছেন করছে করতেন করত দিয়ে ' +
     'করেছে পারেন পারে জানেন জানে নেওয়া দেখতে বানাতে চান')
     .split(' ')
     .map((w) => w.normalize('NFC'))
@@ -574,6 +580,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bstart(ed)? (his |the )?career\b|\bfirst (job|role|position|work)\b/g, ' first role '],
   [/\bwhat (has|did) (he|\w+) (made|make|built|build|created|create)\b/g, ' projects '],
   [/\bcurriculum vitae\b/g, ' cv '],
+  [/\b(cite|site) craft\b/g, ' citecraft '],
   [/\balma mater\b/g, ' university '],
   [/কোন কাজে দক্ষ|কিসে দক্ষ|কী কী পারেন/g, ' দক্ষতা '],
   [/আজকাল( কী| কি)? কর|এখন( কী| কি) কর|বর্তমানে( কী| কি)? কর/g, ' বর্তমান '],
@@ -735,6 +742,9 @@ export function isConfident(index: SearchIndex, query: string, hits: SearchHit[]
   return cov > 0.5 || (cov >= 0.5 && (words <= 2 || him)) || (him && cov >= 0.34);
 }
 
+// CiteCraft's facts are only for questions about the tool: "what articles has he written?" must not find "journal article" there.
+const CITATION_TOOL = /^(citecraft|cite|citation|bibliograph\w*|bibtex|ris|csl|apa|mla|chicago|ieee|vancouver)$/;
+
 /** BM25 ranking (k1 = 1.2, b = 0.75). Returns the best matches first. A general "who is he" question gets his profile. */
 export function search(index: SearchIndex, query: string, limit = 5): SearchHit[] {
   if (isGeneralWho(query)) {
@@ -742,6 +752,8 @@ export function search(index: SearchIndex, query: string, limit = 5): SearchHit[
     return ids.map((id, i) => ({ chunk: index.chunks.find((c) => c.id === id)!, score: 10 - i })).filter((h) => h.chunk).slice(0, limit);
   }
   const terms = expandQuery(index, query);
+  const aboutTool = [...terms.keys()].some((t) => CITATION_TOOL.test(t));
+  const fits = (c: KnowledgeChunk) => aboutTool || c.section !== 'CiteCraft';
   const n = index.chunks.length;
   const hits: SearchHit[] = [];
   index.docs.forEach((tf, i) => {
@@ -753,7 +765,7 @@ export function search(index: SearchIndex, query: string, limit = 5): SearchHit[
       const idf = Math.log(1 + (n - df + 0.5) / (df + 0.5));
       score += w * idf * ((f * 2.2) / (f + 1.2 * (1 - 0.75 + (0.75 * index.lengths[i]) / index.avgLength)));
     }
-    if (score > 0) hits.push({ chunk: index.chunks[i], score });
+    if (score > 0 && fits(index.chunks[i])) hits.push({ chunk: index.chunks[i], score });
   });
   hits.sort((a, b) => b.score - a.score);
   // Second opinion from letter groups, for misspelt words and Bengali endings the word list does not know.
@@ -774,7 +786,7 @@ export function search(index: SearchIndex, query: string, limit = 5): SearchHit[
   });
   const byChunk = new Map(hits.map((h) => [h.chunk.id, h.score]));
   const fused = index.chunks.map((chunk, i) => ({ chunk, score: (byChunk.get(chunk.id) ?? 0) + GRAM_WEIGHT * gramScores[i] }));
-  return fused.filter((h) => h.score > 0).sort((a, b) => b.score - a.score).slice(0, limit);
+  return fused.filter((h) => h.score > 0 && fits(h.chunk)).sort((a, b) => b.score - a.score).slice(0, limit);
 }
 const GRAM_WEIGHT = 1.5;
 
