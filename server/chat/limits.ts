@@ -92,6 +92,11 @@ export class DailyBudget {
     this.pausedUntil = now + this.retryMs;
   }
 
+  paused(now: number) {
+    this.roll(now);
+    return now < this.pausedUntil;
+  }
+
   usedToday(now: number) {
     this.roll(now);
     return Math.round(this.used);

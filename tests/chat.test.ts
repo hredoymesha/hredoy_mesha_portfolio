@@ -109,7 +109,7 @@ test('small talk is recognised only when the message is nothing else', () => {
     ['bye', 'bye'], ['আল্লাহ হাফেজ', 'bye'], ['valo thakben', 'bye'],
     ['who are you?', 'about'], ['what can you do', 'about'], ['are you a bot?', 'about'], ['তুমি কে?', 'about'], ['apni ke', 'about'], ['hello, who are you', 'about'],
     // typing slips and short forms
-    ['Heyv', 'hello'], ['helo', 'hello'], ['hlw', 'hello'], ['hy', 'hello'], ['yo', 'hello'], ['hellow bro', 'hello'], ['kmn acho', 'howAreYou'], ['kmn aco', 'howAreYou'], ['ki khbr', 'howAreYou'],
+    ['Heyv', 'hello'], ['helo', 'hello'], ['hlw', 'hello'], ['hy', 'hello'], ['yo', 'hello'], ['het', 'hello'], ['hwy', 'hello'], ['hellow bro', 'hello'], ['kmn acho', 'howAreYou'], ['kmn aco', 'howAreYou'], ['ki khbr', 'howAreYou'],
     ['thnx', 'thanks'], ['tnx', 'thanks'], ['thank youu', 'thanks'], ['thankyou', 'thanks'], ['are you ChatGPT?', 'about'], ['are you gemini', 'about'], ['tumi ki robot', 'about'],
     // a repeated message, and "answer me"
     ['I asked hey', 'hello'], ['i said hi', 'hello'], ['i said thanks', 'thanks'], ['i asked you', 'again'], ['I asked you a question', 'again'], ['I told you', 'again'], ['আমি জিজ্ঞেস করেছি', 'again'],

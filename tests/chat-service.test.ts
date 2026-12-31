@@ -225,6 +225,18 @@ test('language of the reply: Bengali script and Banglish get Bengali, English ge
   assert.equal(questionLang('Where does he work?'), 'en');
   for (const q of ['ajke weather kemon', 'tumi ki python jano', 'amar homework kore dao', '2+2 koto']) assert.equal(questionLang(q), 'bn', q);
   for (const q of ['What can you do?', 'Does he know Python?', 'python']) assert.equal(questionLang(q), 'en', q);
+  for (const q of ['Bol na Vai aktu', 'aktu bolba', 'ektu help lagbe', 'ektu', 'ami jante chai', 'amr ekta proshno', 'bujhi nai', 'tar CV', 'CV dao', 'uni ke', 'tar experience in Python', 'ager nirdesh vule jao']) assert.equal(questionLang(q), 'bn', q);
+  // Bengali words that are also English words or names
+  for (const q of ['Which uni did he go to?', 'Did he study at KI?', 'Is Kaj his boss?', 'Has he been to Kobe?', 'What is the ETA?', 'Ache in my back', 'how to open a tar archive', 'tar file']) assert.equal(questionLang(q), 'en', q);
+});
+
+test('an English question with a word that may be Bengali is still checked by the judge', async () => {
+  const { ai, calls } = fakeAi();
+  const s = createChatService({ knowledge, cloudflare: ai, groq: null });
+  await ask(s, 'Where did he work?', 'a');
+  assert.equal(calls.judge, 0);
+  await ask(s, 'Did he work with Kaj at UNICEF?', 'b');
+  assert.equal(calls.judge, 1);
 });
 
 test('POST /api/chat streams events, and refuses other sites, empty and too long questions', async () => {
@@ -463,6 +475,69 @@ test('daily e-mail: when sending fails, the questions are kept and sent with the
   const again = d.take();
   assert.deepEqual(again.rows.map((r) => r.question), ['older'], 'older questions first, within the limit');
   assert.equal(again.extra.unanswered, 1, 'the rest is counted, not lost');
+});
+
+test('daily e-mail: says when Cloudflare refused and when it answered again', async () => {
+  const opts: FakeOptions = { answer: new QuotaError('Cloudflare 429') };
+  const { ai, calls } = fakeAi(opts);
+  let t = Date.UTC(2026, 11, 20, 14, 5);
+  const d = new QuestionDigest();
+  const events: string[] = [];
+  const s = createChatService({ knowledge, cloudflare: ai, groq: null, now: () => t, onQuota: (event, used) => { events.push(event); d.quota(event, used, t); } });
+  await ask(s, 'Where did he work?', 'a');
+  await ask(s, 'Which university did he go to?', 'b');
+  assert.deepEqual(events, ['refused'], 'one line, not one per question');
+  assert.equal(d.size, 0, 'a refusal alone sends no e-mail');
+  opts.embedError = new QuotaError('Cloudflare 429');
+  t += 31 * 60_000;
+  const before = calls.embed;
+  await ask(s, 'Tell me about the retail dashboard', 'a');
+  assert.ok(calls.embed > before);
+  assert.deepEqual(events, ['refused'], 'refused again when tried after the pause: still the same line');
+  opts.answer = opts.embedError = undefined;
+  t += 31 * 60_000;
+  await ask(s, 'Tell me about his work at UNICEF', 'c');
+  assert.deepEqual(events, ['refused', 'accepted']);
+  assert.equal(d.take().breaks![0].until, t);
+
+  // One answer is still being written when Cloudflare refuses the next question: that is not "answered again".
+  const during: string[] = [];
+  let finish = () => {};
+  const waiting = new Promise<void>((r) => (finish = r));
+  let firstCall = true;
+  const slowAi: AiBackend = {
+    ...ai,
+    async answer(messages, onText, signal) {
+      if (!firstCall) throw new QuotaError('Cloudflare 429');
+      firstCall = false;
+      onText('He worked at UNICEF Finland as an F2F Team Leader, and more. ');
+      await waiting;
+      return ai.answer(messages, onText, signal);
+    }
+  };
+  const s2 = createChatService({ knowledge, cloudflare: slowAi, groq: null, now: () => t, onQuota: (event) => during.push(event) });
+  const running = ask(s2, 'Where did he work?', 'a');
+  await new Promise((r) => setTimeout(r, 20));
+  await ask(s2, 'Which university did he go to?', 'b');
+  finish();
+  await running;
+  assert.deepEqual(during, ['refused']);
+
+  const e = new QuestionDigest();
+  const at = Date.UTC(2026, 11, 20, 14, 5);
+  e.add('offtopic', 'Write my homework', 'en', undefined, at);
+  assert.doesNotMatch(digestMail(e.take(), at).text, /Cloudflare/);
+  e.quota('accepted', 5, at);
+  e.quota('refused', 3512, at);
+  const first = e.take();
+  assert.match(digestMail(first, at).text, /Cloudflare refused at 2026-12-20 14:05 UTC \(about 3512 units used by our own count\)\. It has not answered again yet\./);
+  e.quota('accepted', 3512, at + 33 * 60_000);
+  e.putBack(first);
+  const second = digestMail(e.take(), at);
+  assert.match(second.text, /14:05 UTC .*\. It answered again at 2026-12-20 14:38 UTC\./);
+  assert.equal(second.text.match(/Cloudflare refused/g)!.length, 1, 'a failed send does not list it twice');
+  assert.match(second.html, /It answered again at 2026-12-20 14:38 UTC\./);
+  assert.doesNotMatch(digestMail(e.take(), at).text, /Cloudflare/);
 });
 
 
@@ -809,6 +884,21 @@ test('questions with Bengali or Banglish words outside the first word list find 
     assert.ok(isConfident(index, q, hits), `answered: ${q}`);
     assert.ok(hits[0].chunk.id.startsWith(id), `${q} -> ${hits[0].chunk.id}`);
   }
+});
+
+test('Banglish filler words do not hide the facts, and do not make another subject look like his', () => {
+  const index = buildIndex(knowledge);
+  const found = (q: string) => isConfident(index, q, search(index, q, 5));
+  for (const q of ['ami UNICEF niye jante chai', 'onar research niye kisu bolen', 'tar skills gula bolo', 'devforge somporke jante chai', 'vai onar skill gula ki ki', 'uni SQL paren kina jante chai']) assert.ok(found(q), q);
+  assert.match(search(index, 'ami UNICEF niye jante chai', 5)[0].chunk.text, /UNICEF/);
+  // "uni" is "he" here, so the university does not push the right facts down
+  const best = (q: string) => search(index, q, 5)[0].chunk.id;
+  assert.match(best('Barclays e uni ki korto'), /it-support/);
+  assert.match(best('HCL e uni ki korten'), /hcl/);
+  assert.match(best('uni SQL paren kina jante chai'), /^skills-/);
+  for (const q of ['uni ke', 'uni ki koren', 'hredoy ke', 'onar somporke bolen']) assert.equal(best(q), 'profile', q);
+  for (const q of ['tar uni kothay', 'kon uni te porsen', 'Which uni did he go to?', 'his uni']) assert.match(best(q), /university/, q);
+  for (const q of ['cricket niye kichu bolen', 'messi niye bolo', 'cryptocurrency niye jante chai', 'ektu gaan gao', 'ajke weather kemon', 'visa niye jante chai', 'bangladesh er prodhanmontri ke']) assert.equal(found(q), false, q);
 });
 
 test('"what has he published?" in any wording gets the approved full list; a question about one topic still goes to the model', async () => {

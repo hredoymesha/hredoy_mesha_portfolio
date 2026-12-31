@@ -414,7 +414,9 @@ const GENERIC = new Set(['many', 'much', 'give', 'get', 'want', 'like', 'good', 
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
 const STOP = new Set(
-  'a an the is are was were be been of to in on at for and or with by from as it its this that these those what which who whom whose how when where why do does did his her he she him they them their about tell me please can could would you your any some there here has have had i my we our ki kore korechen korto koren ase ache achhe er or e gulo gula gulay kivabe kibhabe niye kon hoy pabo korbo ta ti hi hello hey hallo hiya thanks thank thx ty please pls plz bro sir madam quick question just also want know like would lot much very so really ok okay yes no well dear into onto mine yours short brief briefly tumi tomar tomake apni apnar apnake'.split(
+  ('a an the is are was were be been of to in on at for and or with by from as it its this that these those what which who whom whose how when where why do does did his her he she him they them their about tell me please can could would you your any some there here has have had i my we our ki kore korechen korto koren ase ache achhe er or e gulo gula gulay kivabe kibhabe niye kon hoy pabo korbo ta ti hi hello hey hallo hiya thanks thank thx ty please pls plz bro sir madam quick question just also want know like would lot much very so really ok okay yes no well dear into onto mine yours short brief briefly tumi tomar tomake apni apnar apnake ' +
+    // Banglish filler: "ami UNICEF niye jante chai", "onar skill gulo bolen"
+    'jante chai chacchi ektu aktu kichu kisu bolo bolen bolun bolben dekhan dekhao gulo gulu na naki kina silo chilo somporke shomporke vai bhai').split(
     ' '
   )
 );
@@ -642,12 +644,17 @@ function closeWords(index: SearchIndex, raw: string): [string, number][] {
   return out;
 }
 
+// "uni Excel paren naki": here "uni" is "he" in Banglish, not a university ("tar uni kothay", "which uni").
+const UNI_IS_HE = /(?<!\b(?:tar|onar|unar|kon|which|what|his|the) )\buni\b(?! (?:te|ta|er)\b)(?=.* (?:ke|ki|kon|konta|kothay|kobe|koto|koyta|kemon|kivabe|koren|korten|korto|korsen|paren|pare|janen|jane|chilen|achen|bolen)\b)/;
+const uniIsHe = (query: string) => UNI_IS_HE.test(normalize(query));
+
 /** The visitor's words plus their English equivalents and close spellings found in the knowledge base. */
 export function expandQuery(index: SearchIndex, query: string): Map<string, number> {
   const terms = new Map<string, number>();
+  const he = uniIsHe(query);
   const put = (t: string, w: number) => terms.set(t, Math.max(terms.get(t) ?? 0, w));
   for (const raw of queryTokens(query)) {
-    if (isName(raw)) continue;
+    if (isName(raw) || (raw === 'uni' && he)) continue;
     const mapped = bengaliMeaning(raw);
     if (mapped) mapped.forEach((t) => put(stemEn(t), WEAK_BN.has(raw) ? 0.5 : 1));
     let syn = EN_SYNONYMS[raw];
@@ -700,7 +707,7 @@ export function coverage(index: SearchIndex, query: string): number {
 /** Whether the question names me, or asks who I am, with nothing more specific in it. */
 function isGeneralWho(query: string): boolean {
   const named = queryTokens(query).some((w) => isName(w)) || PRONOUNS.test(normalize(query));
-  const rest = meaningfulWords(query).filter((w) => !GENERIC.has(w) && !['introduce', 'introduction', 'summary', 'bio', 'overview', 'biography', 'পরিচয়', 'পরিচয়', 'porichoy', 'few', 'line', 'lines', 'sentence', 'sentences', 'words'].includes(w));
+  const rest = meaningfulWords(query).filter((w) => !(w === 'uni' && uniIsHe(query)) && !GENERIC.has(w) && !['ke', 'onar', 'unar', 'tar', 'tini', 'introduce', 'introduction', 'summary', 'bio', 'overview', 'biography', 'পরিচয়', 'পরিচয়', 'porichoy', 'few', 'line', 'lines', 'sentence', 'sentences', 'words'].includes(w));
   return named && rest.length === 0 && WHO_WORDS.test(normalize(query));
 }
 
@@ -907,7 +914,7 @@ export function classifyQuery(query: string): QueryKind {
 export type SmallTalk = 'hello' | 'salam' | 'howAreYou' | 'thanks' | 'bye' | 'about' | 'again' | 'praise' | 'ok' | 'good' | 'reaction';
 const TALK_TO = '(?: (?:there|bot|assistant|portfolio assistant|ai|friend|bro|bhai|vai|sir|madam|mate|everyone))?';
 const SALAM = 'assalamu ?alaikum|assalamualaikum|as salamu alaikum|salamu alaikum|salam alaikum|salam|salaam|আসসালামু আলাইকুম|আসসালামুআলাইকুম|সালামু আলাইকুম|সালাম';
-const HELLO = 'hi+|h[ae]l+o+w?|hullo|hlw|hlo|hey+[a-z]?|hy+|hie|hai|yo+|hola|hiya|howdy|greetings|good (?:morning|afternoon|evening|day)|namaste|namaskar|nomoshkar|adab|হাই|হ্যালো|হেলো|হেই|নমস্কার|আদাব|শুভ (?:সকাল|দুপুর|বিকাল|বিকেল|সন্ধ্যা)|shuvo (?:sokal|shokal|dupur|bikal|bikel|shondha|sondha)';
+const HELLO = 'hi+|h[ae]l+o+w?|hullo|hlw|hlo|hey+[a-z]?|he[tu]|h[wr]y|hay|jey|hy+|hie|hai|yo+|hola|hiya|howdy|greetings|good (?:morning|afternoon|evening|day)|namaste|namaskar|nomoshkar|adab|হাই|হ্যালো|হেলো|হেই|নমস্কার|আদাব|শুভ (?:সকাল|দুপুর|বিকাল|বিকেল|সন্ধ্যা)|shuvo (?:sokal|shokal|dupur|bikal|bikel|shondha|sondha)';
 const HOW = 'how are (?:you|u)(?: doing)?(?: today)?|how r u|how do you do|how is it going|hows it going|how are things|whats up|what is up|wassup|sup|কেমন (?:আছেন|আছো|আছ|আছিস)|কী খবর|কি খবর|কী অবস্থা|কি অবস্থা|ভালো আছেন|ভাল আছেন|ভালো আছো|(?:kemon|kmn|kemn|kmon|kamon) (?:acho|achho|aco|aso|achen|asen|acen)|ki (?:khobor|khobr|khbr)|ki obostha|ki obosta|(?:valo|bhalo|vlo) (?:acho|aco|achen|aso|asen)';
 const THANKS = '(?:(?:ok|okay|oh|great|nice|cool|good|perfect|awesome) )?(?:thanks+|thank yo+u+|thank u|thankyou+|thanku|thanx|thnx|thnks|tnx|thx|ty|tysm|tq|thanks a lot|thank you so much|thank you very much|many thanks|thanks so much|cheers|ধন্যবাদ|অনেক ধন্যবাদ|অসংখ্য ধন্যবাদ|থ্যাংকস|থ্যাঙ্কস|থ্যাংক ইউ|শুকরিয়া|dhonnobad|dhonnobaad|onek dhonnobad|shukriya)(?: for (?:the|your) (?:help|info|information|answer|answers|time))?';
 const BYE = 'bye|bye bye|goodbye|good bye|see you|see ya|see you later|take care|good night|tata|বিদায়|আল্লাহ হাফেজ|খোদা হাফেজ|শুভ রাত্রি|ভালো থাকবেন|ভালো থেকো|allah hafez|allah hafiz|khoda hafez|khuda hafez|(?:valo|bhalo) thakben|shuvo ratri';
